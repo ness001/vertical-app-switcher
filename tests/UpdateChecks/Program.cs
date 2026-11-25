@@ -140,7 +140,7 @@ internal static class Program
                 using var form = new UpdateForm("0.2.0", System.Drawing.SystemIcons.Application);
                 form.Show();
                 Application.DoEvents();
-                Button install = Descendants(form).OfType<Button>().Single(button => button.Text == "Update and restart");
+                Button install = Descendants(form).OfType<Button>().Single(button => button.Text == "Update");
                 Button later = Descendants(form).OfType<Button>().Single(button => button.Text == "Later");
                 Assert(!install.Enabled, "Install active before verification");
                 bool postponed = false;

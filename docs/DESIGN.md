@@ -102,7 +102,7 @@ or remove a Recent entry when its app is already closed. Any saved pin stays.
 Delete removes only closed Recent entries. The footer changes its
 D/X label from Close to Remove for closed Recent entries. Repeated actions never
 request force-stop. Right-click exposes open/switch, pin/unpin, normal close,
-a separate force-stop action with a Yes/No warning, and recent-removal actions.
+a separate force-stop action with a Force stop/Cancel warning, and recent-removal actions.
 
 ### Search
 
@@ -248,24 +248,19 @@ Important fields:
 
 ### Entry states
 
-| State | Handle | Process | Badge | Activation |
+| State | Handle | Process | Detail line | Activation |
 |---|---:|---:|---|---|
-| Visible window | HWND | Running | None | Restore/show and foreground HWND |
-| Minimized window | HWND | Running | `MINIMIZED` | Restore and foreground HWND |
-| Other-desktop window | HWND | Running | `DESKTOP` | Switch desktop and foreground HWND |
-| Tray-only app | None | Running | `TRAY` | AUMID shell activation or registered executable |
-| Recently closed app | None | Not running | `RECENT` | Relaunch executable/target |
-| Pinned running app | HWND or none | Running | `PINNED` | Same as its underlying state |
-| Pinned offline app | None | Not running | `PINNED` | Relaunch persisted executable/target |
+| Visible window | HWND | Running | Process name | Restore/show and foreground HWND |
+| Minimized window | HWND | Running | Process name, `MINIMIZED` badge | Restore and foreground HWND |
+| Other-desktop window | HWND | Running | Other desktop | Switch desktop and foreground HWND |
+| Tray-only app | None | Running | Notification area | AUMID shell activation or registered executable |
+| Recently closed app | None | Not running | Recently closed | Relaunch executable/target |
+| Pinned running app | HWND or none | Running | Pinned, or its state | Same as its underlying state |
+| Pinned offline app | None | Not running | Pinned - not running | Relaunch persisted executable/target |
 
 One entry can be in its state tab and the Pinned tab. A recently closed pin can
-also be in the Recent tab. Badge precedence is:
-
-1. `PINNED`
-2. `RECENT`
-3. `TRAY`
-4. `DESKTOP`
-5. `MINIMIZED`
+also be in the Recent tab. The tab and the detail line show the state, so
+`MINIMIZED` is the only row badge.
 
 ### Identity
 
@@ -305,7 +300,7 @@ cannot be checked use the discovery-order fallback.
 
 Foreground-use ordering does not change Tray, Desktops, Recent, or Pinned.
 Pin status does not affect the order in Open, Tray, Desktops, or Recent.
-Pinning changes the badge and membership in the Pinned tab, not an item's
+Pinning changes the detail line and membership in the Pinned tab, not an item's
 priority in its state tab.
 
 Pinned is a filter across all app states, not a separate state. It includes
@@ -346,7 +341,7 @@ It excludes:
 
 It includes minimized windows and shell-cloaked windows that the public
 `IVirtualDesktopManager` API confirms are on an inactive virtual desktop.
-Those entries receive a `DESKTOP` badge. Presentation metadata is taken from
+Their detail line says Other desktop. Presentation metadata is taken from
 the owning process, associated executable icon, and, if needed, the window
 icon. Activating an inactive-desktop entry uses normal foreground activation;
 Windows switches to the window's desktop as part of that explicit action.
@@ -583,9 +578,9 @@ does not request force-stop.
 ### Explicit force-stop
 
 Force-stop is available only as a separate right-click menu action. It shows
-a Yes/No warning before it stops the selected process. The warning is owned
+a Force stop/Cancel warning before it stops the selected process. The warning is owned
 by the overlay. Overlay navigation pauses while it is open, and the overlay
-stays visible. No process is stopped if the user selects No. Force-stop can
+stays visible. No process is stopped if the user selects Cancel. Force-stop can
 discard unsaved work.
 
 When the user selects Yes, the app opens one process handle for both the
@@ -727,7 +722,7 @@ Desktop Runtime; building additionally requires the .NET 10 SDK.
 - Update checks use the public GitHub Releases API over HTTPS and download
   release assets. No app list, settings, pins, or history are uploaded.
 - The update controller checks after startup and every 12 hours. Downloads are
-  bounded and cancellable. Installation requires an explicit Update and restart
+  bounded and cancellable. Installation requires an explicit Update
   action, a SHA-256 match, an allow-listed archive layout, matching executable
   metadata, and the required Desktop Runtime.
 - A copied helper runs before the normal single-instance path. It verifies the

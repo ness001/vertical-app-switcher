@@ -328,7 +328,7 @@ namespace VerticalAppSwitcher
             {
                 throw new Win32Exception(
                     System.Runtime.InteropServices.Marshal.GetLastWin32Error(),
-                    "Windows could not reserve a navigation key while the app bar is open.");
+                    "Windows could not reserve a navigation key while the switcher is open.");
             }
         }
 

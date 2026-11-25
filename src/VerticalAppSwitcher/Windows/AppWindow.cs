@@ -475,7 +475,11 @@ namespace VerticalAppSwitcher
         {
             if (Icon != null)
             {
-                Icon.Dispose();
+                if (!WindowCatalog.IsSharedIcon(Icon))
+                {
+                    Icon.Dispose();
+                }
+
                 Icon = null;
             }
         }

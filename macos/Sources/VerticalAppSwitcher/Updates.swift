@@ -284,7 +284,7 @@ final class UpdatesController: NSObject {
                 workspace = nil
                 return
             }
-            status = "Version \(available.version) is downloaded and SHA-256 verified. Settings, pins, history, and launch-at-login registration stay unchanged.\n\nThe bundle uses a local ad-hoc signature, not a verified publisher signature. macOS may require Accessibility approval again after an update."
+            status = "Version \(available.version) is downloaded and SHA-256 verified.\n\nThe bundle uses a local ad-hoc signature, not a verified publisher signature. macOS may require Accessibility approval again after an update."
             if manual || (canShow() && Date() >= postponedUntil) { offerUpdate() }
         } catch {
             if manual, !stopped { showMessage("Could not prepare an update", "\(error.localizedDescription)\n\nThe current app has not changed. Check for updates to retry.") }

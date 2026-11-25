@@ -114,7 +114,7 @@ must preserve compatibility or require manual installation.
 Stable releases use GitHub's latest-release API. Prereleases are not offered
 automatically. Older versions are not installed over newer versions. Version
 0.1.0 has no updater and needs one manual upgrade. Installation of later updates
-still requires the user's **Update and restart** action in the app; automatic
+still requires the user's **Update** action in the app; automatic
 GitHub publication does not remove that choice.
 
 ## Build packages locally

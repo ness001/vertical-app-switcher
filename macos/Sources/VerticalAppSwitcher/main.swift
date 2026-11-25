@@ -135,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         menu.addItem(login)
         loginItem = login
         if !WindowCatalog.isTrusted {
-            menu.addItem(withTitle: "Grant Accessibility Access…", action: #selector(accessibilitySettings), keyEquivalent: "")
+            menu.addItem(withTitle: "Allow Accessibility…", action: #selector(accessibilitySettings), keyEquivalent: "")
         }
         menu.addItem(.separator())
         menu.addItem(withTitle: "About…", action: #selector(about), keyEquivalent: "")

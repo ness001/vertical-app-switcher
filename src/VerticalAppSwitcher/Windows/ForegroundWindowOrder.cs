@@ -21,6 +21,9 @@ namespace VerticalAppSwitcher
         private static IntPtr lifetimeHook;
         private static long sequence;
 
+        // Raised on the UI thread when a top-level window is destroyed.
+        public static event Action<IntPtr> WindowDestroyed;
+
         // Hooks and callers use the application's UI message thread.
         public static void Start()
         {
@@ -152,6 +155,11 @@ namespace VerticalAppSwitcher
             {
                 // A new window in the same process must not inherit a reused HWND's rank.
                 History.Remove(handle);
+                if (eventType == EventObjectDestroy)
+                {
+                    WindowDestroyed?.Invoke(handle);
+                }
+
                 return;
             }
 

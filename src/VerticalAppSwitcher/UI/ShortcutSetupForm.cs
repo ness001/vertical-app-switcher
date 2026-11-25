@@ -66,10 +66,6 @@ namespace VerticalAppSwitcher
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            var footerNote = MakeLabel("Changes take effect only after you save.", 9F, FontStyle.Regular, Muted);
-            footerNote.Dock = DockStyle.Fill;
-            footerNote.TextAlign = ContentAlignment.MiddleLeft;
-            footer.Controls.Add(footerNote, 0, 0);
 
             var cancelButton = MakeButton("Cancel", false);
             cancelButton.DialogResult = DialogResult.Cancel;
@@ -88,7 +84,7 @@ namespace VerticalAppSwitcher
                 Dock = DockStyle.Top,
                 Padding = new Padding(28, 22, 28, 16),
                 ColumnCount = 1,
-                RowCount = 9
+                RowCount = 8
             };
             content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             for (int row = 0; row < content.RowCount; row++)
@@ -96,14 +92,11 @@ namespace VerticalAppSwitcher
                 content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             }
 
-            var brand = MakeLabel("VERTICAL APP SWITCHER", 9F, FontStyle.Bold, Accent);
-            brand.Margin = new Padding(0, 0, 0, 6);
-            content.Controls.Add(brand, 0, 0);
-            var heading = MakeLabel("You are setting your shortcut", 23F, FontStyle.Bold, Ink);
+            var heading = MakeLabel("Choose a shortcut", 23F, FontStyle.Bold, Ink);
             heading.Margin = new Padding(0, 0, 0, 6);
             content.Controls.Add(heading, 0, 1);
             var introduction = MakeLabel(
-                "Choose a shortcut such as Ctrl + K. Click a selected key again to clear it, or clear all keys to start over.",
+                "For example, Ctrl + K. Key positions shown are US layout.",
                 10F, FontStyle.Regular, Muted);
             introduction.Margin = new Padding(0, 0, 0, 18);
             content.Controls.Add(introduction, 0, 2);
@@ -243,17 +236,11 @@ namespace VerticalAppSwitcher
             };
             keyboard.KeyChosen += OnKeyboardKeyChosen;
             content.Controls.Add(keyboard, 0, 6);
-            var instructions = MakeLabel(
-                "Click Ctrl, Alt, or Win, then a key (for example, Ctrl + K). Click a selected key again to clear it.\r\n"
-                + "Use Clear selection to start over. With keyboard focus, use arrows and Space. Key positions shown are US layout.",
-                9F, FontStyle.Regular, Muted);
-            instructions.Margin = new Padding(0, 0, 0, 8);
-            content.Controls.Add(instructions, 0, 7);
             var limits = MakeLabel(
                 "The check finds registered shortcuts only. Windows or another app may still act on some combinations.",
                 9F, FontStyle.Regular, Muted);
             limits.Margin = Padding.Empty;
-            content.Controls.Add(limits, 0, 8);
+            content.Controls.Add(limits, 0, 7);
 
             scroll.Controls.Add(content);
             Controls.Add(scroll);
@@ -456,7 +443,7 @@ namespace VerticalAppSwitcher
                 SetStatus(recording ? "Listening in this window" : "Choose a combination",
                     recording
                         ? "Hold Ctrl, Alt, or Win and press one key. Escape or Tab stops recording."
-                        : "Choose Ctrl, Alt, or Win and one key, such as Ctrl + K. Click a selected key to clear it, or use Clear selection to start over.",
+                        : "No key is selected yet.",
                     false, false);
                 return;
             }
@@ -481,7 +468,7 @@ namespace VerticalAppSwitcher
                 return;
             }
 
-            SetStatus("Available on this PC", "Windows can register this shortcut now. Save to use it.", false, true);
+            SetStatus("Available on this PC", "Windows can register this shortcut now.", false, true);
         }
 
         private void SetStatus(string title, string detail, bool isError, bool isAvailable)
