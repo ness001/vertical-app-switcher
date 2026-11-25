@@ -19,17 +19,25 @@ namespace VerticalAppSwitcher
 
         public static string GetFolderPath(IntPtr handle, string title)
         {
+            // The UI thread and the background closed-app scan both read this cache.
+            // Only cache access is locked; the COM lookup runs outside the lock.
             CachedFolder cached;
-            if (Cache.TryGetValue(handle, out cached)
-                && string.Equals(cached.Title, title, StringComparison.Ordinal))
+            lock (Cache)
             {
-                return cached.Path;
+                if (Cache.TryGetValue(handle, out cached)
+                    && string.Equals(cached.Title, title, StringComparison.Ordinal))
+                {
+                    return cached.Path;
+                }
             }
 
             string path = ResolveFolderPath(handle);
             if (!string.IsNullOrEmpty(path))
             {
-                Cache[handle] = new CachedFolder(title, path);
+                lock (Cache)
+                {
+                    Cache[handle] = new CachedFolder(title, path);
+                }
             }
 
             return path;

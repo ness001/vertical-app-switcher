@@ -118,16 +118,16 @@ namespace VerticalAppSwitcher
                 ShowNotification("Startup setting unavailable", startupError, ToolTipIcon.Warning);
             }
 
-            if (string.IsNullOrEmpty(shortcutRegistrationError))
+            if (showImmediately && string.IsNullOrEmpty(shortcutRegistrationError))
             {
                 ShowNotification(
                     "Vertical App Switcher is ready",
                     "Press "
                         + hotKey.CurrentShortcut.DisplayText
-                        + " to open the app bar.",
+                        + " to open the switcher.",
                     ToolTipIcon.Info);
             }
-            else
+            else if (!string.IsNullOrEmpty(shortcutRegistrationError))
             {
                 ShowNotification(
                     "Shortcut setup required",
@@ -138,6 +138,35 @@ namespace VerticalAppSwitcher
             controllerNavigation.Start();
             ForegroundWindowOrder.Start();
             closedAppTracker.Start();
+
+            // Extract icons and app names and prepare the window once after startup, so the
+            // first open does not pay for them. The first open took 340-480 ms; later opens about 70 ms
+            // (VAS_PERF_TRACE timing).
+            var warmUpTimer = new System.Windows.Forms.Timer { Interval = 2000 };
+            warmUpTimer.Tick += delegate
+            {
+                warmUpTimer.Stop();
+                warmUpTimer.Dispose();
+                if (disposed || overlay.Visible)
+                {
+                    return;
+                }
+
+                try
+                {
+                    overlay.PrepareForFirstShow(
+                        stateStore.Compose(WindowCatalog.GetSwitchableWindows()));
+                }
+                catch (Exception exception)
+                    when (exception is IOException
+                        || exception is UnauthorizedAccessException
+                        || exception is Win32Exception
+                        || exception is InvalidOperationException)
+                {
+                    DiagnosticLog.Write("Cache warm-up skipped: " + exception.Message);
+                }
+            };
+            warmUpTimer.Start();
 
             if (showImmediately
                 || !shortcutSettings.SetupCompleted
@@ -426,7 +455,7 @@ namespace VerticalAppSwitcher
             UpdateShortcutText();
             ShowNotification(
                 "Shortcut updated",
-                "Press " + shortcut.DisplayText + " to open the app bar.",
+                "Press " + shortcut.DisplayText + " to open the switcher.",
                 ToolTipIcon.Info);
             return null;
         }
@@ -448,10 +477,13 @@ namespace VerticalAppSwitcher
 
         private void ShowSwitcher(bool protectInitialVisibility)
         {
+            long perfStart = System.Diagnostics.Stopwatch.GetTimestamp();
             AppWindowCollection activeWindows =
                 WindowCatalog.GetSwitchableWindows();
+            long perfCatalog = System.Diagnostics.Stopwatch.GetTimestamp();
             closedAppTracker.ObserveWindows(activeWindows);
             AppWindowCollection windows = stateStore.Compose(activeWindows);
+            long perfCompose = System.Diagnostics.Stopwatch.GetTimestamp();
             if (windows.Count == 0)
             {
                 windows.Dispose();
@@ -463,6 +495,15 @@ namespace VerticalAppSwitcher
             }
 
             overlay.ShowWindows(windows, protectInitialVisibility);
+            if (SwitcherOverlay.PerfTrace)
+            {
+                long perfEnd = System.Diagnostics.Stopwatch.GetTimestamp();
+                DiagnosticLog.Write("perf show=" + SwitcherOverlay.PerfMs(perfStart, perfEnd)
+                    + " catalog=" + SwitcherOverlay.PerfMs(perfStart, perfCatalog)
+                    + " compose=" + SwitcherOverlay.PerfMs(perfCatalog, perfCompose)
+                    + " overlay=" + SwitcherOverlay.PerfMs(perfCompose, perfEnd)
+                    + " windows=" + windows.Count);
+            }
         }
 
         private void OnActivationFailed(string message)
@@ -482,19 +523,7 @@ namespace VerticalAppSwitcher
             {
                 stateStore.RemoveRecent(window);
             }
-            catch (IOException exception)
-            {
-                ShowStateError("Recently closed app could not be updated", exception);
-            }
-            catch (UnauthorizedAccessException exception)
-            {
-                ShowStateError("Recently closed app could not be updated", exception);
-            }
-            catch (SecurityException exception)
-            {
-                ShowStateError("Recently closed app could not be updated", exception);
-            }
-            catch (SerializationException exception)
+            catch (Exception exception) when (IsStateError(exception))
             {
                 ShowStateError("Recently closed app could not be updated", exception);
             }
@@ -511,19 +540,7 @@ namespace VerticalAppSwitcher
             {
                 ShowStateError("This app cannot be pinned", exception);
             }
-            catch (IOException exception)
-            {
-                ShowStateError("Pinned apps could not be saved", exception);
-            }
-            catch (UnauthorizedAccessException exception)
-            {
-                ShowStateError("Pinned apps could not be saved", exception);
-            }
-            catch (SecurityException exception)
-            {
-                ShowStateError("Pinned apps could not be saved", exception);
-            }
-            catch (SerializationException exception)
+            catch (Exception exception) when (IsStateError(exception))
             {
                 ShowStateError("Pinned apps could not be saved", exception);
             }
@@ -554,21 +571,9 @@ namespace VerticalAppSwitcher
                     {
                         stateStore.RemoveRecent(window);
                         overlay.RemoveEntry(window);
-                        overlay.SetActionStatus("Removed from recently closed.");
+                        overlay.SetActionStatus("Removed from Recent.");
                     }
-                    catch (IOException exception)
-                    {
-                        ShowStateError("Recently closed app could not be removed", exception);
-                    }
-                    catch (UnauthorizedAccessException exception)
-                    {
-                        ShowStateError("Recently closed app could not be removed", exception);
-                    }
-                    catch (SecurityException exception)
-                    {
-                        ShowStateError("Recently closed app could not be removed", exception);
-                    }
-                    catch (SerializationException exception)
+                    catch (Exception exception) when (IsStateError(exception))
                     {
                         ShowStateError("Recently closed app could not be removed", exception);
                     }
@@ -586,8 +591,7 @@ namespace VerticalAppSwitcher
             if (!window.RequestClose(out error))
             {
                 DiagnosticLog.Write(error);
-                overlay.SetActionStatus("Normal window close blocked.");
-                ShowNotification("Could not close app", error, ToolTipIcon.Warning);
+                overlay.SetActionStatus(error);
                 return;
             }
 
@@ -602,20 +606,23 @@ namespace VerticalAppSwitcher
                 return;
             }
 
-            DialogResult result;
+            bool confirmed;
             forceStopConfirmationVisible = true;
             overlay.SetConfirmationVisible(true);
             OnOverlayVisibilityChanged(overlay, EventArgs.Empty);
             try
             {
-                result = MessageBox.Show(
-                    overlay,
-                    "Force-stop \"" + window.Title
-                    + "\"?\r\n\r\nUnsaved work in this app will be lost.",
-                    "Vertical App Switcher",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button2);
+                var forceStopButton = new TaskDialogButton("Force stop");
+                var page = new TaskDialogPage
+                {
+                    Caption = "Vertical App Switcher",
+                    Heading = "Force-stop \"" + window.Title + "\"?",
+                    Text = "Unsaved work in this app will be lost.",
+                    Icon = TaskDialogIcon.Warning,
+                    Buttons = { forceStopButton, TaskDialogButton.Cancel },
+                    DefaultButton = TaskDialogButton.Cancel
+                };
+                confirmed = TaskDialog.ShowDialog(overlay, page) == forceStopButton;
             }
             finally
             {
@@ -624,7 +631,7 @@ namespace VerticalAppSwitcher
                 OnOverlayVisibilityChanged(overlay, EventArgs.Empty);
             }
 
-            if (result == DialogResult.Yes)
+            if (confirmed)
             {
                 ForceStop(window);
             }
@@ -660,6 +667,14 @@ namespace VerticalAppSwitcher
             }
         }
 
+        private static bool IsStateError(Exception exception)
+        {
+            return exception is IOException
+                || exception is UnauthorizedAccessException
+                || exception is SecurityException
+                || exception is SerializationException;
+        }
+
         private void ShowStateError(string title, Exception exception)
         {
             string message = title + ": " + exception.Message;
@@ -683,12 +698,6 @@ namespace VerticalAppSwitcher
             }
 
             startWithWindowsItem.Checked = enabled;
-            ShowNotification(
-                "Startup setting updated",
-                enabled
-                    ? "Vertical App Switcher will start when you sign in."
-                    : "Vertical App Switcher will no longer start automatically.",
-                ToolTipIcon.Info);
         }
 
         private void ShowNotification(string title, string text, ToolTipIcon icon)

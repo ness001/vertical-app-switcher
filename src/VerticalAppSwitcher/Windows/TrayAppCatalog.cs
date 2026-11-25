@@ -250,25 +250,10 @@ namespace VerticalAppSwitcher
             return null;
         }
 
-        private static string GetProcessPath(Process process)
+        // One image-name query per process. Process.MainModule enumerates every loaded
+        // module and took about 4.4 s of each 25 s of UI-thread time (dotnet-trace).
+        internal static string GetProcessPath(Process process)
         {
-            try
-            {
-                if (process.MainModule != null)
-                {
-                    return process.MainModule.FileName;
-                }
-            }
-            catch (InvalidOperationException)
-            {
-            }
-            catch (NotSupportedException)
-            {
-            }
-            catch (System.ComponentModel.Win32Exception)
-            {
-            }
-
             IntPtr processHandle = OpenProcess(
                 ProcessQueryLimitedInformation,
                 false,
@@ -384,7 +369,27 @@ namespace VerticalAppSwitcher
                 : normalized;
         }
 
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> DisplayNameCache =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        // File version reads were about 22% of each closed-app poll; names are cached.
         private static string GetDisplayName(
+            string executablePath,
+            string processName,
+            string tooltip)
+        {
+            string key = executablePath + "|" + processName + "|" + tooltip;
+            string name;
+            if (!DisplayNameCache.TryGetValue(key, out name))
+            {
+                name = ReadDisplayName(executablePath, processName, tooltip);
+                DisplayNameCache[key] = name;
+            }
+
+            return name;
+        }
+
+        private static string ReadDisplayName(
             string executablePath,
             string processName,
             string tooltip)

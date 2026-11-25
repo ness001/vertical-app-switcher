@@ -44,6 +44,8 @@ namespace VerticalAppSwitcher
         private bool enabled;
         private bool? previouslyConnected;
         private bool disposed;
+        private bool started;
+        private bool failed;
 
         public XInputNavigationService()
         {
@@ -62,7 +64,28 @@ namespace VerticalAppSwitcher
         public bool Enabled
         {
             get { return enabled; }
-            set { enabled = value; }
+            set
+            {
+                if (enabled == value)
+                {
+                    return;
+                }
+
+                // Polling runs only while the switcher can use it. Polling four XInput slots
+                // every 16 ms while hidden was most of the hidden app's UI-thread CPU (dotnet-trace).
+                if (value && started && !disposed && !failed)
+                {
+                    // Record held directions first, so enabling never replays an old press.
+                    enabled = false;
+                    OnPollTimerTick(this, EventArgs.Empty);
+                }
+
+                enabled = value;
+                if (started && !disposed && !failed)
+                {
+                    pollTimer.Enabled = value;
+                }
+            }
         }
 
         public void Start()
@@ -72,7 +95,13 @@ namespace VerticalAppSwitcher
                 throw new ObjectDisposedException("XInputNavigationService");
             }
 
-            pollTimer.Start();
+            started = true;
+            // One poll logs the connection state; the timer runs only while enabled.
+            OnPollTimerTick(this, EventArgs.Empty);
+            if (enabled && !failed)
+            {
+                pollTimer.Start();
+            }
         }
 
         public void Dispose()
@@ -97,11 +126,13 @@ namespace VerticalAppSwitcher
             catch (DllNotFoundException exception)
             {
                 pollTimer.Stop();
+                failed = true;
                 RaiseError("XInput is unavailable: " + exception.Message);
             }
             catch (EntryPointNotFoundException exception)
             {
                 pollTimer.Stop();
+                failed = true;
                 RaiseError("This Windows XInput version is unsupported: " + exception.Message);
             }
         }

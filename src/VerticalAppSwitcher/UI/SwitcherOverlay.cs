@@ -19,9 +19,9 @@ namespace VerticalAppSwitcher
     {
         private const float PanelWidth = 390f;
         private const float CollapsedHeaderHeight = 124f;
-        private const float SearchHeaderHeight = 184f;
+        private const float SearchHeaderHeight = 168f;
         private const float ItemHeight = 68f;
-        private const float FooterHeight = 88f;
+        private const float FooterHeight = 60f;
         private const float EdgeMargin = 24f;
         private const float TabTop = 72f;
         private const float TabHeight = 40f;
@@ -83,13 +83,29 @@ namespace VerticalAppSwitcher
         private bool gamepadInputMode;
         private Point gamepadMouseOrigin;
         private RectangleF shortcutChipBounds;
-        private string invocationShortcut = "WIN + `";
+        private string invocationShortcut = "Win + `";
         private string actionStatus;
+        private int pressedIndex = -1;
+        private Size regionSize;
+        private readonly Dictionary<Size, Bitmap> panelBackgrounds =
+            new Dictionary<Size, Bitmap>();
+        private float panelBackgroundScale;
+        private readonly Dictionary<AppWindow, Bitmap> iconBitmaps =
+            new Dictionary<AppWindow, Bitmap>();
+        private readonly Dictionary<string, Bitmap> pathBitmaps =
+            new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+        // Opt-in timing for performance audits (set VAS_PERF_TRACE=1). Off by default.
+        internal static readonly bool PerfTrace =
+            Environment.GetEnvironmentVariable("VAS_PERF_TRACE") == "1";
+        private long perfKeyTimestamp;
+        private string perfKeyName;
+        private bool hoverSuppressed;
+        private Point hoverOrigin;
         private DateTime ignoreDeactivationUntilUtc = DateTime.MinValue;
 
         public SwitcherOverlay()
         {
-            Text = "Quick Switch";
+            Text = "Vertical App Switcher";
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
@@ -179,6 +195,7 @@ namespace VerticalAppSwitcher
             AppWindowCollection nextWindows,
             bool protectInitialVisibility)
         {
+            SuppressHoverSelection();
             IntPtr foregroundWindow = NativeMethods.GetForegroundWindow();
             DisposeWindows();
             FocusBrowsingList();
@@ -227,11 +244,22 @@ namespace VerticalAppSwitcher
                 Show();
             }
 
+
             WindowState = FormWindowState.Normal;
             Activate();
             FocusBrowsingList();
             NativeMethods.ActivateForegroundWindow(Handle);
             Invalidate();
+            if (!searchBox.IsHandleCreated)
+            {
+                BeginInvoke((MethodInvoker)delegate
+                {
+                    if (!IsDisposed && !searchBox.IsHandleCreated)
+                    {
+                        IntPtr unused = searchBox.Handle;
+                    }
+                });
+            }
         }
 
         public void AdvanceSelection()
@@ -248,6 +276,13 @@ namespace VerticalAppSwitcher
 
         public bool HandleNavigationKey(Keys keyData)
         {
+            SuppressHoverSelection();
+            if (PerfTrace)
+            {
+                perfKeyTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+                perfKeyName = (keyData & Keys.KeyCode).ToString();
+            }
+
             if (!Visible)
             {
                 return false;
@@ -390,13 +425,29 @@ namespace VerticalAppSwitcher
             if (!searchExpanded)
             {
                 searchExpanded = true;
-                ConfigureBounds();
+                // Keep the window size and show one row fewer when a row still fits.
+                // Resizing (SetWindowPos and the window region) was about half of the
+                // 20 ms spent opening search (dotnet-trace: ShowSearch).
+                int searchFit = (int)((Height / uiScale - HeaderHeight - FooterHeight) / ItemHeight);
+                if (searchFit >= 1)
+                {
+                    visibleCapacity = Math.Min(visibleCapacity, searchFit);
+                }
+                else
+                {
+                    ConfigureBounds();
+                }
+
                 EnsureSelectionVisible();
                 searchBox.Visible = true;
             }
 
-            searchBox.Focus();
+            // Paint the open search box before moving focus. Moving focus re-registers
+            // about 30 navigation keys and took 5-16 ms before the first paint (step timing).
+            searchFocused = true;
             Invalidate();
+            Update();
+            searchBox.Focus();
         }
 
         private void OnSearchEntered(object sender, EventArgs eventArgs)
@@ -418,8 +469,15 @@ namespace VerticalAppSwitcher
 
         private void OnSearchTextChanged(object sender, EventArgs eventArgs)
         {
+            long perfStart = PerfTrace ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             SaveTabSelection();
             ApplySearchFilter();
+            if (PerfTrace)
+            {
+                perfKeyTimestamp = perfStart;
+                perfKeyName = "SearchText";
+                DiagnosticLog.Write("perf search=" + PerfMs(perfStart, System.Diagnostics.Stopwatch.GetTimestamp()));
+            }
             actionStatus = null;
             UpdateAccessibleDescription();
             Invalidate();
@@ -871,7 +929,7 @@ namespace VerticalAppSwitcher
         private void UpdateAccessibleDescription()
         {
             AppWindow selected = GetSelectedWindow();
-            AccessibleName = "Quick Switch - " + tabs[activeTab].Title;
+            AccessibleName = "Vertical App Switcher - " + tabs[activeTab].Title;
             AccessibleDescription = tabs[activeTab].Description
                 + ". " + VisibleWindows.Count + " apps. "
                 + (selected == null ? "No app selected." : searchFocused
@@ -882,7 +940,7 @@ namespace VerticalAppSwitcher
                     : " Search: " + searchBox.Text + ".")
                 + (gamepadInputMode
                     ? " Gamepad hints. D-pad or left stick: Left and Right change tabs;"
-                        + " Up and Down select an app. A opens, B goes back, X closes"
+                        + " Up and Down select an app. A opens, B dismisses, X closes"
                         + " the window or removes a closed Recent entry, and Y changes the pin state."
                     : searchFocused
                         ? " Search has focus. Type to filter. Up or Down moves focus to the results."
@@ -995,6 +1053,7 @@ namespace VerticalAppSwitcher
         protected override void OnPaint(PaintEventArgs eventArgs)
         {
             base.OnPaint(eventArgs);
+            long perfPaintStart = PerfTrace ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
 
             Graphics graphics = eventArgs.Graphics;
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -1006,23 +1065,44 @@ namespace VerticalAppSwitcher
             float logicalHeight = ClientSize.Height / uiScale;
             var panelBounds = new RectangleF(0f, 0f, logicalWidth, logicalHeight);
 
-            using (GraphicsPath panelPath = CreateRoundedRectangle(panelBounds, 16f))
-            using (var panelBrush = new LinearGradientBrush(
-                panelBounds,
-                Color.FromArgb(28, 33, 44),
-                Color.FromArgb(13, 16, 23),
-                LinearGradientMode.Vertical))
-            using (var borderPen = new Pen(Color.FromArgb(78, 91, 112), 1f))
-            {
-                graphics.FillPath(panelBrush, panelPath);
-                graphics.DrawPath(borderPen, panelPath);
-            }
+            // The anti-aliased gradient panel is drawn once per size, not on every paint.
+            // Filling it was about 30% of paint time (dotnet-trace).
+            InterpolationMode panelInterpolation = graphics.InterpolationMode;
+            graphics.ResetTransform();
+            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+            graphics.DrawImage(GetPanelBackground(), new Rectangle(Point.Empty, ClientSize));
+            graphics.InterpolationMode = panelInterpolation;
+            graphics.ScaleTransform(uiScale, uiScale);
 
             DrawHeader(graphics, logicalWidth);
             DrawTabs(graphics, logicalWidth);
             DrawSearch(graphics, logicalWidth);
             DrawWindows(graphics, logicalWidth);
             DrawFooter(graphics, logicalWidth, logicalHeight);
+            if (PerfTrace)
+            {
+                LogPaintTiming(perfPaintStart);
+            }
+        }
+
+        private void LogPaintTiming(long paintStart)
+        {
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            string message = "perf paint=" + PerfMs(paintStart, now)
+                + " rows=" + Math.Min(visibleCapacity, VisibleWindows.Count);
+            if (perfKeyTimestamp != 0)
+            {
+                message += " key=" + perfKeyName + " keyToPaint=" + PerfMs(perfKeyTimestamp, now);
+                perfKeyTimestamp = 0;
+            }
+
+            DiagnosticLog.Write(message);
+        }
+
+        internal static string PerfMs(long start, long end)
+        {
+            return ((end - start) * 1000d / System.Diagnostics.Stopwatch.Frequency)
+                .ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
         }
 
         protected override void OnMouseMove(MouseEventArgs eventArgs)
@@ -1039,6 +1119,19 @@ namespace VerticalAppSwitcher
                 }
 
                 SetInputMode(false);
+            }
+
+            if (hoverSuppressed)
+            {
+                Point screenLocation = PointToScreen(eventArgs.Location);
+                int hoverThreshold = Math.Max(1, (int)Math.Ceiling(4f * uiScale));
+                if (Math.Abs(screenLocation.X - hoverOrigin.X) < hoverThreshold
+                    && Math.Abs(screenLocation.Y - hoverOrigin.Y) < hoverThreshold)
+                {
+                    return;
+                }
+
+                hoverSuppressed = false;
             }
 
             int index = HitTestWindow(eventArgs.Location);
@@ -1070,6 +1163,7 @@ namespace VerticalAppSwitcher
         protected override void OnMouseDown(MouseEventArgs eventArgs)
         {
             base.OnMouseDown(eventArgs);
+            pressedIndex = -1;
             SetInputMode(false);
             if (confirmationVisible)
             {
@@ -1114,7 +1208,7 @@ namespace VerticalAppSwitcher
             SelectIndex(index);
             if (eventArgs.Button == MouseButtons.Left)
             {
-                ActivateSelection();
+                pressedIndex = index;
             }
             else if (eventArgs.Button == MouseButtons.Right)
             {
@@ -1131,6 +1225,15 @@ namespace VerticalAppSwitcher
             {
                 ShortcutSetupRequested?.Invoke();
             }
+            else if (eventArgs.Button == MouseButtons.Left
+                && !confirmationVisible
+                && pressedIndex >= 0
+                && HitTestWindow(eventArgs.Location) == pressedIndex)
+            {
+                ActivateSelection();
+            }
+
+            pressedIndex = -1;
         }
 
         protected override void OnMouseWheel(MouseEventArgs eventArgs)
@@ -1216,10 +1319,12 @@ namespace VerticalAppSwitcher
         protected override void OnResize(EventArgs eventArgs)
         {
             base.OnResize(eventArgs);
-            if (Width <= 0 || Height <= 0)
+            if (Width <= 0 || Height <= 0 || (Region != null && regionSize == Size))
             {
                 return;
             }
+
+            regionSize = Size;
 
             using (GraphicsPath path = CreateRoundedRectangle(
                 new RectangleF(0f, 0f, Width, Height),
@@ -1249,6 +1354,8 @@ namespace VerticalAppSwitcher
                 badgeFont.Dispose();
                 searchFont?.Dispose();
                 itemMenu.Dispose();
+                DisposeBitmaps(panelBackgrounds.Values);
+                DisposeBitmaps(pathBitmaps.Values);
             }
         }
 
@@ -1281,12 +1388,19 @@ namespace VerticalAppSwitcher
 
             float logicalHeight =
                 HeaderHeight + visibleCapacity * ItemHeight + FooterHeight;
-            Size = new Size(
-                (int)Math.Ceiling(PanelWidth * uiScale),
-                (int)Math.Ceiling(logicalHeight * uiScale));
-            Location = new Point(
-                workArea.Left + (int)Math.Round(EdgeMargin * uiScale),
-                workArea.Top + Math.Max(0, (workArea.Height - Height) / 2));
+            // One bounds change, skipped when unchanged. Separate Size and Location changes
+            // made opening search take 30-50 ms (dotnet-trace: ConfigureBounds, SetBoundsCore).
+            int targetWidth = (int)Math.Ceiling(PanelWidth * uiScale);
+            int targetHeight = (int)Math.Ceiling(logicalHeight * uiScale);
+            var targetBounds = new Rectangle(
+                workArea.Left + Math.Max(0, (workArea.Width - targetWidth) / 2),
+                workArea.Top + Math.Max(0, (workArea.Height - targetHeight) / 2),
+                targetWidth,
+                targetHeight);
+            if (Bounds != targetBounds)
+            {
+                Bounds = targetBounds;
+            }
 
             float searchFontSize = 13f * uiScale;
             if (searchFont == null || searchFont.Size != searchFontSize)
@@ -1335,7 +1449,7 @@ namespace VerticalAppSwitcher
             using (var dividerPen = new Pen(Color.FromArgb(48, 57, 72), 1f))
             {
                 graphics.DrawString(
-                    "QUICK SWITCH",
+                    "APP SWITCHER",
                     headerFont,
                     titleBrush,
                     new PointF(20f, 15f));
@@ -1449,7 +1563,7 @@ namespace VerticalAppSwitcher
 
         private static RectangleF GetSearchBounds(float width)
         {
-            return new RectangleF(16f, 138f, width - 32f, 34f);
+            return new RectangleF(16f, 122f, width - 32f, 34f);
         }
 
         private void DrawSearch(Graphics graphics, float width)
@@ -1459,14 +1573,12 @@ namespace VerticalAppSwitcher
                 return;
             }
 
-            using (var labelBrush = new SolidBrush(Color.FromArgb(180, 191, 210)))
             using (var background = new SolidBrush(searchBox.BackColor))
             using (var border = new Pen(searchFocused
                 ? Color.FromArgb(103, 213, 255)
                 : Color.FromArgb(83, 103, 133), searchFocused ? 2f : 1f))
             using (GraphicsPath path = CreateRoundedRectangle(GetSearchBounds(width), 7f))
             {
-                graphics.DrawString("Search", subtitleFont, labelBrush, new PointF(18f, 120f));
                 graphics.FillPath(background, path);
                 graphics.DrawPath(border, path);
             }
@@ -1499,10 +1611,10 @@ namespace VerticalAppSwitcher
                             : activeTab == PinnedTab
                                 ? (gamepadInputMode
                                     ? "Select an app in another tab, then press Y."
-                                    : "Select an app in another tab, then press P.")
+                                    : "Select an app in another tab, then press P or right-click it.")
                                 : (gamepadInputMode
                                     ? "Move the D-pad or left stick sideways to change tabs."
-                                    : "Use Left/Right to change tabs."),
+                                    : "Click a tab or use Left/Right to change tabs."),
                         detailFont,
                         detailBrush,
                         new RectangleF(16f, HeaderHeight + 36f, width - 32f, 20f));
@@ -1561,32 +1673,12 @@ namespace VerticalAppSwitcher
             }
 
             var iconBounds = new RectangleF(25f, y + 16f, 36f, 36f);
-            using (Bitmap iconBitmap = window.Icon.ToBitmap())
-            {
-                graphics.DrawImage(iconBitmap, iconBounds);
-            }
+            InterpolationMode interpolation = graphics.InterpolationMode;
+            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+            graphics.DrawImage(GetIconBitmap(window), iconBounds);
+            graphics.InterpolationMode = interpolation;
 
-            string badgeText = null;
-            if (window.IsPinned)
-            {
-                badgeText = "PINNED";
-            }
-            else if (window.IsRecent)
-            {
-                badgeText = "RECENT";
-            }
-            else if (window.IsTray)
-            {
-                badgeText = "TRAY";
-            }
-            else if (window.IsOnAnotherDesktop)
-            {
-                badgeText = "DESKTOP";
-            }
-            else if (window.IsMinimized)
-            {
-                badgeText = "MINIMIZED";
-            }
+            string badgeText = window.IsMinimized ? "MINIMIZED" : null;
 
             float textRight = badgeText == null ? width - 22f : width - 100f;
             var titleBounds = new RectangleF(
@@ -1639,22 +1731,8 @@ namespace VerticalAppSwitcher
             {
                 var badgeBounds = new RectangleF(width - 92f, y + 11f, 68f, 20f);
                 using (GraphicsPath badgePath = CreateRoundedRectangle(badgeBounds, 7f))
-                using (var badgeBrush = new SolidBrush(
-                    window.IsPinned
-                        ? Color.FromArgb(39, 83, 99)
-                        : window.IsRecent
-                            ? Color.FromArgb(78, 65, 39)
-                            : window.IsTray
-                                ? Color.FromArgb(58, 55, 93)
-                            : Color.FromArgb(45, 52, 67)))
-                using (var badgeTextBrush = new SolidBrush(
-                    window.IsPinned
-                        ? Color.FromArgb(104, 220, 255)
-                        : window.IsRecent
-                            ? Color.FromArgb(241, 195, 99)
-                            : window.IsTray
-                                ? Color.FromArgb(186, 169, 255)
-                            : Color.FromArgb(160, 171, 190)))
+                using (var badgeBrush = new SolidBrush(Color.FromArgb(45, 52, 67)))
+                using (var badgeTextBrush = new SolidBrush(Color.FromArgb(160, 171, 190)))
                 {
                     graphics.FillPath(badgeBrush, badgePath);
                     DrawCenteredString(
@@ -1690,7 +1768,8 @@ namespace VerticalAppSwitcher
         private void DrawFooter(Graphics graphics, float width, float height)
         {
             AppWindow selected = GetSelectedWindow();
-            bool removeRecent = selected != null && selected.IsRecent && !selected.IsOpen;
+            bool canClose = selected != null && selected.IsOpen;
+            bool canRemove = selected != null && selected.IsRecent && !selected.IsOpen;
             float top = height - FooterHeight;
             using (var dividerPen = new Pen(Color.FromArgb(48, 57, 72), 1f))
             using (var textBrush = new SolidBrush(Color.FromArgb(163, 175, 194)))
@@ -1698,49 +1777,45 @@ namespace VerticalAppSwitcher
                 graphics.DrawLine(dividerPen, 12f, top, width - 12f, top);
                 if (gamepadInputMode)
                 {
-                    DrawGamepadDirections(
-                        graphics,
-                        textBrush,
-                        new RectangleF(12f, top + 6f, width - 24f, 22f));
                     float hintWidth = (width - 24f) / 4f;
                     DrawGamepadButtonHint(
                         graphics, "A", "Open", Color.FromArgb(100, 206, 126), textBrush,
-                        new RectangleF(12f, top + 32f, hintWidth, 22f));
+                        new RectangleF(12f, top + 6f, hintWidth, 22f));
                     DrawGamepadButtonHint(
-                        graphics, "B", "Back", Color.FromArgb(246, 117, 121), textBrush,
-                        new RectangleF(12f + hintWidth, top + 32f, hintWidth, 22f));
-                    DrawGamepadButtonHint(
-                        graphics, "X", removeRecent ? "Remove" : "Close", Color.FromArgb(99, 175, 249), textBrush,
-                        new RectangleF(12f + hintWidth * 2f, top + 32f, hintWidth, 22f));
-                    DrawGamepadButtonHint(
-                        graphics, "Y", "Pin", Color.FromArgb(246, 210, 98), textBrush,
-                        new RectangleF(12f + hintWidth * 3f, top + 32f, hintWidth, 22f));
+                        graphics, "B", "Dismiss", Color.FromArgb(246, 117, 121), textBrush,
+                        new RectangleF(12f + hintWidth, top + 6f, hintWidth, 22f));
+                    // Show only the buttons that act on the selected row.
+                    if (canClose || canRemove)
+                    {
+                        DrawGamepadButtonHint(
+                            graphics, "X", canRemove ? "Remove" : "Close", Color.FromArgb(99, 175, 249), textBrush,
+                            new RectangleF(12f + hintWidth * 2f, top + 6f, hintWidth, 22f));
+                    }
+
+                    if (selected != null)
+                    {
+                        DrawGamepadButtonHint(
+                            graphics, "Y", selected.IsPinned ? "Unpin" : "Pin", Color.FromArgb(246, 210, 98), textBrush,
+                            new RectangleF(12f + hintWidth * 3f, top + 6f, hintWidth, 22f));
+                    }
                 }
                 else
                 {
                     DrawCenteredString(
                         graphics,
                         searchFocused
-                            ? "UP/DOWN  Focus list   ENTER  Open   TAB  List"
-                            : "LEFT/RIGHT  Tabs   UP/DOWN  Apps   S  Search",
+                            ? "↑↓ Results   Enter Open   Esc Dismiss"
+                            : "←→ Tabs   ↑↓ Apps   Enter Open   S Search   Esc Dismiss",
                         detailFont,
                         textBrush,
-                        new RectangleF(12f, top + 4f, width - 24f, 22f));
-                    DrawCenteredString(
-                        graphics,
-                        searchFocused
-                            ? "CTRL+1..9  Open numbered app   ESC  Back"
-                            : "ENTER  Open   CTRL+1..9  Open   ESC  Back",
-                        detailFont,
-                        textBrush,
-                        new RectangleF(12f, top + 26f, width - 24f, 22f));
+                        new RectangleF(12f, top + 6f, width - 24f, 22f));
                 }
 
-                string footerText = string.IsNullOrEmpty(actionStatus)
-                    ? (gamepadInputMode ? null : searchFocused
-                        ? "Type to filter this tab"
-                        : removeRecent ? "P  Pin   D  Remove recent" : "P  Pin   D  Close window")
-                    : actionStatus;
+                string footerText = !string.IsNullOrEmpty(actionStatus)
+                    ? actionStatus
+                    : gamepadInputMode || searchFocused
+                        ? null
+                        : GetRowHints(selected, canClose, canRemove);
                 if (!string.IsNullOrEmpty(footerText))
                 {
                     using (var format = new StringFormat
@@ -1754,54 +1829,31 @@ namespace VerticalAppSwitcher
                             footerText,
                             detailFont,
                             textBrush,
-                            new RectangleF(12f, top + 56f, width - 24f, 26f),
+                            new RectangleF(12f, top + 30f, width - 24f, 24f),
                             format);
                     }
                 }
             }
         }
 
-        private void DrawGamepadDirections(
-            Graphics graphics,
-            Brush textBrush,
-            RectangleF bounds)
+        private static string GetRowHints(AppWindow selected, bool canClose, bool canRemove)
         {
-            const string label = "D-pad / left stick   ↔ Tabs   ↕ Apps";
-            float labelWidth = graphics.MeasureString(label, detailFont).Width;
-            float left = bounds.X + (bounds.Width - 54f - labelWidth) / 2f;
-            float top = bounds.Y + (bounds.Height - 20f) / 2f;
-            using (var glyphPen = new Pen(Color.FromArgb(163, 175, 194), 1.5f))
-            using (var glyphBrush = new SolidBrush(Color.FromArgb(45, 52, 67)))
-            using (var path = new GraphicsPath())
+            if (selected == null)
             {
-                path.AddPolygon(new[]
-                {
-                    new PointF(left + 7f, top),
-                    new PointF(left + 13f, top),
-                    new PointF(left + 13f, top + 7f),
-                    new PointF(left + 20f, top + 7f),
-                    new PointF(left + 20f, top + 13f),
-                    new PointF(left + 13f, top + 13f),
-                    new PointF(left + 13f, top + 20f),
-                    new PointF(left + 7f, top + 20f),
-                    new PointF(left + 7f, top + 13f),
-                    new PointF(left, top + 13f),
-                    new PointF(left, top + 7f),
-                    new PointF(left + 7f, top + 7f)
-                });
-                graphics.FillPath(glyphBrush, path);
-                graphics.DrawPath(glyphPen, path);
-                graphics.FillEllipse(glyphBrush, left + 28f, top + 2f, 18f, 18f);
-                graphics.DrawEllipse(glyphPen, left + 28f, top + 2f, 18f, 18f);
-                graphics.DrawEllipse(glyphPen, left + 32f, top + 3f, 10f, 10f);
+                return null;
             }
 
-            DrawCenteredString(
-                graphics,
-                label,
-                detailFont,
-                textBrush,
-                new RectangleF(left + 54f, bounds.Y, labelWidth, bounds.Height));
+            string hints = selected.IsPinned ? "P Unpin" : "P Pin";
+            if (canClose)
+            {
+                hints += "   D Close window";
+            }
+            else if (canRemove)
+            {
+                hints += "   D Remove from Recent";
+            }
+
+            return hints + "   Ctrl+1–9 Open";
         }
 
         private void DrawGamepadButtonHint(
@@ -1839,6 +1891,14 @@ namespace VerticalAppSwitcher
                 detailFont,
                 textBrush,
                 new RectangleF(buttonBounds.Right + 6f, bounds.Y, labelWidth, bounds.Height));
+        }
+
+        // Hover selects a row only after a real mouse move, so a still cursor never
+        // overrides keyboard or controller selection.
+        private void SuppressHoverSelection()
+        {
+            hoverSuppressed = true;
+            hoverOrigin = Cursor.Position;
         }
 
         private void MoveSelection(int delta)
@@ -2012,9 +2072,9 @@ namespace VerticalAppSwitcher
             }
 
             bool open = selected.IsOpen;
-            activateMenuItem.Text = open ? "Switch to app" : "Open app";
+            activateMenuItem.Text = open ? "Switch to window" : "Open app";
             pinMenuItem.Text = selected.IsPinned ? "Unpin app" : "Pin app";
-            closeMenuItem.Text = open ? "Close app" : "Remove from recent";
+            closeMenuItem.Text = open ? "Close window" : "Remove from Recent";
             closeMenuItem.Enabled = open || selected.IsRecent;
             forceStopMenuItem.Visible = open;
             showingContextMenu = true;
@@ -2060,7 +2120,45 @@ namespace VerticalAppSwitcher
                 return "Other desktop - " + window.ProcessName;
             }
 
-            return window.ProcessName;
+            return window.IsPinned ? "Pinned - " + window.ProcessName : window.ProcessName;
+        }
+
+        // Creates the window and draws it once off screen while hidden, so the first open
+        // does not pay for window creation and first-draw setup. Showing the window the
+        // first time took about 90 ms of a 150 ms first open (step timing).
+        public void PrepareForFirstShow(AppWindowCollection sample)
+        {
+            if (Visible || windows != null)
+            {
+                sample.Dispose();
+                return;
+            }
+
+            try
+            {
+                IntPtr unused = Handle;
+                unused = searchBox.Handle;
+                windows = sample;
+                activeTab = OpenTab;
+                RebuildTabs();
+                selectedIndex = VisibleWindows.Count > 0 ? 0 : -1;
+                ConfigureBounds();
+                using (var bitmap = new Bitmap(Math.Max(1, Width), Math.Max(1, Height)))
+                {
+                    DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
+                }
+            }
+            catch (Exception exception)
+                when (exception is ArgumentException
+                    || exception is System.Runtime.InteropServices.ExternalException
+                    || exception is InvalidOperationException)
+            {
+                DiagnosticLog.Write("First-show preparation skipped: " + exception.Message);
+            }
+            finally
+            {
+                DisposeWindows();
+            }
         }
 
         private void HideSwitcher()
@@ -2069,8 +2167,118 @@ namespace VerticalAppSwitcher
             DisposeWindows();
         }
 
+        // Row icons are scaled once per executable and reused across opens; windows without
+        // a path keep a per-open bitmap. Icon conversion was about 25% of paint time on each
+        // open before this cache (dotnet-trace).
+        private Bitmap GetIconBitmap(AppWindow window)
+        {
+            int size = Math.Max(1, (int)Math.Round(36f * uiScale));
+            string path = window.ExecutablePath;
+            bool shared = !string.IsNullOrEmpty(path);
+            Bitmap bitmap;
+            if (shared
+                ? pathBitmaps.TryGetValue(path, out bitmap)
+                : iconBitmaps.TryGetValue(window, out bitmap))
+            {
+                if (bitmap.Width == size)
+                {
+                    return bitmap;
+                }
+
+                bitmap.Dispose();
+            }
+
+            bitmap = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using (Bitmap source = window.Icon.ToBitmap())
+            using (Graphics scaled = Graphics.FromImage(bitmap))
+            {
+                scaled.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                scaled.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                scaled.DrawImage(source, 0, 0, size, size);
+            }
+
+            if (shared)
+            {
+                if (pathBitmaps.Count >= 256)
+                {
+                    DisposeBitmaps(pathBitmaps.Values);
+                    pathBitmaps.Clear();
+                }
+
+                pathBitmaps[path] = bitmap;
+            }
+            else
+            {
+                iconBitmaps[window] = bitmap;
+            }
+
+            return bitmap;
+        }
+
+        private static void DisposeBitmaps(IEnumerable<Bitmap> bitmaps)
+        {
+            foreach (Bitmap bitmap in bitmaps)
+            {
+                bitmap.Dispose();
+            }
+        }
+
+        // The anti-aliased panel is drawn once per window size; opening search and a
+        // different row count change the size, so a few sizes are kept.
+        private Bitmap GetPanelBackground()
+        {
+            Size size = new Size(Math.Max(1, ClientSize.Width), Math.Max(1, ClientSize.Height));
+            if (panelBackgroundScale != uiScale)
+            {
+                DisposeBitmaps(panelBackgrounds.Values);
+                panelBackgrounds.Clear();
+                panelBackgroundScale = uiScale;
+            }
+
+            Bitmap cached;
+            if (panelBackgrounds.TryGetValue(size, out cached))
+            {
+                return cached;
+            }
+
+            if (panelBackgrounds.Count >= 8)
+            {
+                DisposeBitmaps(panelBackgrounds.Values);
+                panelBackgrounds.Clear();
+            }
+
+            var background = new Bitmap(size.Width, size.Height,
+                System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using (Graphics graphics = Graphics.FromImage(background))
+            {
+                graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                graphics.ScaleTransform(uiScale, uiScale);
+                var bounds = new RectangleF(0f, 0f, size.Width / uiScale, size.Height / uiScale);
+                using (GraphicsPath panelPath = CreateRoundedRectangle(bounds, 16f))
+                using (var panelBrush = new LinearGradientBrush(
+                    bounds,
+                    Color.FromArgb(28, 33, 44),
+                    Color.FromArgb(13, 16, 23),
+                    LinearGradientMode.Vertical))
+                using (var borderPen = new Pen(Color.FromArgb(78, 91, 112), 1f))
+                {
+                    graphics.FillPath(panelBrush, panelPath);
+                    graphics.DrawPath(borderPen, panelPath);
+                }
+            }
+
+            panelBackgrounds[size] = background;
+            return background;
+        }
+
         private void DisposeWindows()
         {
+            foreach (Bitmap bitmap in iconBitmaps.Values)
+            {
+                bitmap.Dispose();
+            }
+
+            iconBitmaps.Clear();
             foreach (TabView tab in tabs)
             {
                 tab.Windows.Clear();

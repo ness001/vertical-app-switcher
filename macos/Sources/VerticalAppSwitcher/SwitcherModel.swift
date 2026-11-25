@@ -252,7 +252,7 @@ final class SwitcherModel: ObservableObject {
                 message = error
             } else {
                 pendingCloses[entry.id] = Date()
-                message = "Close requested for \(entry.app.name). If the app asks for confirmation, finish closing in that app."
+                message = "Close requested for \(entry.app.name)."
             }
             refresh()
         } else if state.closedWindows.contains(where: {
@@ -264,7 +264,7 @@ final class SwitcherModel: ObservableObject {
             persist()
             reconcileSelection()
         } else {
-            message = "This app has no window to close. Open it first, or use its own Quit command."
+            message = "This app has no window to close."
         }
     }
 
@@ -273,21 +273,25 @@ final class SwitcherModel: ObservableObject {
         guard let pid = entry.pid, pid != ProcessInfo.processInfo.processIdentifier,
               let app = NSRunningApplication(processIdentifier: pid),
               app.bundleURL?.path == entry.app.path, !app.isTerminated else {
-            message = "This app is not running or can no longer be identified. Select a running app to quit."
+            message = "This app is not running or can no longer be identified."
             return
         }
         if app.terminate() {
-            message = "Quit requested for \(entry.app.name). If it asks to save changes or confirm, finish quitting in that app."
+            message = "Quit requested for \(entry.app.name)."
         } else {
-            message = "macOS did not allow \(entry.app.name) to quit. Open it and use its own Quit command."
+            message = "macOS did not allow \(entry.app.name) to quit."
         }
         refresh()
     }
 
     func forceStop(_ entry: WindowEntry) {
-        guard !demo, !confirmingAction, let pid = entry.pid,
+        guard !demo, !confirmingAction else { return }
+        guard let pid = entry.pid,
               let app = NSRunningApplication(processIdentifier: pid),
-              app.bundleURL?.path == entry.app.path, !app.isTerminated else { return }
+              app.bundleURL?.path == entry.app.path, !app.isTerminated else {
+            message = "This app is not running or can no longer be identified."
+            return
+        }
         confirmingAction = true
         defer { confirmingAction = false }
         let alert = NSAlert()

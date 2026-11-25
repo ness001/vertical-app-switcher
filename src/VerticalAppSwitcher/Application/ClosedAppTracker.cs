@@ -10,13 +10,20 @@ namespace VerticalAppSwitcher
 {
     internal sealed class ClosedAppTracker : IDisposable
     {
-        private const int BackgroundPollIntervalMilliseconds = 500;
+        // While hidden, closes arrive through the window-destroy hook, so the fallback scan
+        // (tray apps, missed events) is slow. A 500 ms scan used 9-11% of one core while idle,
+        // and a 5 s scan about 1%. Showing the switcher starts a scan at once, so the
+        // list is current when it opens.
+        private const int BackgroundPollIntervalMilliseconds = 15000;
         private const int VisiblePollIntervalMilliseconds = 100;
         private readonly AppStateStore stateStore;
         private readonly Timer pollTimer;
         private Dictionary<IntPtr, WindowSnapshot> knownWindows =
             new Dictionary<IntPtr, WindowSnapshot>();
         private bool disposed;
+        private bool pollInFlight;
+        private int observeGeneration;
+        private bool pollRequested;
 
         public ClosedAppTracker(AppStateStore stateStore)
         {
@@ -26,6 +33,7 @@ namespace VerticalAppSwitcher
                 Interval = BackgroundPollIntervalMilliseconds
             };
             pollTimer.Tick += OnPollTimerTick;
+            ForegroundWindowOrder.WindowDestroyed += OnWindowDestroyed;
         }
 
         public event Action<string> Error;
@@ -63,6 +71,7 @@ namespace VerticalAppSwitcher
 
             // Displayed rows capture process identity once, not on every catalog poll.
             window.CaptureProcessIdentity();
+            observeGeneration++;
             WindowSnapshot snapshot = WindowSnapshot.FromWindow(window);
             knownWindows[snapshot.TrackingKey] = PreserveKnownIdentity(snapshot);
         }
@@ -77,6 +86,18 @@ namespace VerticalAppSwitcher
             pollTimer.Interval = visible
                 ? VisiblePollIntervalMilliseconds
                 : BackgroundPollIntervalMilliseconds;
+            if (visible)
+            {
+                OnPollTimerTick(this, EventArgs.Empty);
+            }
+        }
+
+        private void OnWindowDestroyed(IntPtr handle)
+        {
+            if (!disposed && knownWindows.ContainsKey(handle))
+            {
+                OnPollTimerTick(this, EventArgs.Empty);
+            }
         }
 
         public void Dispose()
@@ -89,14 +110,40 @@ namespace VerticalAppSwitcher
             disposed = true;
             pollTimer.Stop();
             pollTimer.Tick -= OnPollTimerTick;
+            ForegroundWindowOrder.WindowDestroyed -= OnWindowDestroyed;
             pollTimer.Dispose();
         }
 
-        private void OnPollTimerTick(object sender, EventArgs eventArgs)
+        // The window scan runs on a background STA thread; only the comparison runs on the
+        // UI thread. The scan took about 35 ms p95 per poll on the UI thread and delayed
+        // key presses (VAS_PERF_TRACE timing).
+        private async void OnPollTimerTick(object sender, EventArgs eventArgs)
         {
+            if (pollInFlight)
+            {
+                pollRequested = true;
+                return;
+            }
+
+            pollInFlight = true;
+            int generation = observeGeneration;
             try
             {
-                Poll();
+                long perfStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                IList<WindowSnapshot> snapshots = await CaptureSnapshotsAsync();
+                long perfCaptured = System.Diagnostics.Stopwatch.GetTimestamp();
+                // A row observed during the scan can be missing from it; the next poll handles it.
+                if (!disposed && generation == observeGeneration)
+                {
+                    UpdateSnapshots(snapshots);
+                }
+
+                if (SwitcherOverlay.PerfTrace)
+                {
+                    DiagnosticLog.Write("perf poll=" + SwitcherOverlay.PerfMs(
+                            perfCaptured, System.Diagnostics.Stopwatch.GetTimestamp())
+                        + " capture=" + SwitcherOverlay.PerfMs(perfStart, perfCaptured));
+                }
             }
             catch (IOException exception)
             {
@@ -118,11 +165,66 @@ namespace VerticalAppSwitcher
                 pollTimer.Stop();
                 RaiseError("Recently closed app data could not be serialized: " + exception.Message);
             }
+            finally
+            {
+                pollInFlight = false;
+                if (pollRequested && !disposed)
+                {
+                    pollRequested = false;
+                    OnPollTimerTick(this, EventArgs.Empty);
+                }
+            }
+        }
+
+        private static readonly System.Collections.Concurrent.BlockingCollection<
+            System.Threading.Tasks.TaskCompletionSource<IList<WindowSnapshot>>> ScanRequests =
+                new System.Collections.Concurrent.BlockingCollection<
+                    System.Threading.Tasks.TaskCompletionSource<IList<WindowSnapshot>>>();
+        private static System.Threading.Thread scanThread;
+
+        // One long-lived STA thread serves every scan; a new thread per poll added
+        // about 30 process handles over 60 opens.
+        private static System.Threading.Tasks.Task<IList<WindowSnapshot>> CaptureSnapshotsAsync()
+        {
+            if (scanThread == null)
+            {
+                scanThread = new System.Threading.Thread(delegate()
+                {
+                    foreach (var request in ScanRequests.GetConsumingEnumerable())
+                    {
+                        try
+                        {
+                            request.SetResult(WindowCatalog.GetSwitchableWindowSnapshots());
+                        }
+                        catch (Exception exception)
+                        {
+                            request.SetException(exception);
+                        }
+                    }
+                })
+                {
+                    IsBackground = true,
+                    Name = "Closed app scan"
+                };
+                // Shell and virtual-desktop COM lookups expect an STA thread.
+                scanThread.SetApartmentState(System.Threading.ApartmentState.STA);
+                scanThread.Start();
+            }
+
+            var completion = new System.Threading.Tasks.TaskCompletionSource<IList<WindowSnapshot>>();
+            ScanRequests.Add(completion);
+            return completion.Task;
         }
 
         private void Poll()
         {
+            long perfStart = SwitcherOverlay.PerfTrace ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
             UpdateSnapshots(WindowCatalog.GetSwitchableWindowSnapshots());
+            if (SwitcherOverlay.PerfTrace)
+            {
+                DiagnosticLog.Write("perf poll=" + SwitcherOverlay.PerfMs(
+                    perfStart, System.Diagnostics.Stopwatch.GetTimestamp()));
+            }
         }
 
         private void UpdateSnapshots(IList<WindowSnapshot> snapshots)

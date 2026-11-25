@@ -44,7 +44,12 @@ namespace VerticalAppSwitcher
                 "VerticalAppSwitcher", "updates.json");
             preferences = LoadPreferences();
             checkItem = new ToolStripMenuItem("Check for updates...");
-            checkItem.Click += async delegate { await OpenAsync(); };
+            // A verified package installs with one click; otherwise the item opens the update window.
+            checkItem.Click += async delegate
+            {
+                if (workspace != null && !busy) Install();
+                else await OpenAsync();
+            };
             automaticItem = new ToolStripMenuItem("Check for updates automatically") { Checked = preferences.AutomaticChecks };
             automaticItem.Click += delegate
             {
@@ -128,21 +133,19 @@ namespace VerticalAppSwitcher
                     DeleteDownload();
                     return;
                 }
-                status = "Version " + release.Version + " is ready. Update and restart when convenient."
-                    + "\n\nSettings, pins, history, and Start with Windows stay unchanged."
+                status = "Version " + release.Version + " is ready. The app restarts after the update."
                     + "\nThe package is checked with SHA-256. The executable is not code-signed.";
-                checkItem.Text = "Update to " + release.Version + "...";
+                checkItem.Text = "Update to " + release.Version;
                 if (form == null && canShow() && DateTimeOffset.UtcNow >= preferences.PostponedUntil)
                 {
                     tray.ShowBalloonTip(5000, "Update available", "Version " + release.Version
-                        + " is ready. Use the tray menu to update or postpone.", ToolTipIcon.Info);
+                        + " is ready. Choose Update in the tray menu to install it.", ToolTipIcon.Info);
                 }
             }
             catch (OperationCanceledException) when (disposed) { }
             catch (Exception exception)
             {
-                status = "Could not prepare an update. " + exception.Message
-                    + "\n\nKeep using this version. Close this window and choose Check for updates to retry.";
+                status = "Could not prepare an update. " + exception.Message;
                 DiagnosticLog.Write("Update check: " + exception.Message);
             }
             finally
@@ -171,6 +174,11 @@ namespace VerticalAppSwitcher
                 DiagnosticLog.Write("Update install: " + exception.Message);
                 busy = false;
                 if (!disposed) RefreshForm();
+                if (!disposed && form == null)
+                {
+                    tray.ShowBalloonTip(5000, "Update not installed",
+                        "The current app is still open. Details are in the diagnostic log.", ToolTipIcon.Warning);
+                }
             }
         }
 
@@ -271,7 +279,7 @@ namespace VerticalAppSwitcher
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
             var later = new Button { Text = "Later", AutoSize = true, MinimumSize = new Size(90, 32), DialogResult = DialogResult.Cancel };
             later.Click += delegate { PostponeRequested?.Invoke(); Close(); };
-            install = new Button { Text = "Update and restart", AutoSize = true, MinimumSize = new Size(155, 32), Enabled = false };
+            install = new Button { Text = "Update", AutoSize = true, MinimumSize = new Size(90, 32), Enabled = false };
             install.Click += delegate { InstallRequested?.Invoke(); };
             buttons.Controls.Add(later);
             buttons.Controls.Add(install);

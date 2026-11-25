@@ -175,8 +175,8 @@ Run these checks only when the changed behavior needs them:
   restores keyboard hints. Check the search-to-list focus transition if it
   changed.
 - Inspect the row context menu with a disposable target. Normal close and
-  force-stop are separate actions. Force-stop must show a Yes/No warning with
-  No as the default. While the warning is open, navigation and action inputs
+  force-stop are separate actions. Force-stop must show a Force stop/Cancel warning
+  with Cancel as the default. While the warning is open, navigation and action inputs
   must not act on another row. Cancel the warning.
 - Check mouse selection, search focus, tab clicks, and wheel navigation only
   where the change can affect them.

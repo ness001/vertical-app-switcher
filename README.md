@@ -164,7 +164,9 @@ session state. See the [macOS guide](macos/README.md#tabs-and-platform-adaptatio
 Both versions check stable GitHub Releases after startup and every 12 hours.
 Use **Check for updates…** in the notification-area or menu-bar menu for a
 manual check, or turn automatic checks off there. Downloads are verified against
-the release's SHA-256 checksum. Installation requires **Update and restart**;
+the release's SHA-256 checksum. Installation needs one click: on Windows, choose **Update to *version*** in the
+notification-area menu or **Update** in the update window; on macOS, choose
+**Update and restart**.
 **Later** postpones reminders for one day.
 
 Updates need a writable app location. Installation requests normal exit, backs

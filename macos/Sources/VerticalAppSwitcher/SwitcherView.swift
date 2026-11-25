@@ -12,8 +12,7 @@ struct SwitcherView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            tabs.padding(.horizontal, 22).padding(.bottom, 18)
+            tabs.padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 18)
             if !model.trusted { permissionCard }
             if model.searchVisible { search.padding(.horizontal, 22).padding(.bottom, 14) }
             if let message = model.message {
@@ -39,19 +38,6 @@ struct SwitcherView: View {
         .onChange(of: model.query) { _ in model.reconcileSelection() }
         .onChange(of: model.searchFocused) { searchFocused = $0 }
         .onChange(of: searchFocused) { model.searchFocused = $0 }
-    }
-
-    private var header: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "rectangle.stack.fill")
-                .font(.system(size: 20, weight: .medium)).foregroundStyle(accent)
-                .frame(width: 44, height: 44)
-                .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Vertical App Switcher").font(.system(size: 18, weight: .semibold))
-            }
-            Spacer(minLength: 0)
-        }.padding(.horizontal, 22).padding(.top, 25).padding(.bottom, 24)
     }
 
     private var tabs: some View {
@@ -172,6 +158,7 @@ struct SwitcherView: View {
                 if entry.window != nil { Button("Close window") { model.closeOrRemove(entry) } }
                 if entry.pid != nil {
                     Divider()
+                    Button("Quit app") { model.quitApp(entry) }
                     Button("Force quit app…", role: .destructive) { model.forceStop(entry) }
                 }
                 if model.isRecent(entry) { Button("Remove from Recent") { model.closeOrRemove(entry) } }
@@ -180,11 +167,11 @@ struct SwitcherView: View {
 
     private var permissionCard: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Label("Allow window access", systemImage: "hand.raised.fill").font(.system(size: 13, weight: .semibold))
+            Label("Allow Accessibility access", systemImage: "hand.raised.fill").font(.system(size: 13, weight: .semibold))
             Text("Accessibility access lets the switcher find, focus, and close windows. Window titles stay on this Mac. Screen Recording is not needed.")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
             HStack {
-                Button("Enable Accessibility") {
+                Button("Allow Accessibility") {
                     guard !model.isDemo else { return }
                     WindowCatalog.requestAccess(); openAccessibilitySettings()
                 }
@@ -234,7 +221,7 @@ struct SwitcherView: View {
     private var emptyDetail: String {
         if !model.query.isEmpty { return "Try another name, or clear your search." }
         switch model.tab {
-        case .open: return model.trusted ? "Open an app window and it will appear here." : "Enable Accessibility above to get started."
+        case .open: return model.trusted ? "Open an app window and it will appear here." : "Allow Accessibility above to get started."
         case .pinned: return "Press P on a window or choose Pin app from its menu."
         case .recent: return "Closed windows appear here. Available document or folder locations reopen directly; otherwise the app is launched."
         case .tray: return "Detected menu-bar apps without open windows appear here, including accessible hidden items."
