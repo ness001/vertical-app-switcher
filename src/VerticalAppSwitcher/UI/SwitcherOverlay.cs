@@ -36,7 +36,7 @@ namespace VerticalAppSwitcher
         private readonly TabView[] tabs =
         {
             new TabView("Open", "Windows on this desktop", "No open windows"),
-            new TabView("Pinned", "Saved apps, open or closed", "No pinned apps"),
+            new TabView("Pinned", string.Empty, "No pinned apps"),
             new TabView("Recent", "Closed apps saved to open again", "No recently closed apps"),
             new TabView("Tray", "Apps in the Windows notification area", "No tray apps found"),
             new TabView("Desktops", "Windows on other virtual desktops", "No windows on other desktops")
@@ -83,7 +83,7 @@ namespace VerticalAppSwitcher
         private bool gamepadInputMode;
         private Point gamepadMouseOrigin;
         private RectangleF shortcutChipBounds;
-        private string invocationShortcut = "Win + `";
+        private string invocationShortcut = ShortcutDefinition.Default.DisplayText;
         private string actionStatus;
         private int pressedIndex = -1;
         private Size regionSize;
@@ -127,10 +127,10 @@ namespace VerticalAppSwitcher
             searchBox.BackColor = Color.FromArgb(32, 39, 52);
             searchBox.ForeColor = Color.FromArgb(240, 249, 255);
             searchBox.Font = itemTitleFont;
-            searchBox.PlaceholderText = "Title or app name";
+            searchBox.PlaceholderText = "Title or process name";
             searchBox.AccessibleName = "Search current tab";
             searchBox.AccessibleDescription =
-                "Filter by title or app name. Up or Down moves focus to the results. Enter opens the current match. Tab returns to the list.";
+                "Filter by title or process name. Up or Down moves focus to the results. Enter opens the current match. Tab returns to the list.";
             searchBox.TabStop = false;
             searchBox.Visible = false;
             searchBox.Enter += OnSearchEntered;
@@ -326,6 +326,19 @@ namespace VerticalAppSwitcher
                     MoveSelection(modifiers == Keys.Shift ? -1 : 1);
                 }
 
+                return true;
+            }
+
+            if (!searchFocused && ((modifiers == Keys.None && keyCode == Keys.Apps)
+                || (modifiers == Keys.Shift && keyCode == Keys.F10)))
+            {
+                ShowItemMenu(new Point(Width / 2, (int)(HeaderHeight * uiScale)));
+                return true;
+            }
+
+            if (modifiers == Keys.None && keyCode == Keys.F2)
+            {
+                ShortcutSetupRequested?.Invoke();
                 return true;
             }
 
@@ -584,8 +597,8 @@ namespace VerticalAppSwitcher
             RebuildTabs();
             SetActionStatus(
                 pinned
-                    ? "Saved in Pinned."
-                    : "Removed from Pinned.");
+                    ? "Pinned."
+                    : "Unpinned.");
         }
 
         public void SetInvocationShortcut(string displayText)
@@ -642,6 +655,8 @@ namespace VerticalAppSwitcher
         public void SetActionStatus(string message)
         {
             actionStatus = message;
+            UpdateAccessibleDescription();
+            AccessibilityNotifyClients(AccessibleEvents.DescriptionChange, -1);
             Invalidate();
         }
 
@@ -930,14 +945,16 @@ namespace VerticalAppSwitcher
         {
             AppWindow selected = GetSelectedWindow();
             AccessibleName = "Vertical App Switcher - " + tabs[activeTab].Title;
-            AccessibleDescription = tabs[activeTab].Description
-                + ". " + VisibleWindows.Count + " apps. "
+            AccessibleDescription = (string.IsNullOrEmpty(tabs[activeTab].Description)
+                    ? string.Empty : tabs[activeTab].Description + ". ")
+                + VisibleWindows.Count + " apps. "
                 + (selected == null ? "No app selected." : searchFocused
                     ? "Current match: " + selected.Title + ". App list does not have focus."
                     : selected.Title + ".")
                 + (string.IsNullOrEmpty(searchBox.Text)
                     ? string.Empty
                     : " Search: " + searchBox.Text + ".")
+                + (string.IsNullOrEmpty(actionStatus) ? string.Empty : " " + actionStatus)
                 + (gamepadInputMode
                     ? " Gamepad hints. D-pad or left stick: Left and Right change tabs;"
                         + " Up and Down select an app. A opens, B dismisses, X closes"
@@ -951,7 +968,7 @@ namespace VerticalAppSwitcher
                             + " the pin state, and D closes the window or removes a closed Recent entry."
                             + " Delete only removes closed Recent entries."
                             + " Control plus 1 through 9 opens a numbered result.")
-                + " Click the top-right shortcut to change it.";
+                + " Press F2 or click the top-right shortcut to change it. Shift+F10 opens the selected app's menu.";
         }
 
         private AppWindow FindSnapshotEntry(WindowSnapshot snapshot)
@@ -1369,6 +1386,9 @@ namespace VerticalAppSwitcher
                 : Screen.FromHandle(foregroundWindow);
             Rectangle workArea = screen.WorkingArea;
             Rectangle screenBounds = screen.Bounds;
+            uiScale = Math.Min(uiScale, Math.Min(
+                workArea.Width / PanelWidth,
+                workArea.Height / (HeaderHeight + ItemHeight + FooterHeight)));
 
             int maximumLogicalHeight = Math.Max(
                 (int)(HeaderHeight + ItemHeight + FooterHeight),
@@ -1601,21 +1621,19 @@ namespace VerticalAppSwitcher
                         graphics,
                         string.IsNullOrEmpty(searchBox.Text)
                             ? tabs[activeTab].EmptyText
-                            : "No matching apps",
+                            : "No matches",
                         itemTitleFont,
                         titleBrush,
                         new RectangleF(16f, HeaderHeight + 10f, width - 32f, 24f));
                     DrawCenteredString(
                         graphics,
                         !string.IsNullOrEmpty(searchBox.Text)
-                            ? "Change or clear the search to see more apps."
+                            ? "Change or clear the search."
                             : activeTab == PinnedTab
                                 ? (gamepadInputMode
                                     ? "Select an app in another tab, then press Y."
                                     : "Select an app in another tab, then press P or right-click it.")
-                                : (gamepadInputMode
-                                    ? "Move the D-pad or left stick sideways to change tabs."
-                                    : "Click a tab or use Left/Right to change tabs."),
+                                : string.Empty,
                         detailFont,
                         detailBrush,
                         new RectangleF(16f, HeaderHeight + 36f, width - 32f, 20f));
@@ -1769,7 +1787,7 @@ namespace VerticalAppSwitcher
         private void DrawFooter(Graphics graphics, float width, float height)
         {
             AppWindow selected = GetSelectedWindow();
-            bool canClose = selected != null && selected.IsOpen;
+            bool canClose = selected != null && selected.IsOpen && selected.Handle != IntPtr.Zero;
             bool canRemove = selected != null && selected.IsRecent && !selected.IsOpen;
             float top = height - FooterHeight;
             using (var dividerPen = new Pen(Color.FromArgb(48, 57, 72), 1f))
@@ -2073,10 +2091,13 @@ namespace VerticalAppSwitcher
             }
 
             bool open = selected.IsOpen;
-            activateMenuItem.Text = open ? "Switch to window" : "Open app";
+            bool hasWindow = selected.Handle != IntPtr.Zero;
+            activateMenuItem.Text = hasWindow ? "Open window" : "Open app";
             pinMenuItem.Text = selected.IsPinned ? "Unpin app" : "Pin app";
-            closeMenuItem.Text = open ? "Close window" : "Remove from Recent";
-            closeMenuItem.Enabled = open || selected.IsRecent;
+            closeMenuItem.Text = hasWindow ? "Close window" : "Remove from Recent";
+            closeMenuItem.Visible = hasWindow || !open;
+            closeMenuItem.Enabled = hasWindow || selected.IsRecent;
+            forceStopMenuItem.Text = "Force-stop app…";
             forceStopMenuItem.Visible = open;
             showingContextMenu = true;
             NotifyNavigationModeChanged();
@@ -2094,34 +2115,34 @@ namespace VerticalAppSwitcher
             }
         }
 
-        private static string GetDetailText(AppWindow window)
+        private string GetDetailText(AppWindow window)
         {
             if (!window.IsOpen && window.IsPinned)
             {
-                return "Pinned - not running";
+                return activeTab == PinnedTab ? "Not running" : "Pinned - not running";
             }
 
             if (window.IsRecent)
             {
-                return "Recently closed - "
-                    + (string.IsNullOrEmpty(window.LaunchTarget)
-                        ? window.ProcessName
-                        : window.LaunchTarget);
+                string target = string.IsNullOrEmpty(window.LaunchTarget)
+                    ? window.ProcessName : window.LaunchTarget;
+                return activeTab == RecentTab ? target : "Recently closed - " + target;
             }
 
             if (window.IsTray)
             {
-                return string.IsNullOrEmpty(window.TrayTooltip)
-                    ? "Windows notification area"
-                    : "Notification area - " + window.TrayTooltip;
+                string tooltip = string.Equals(window.TrayTooltip, window.Title, StringComparison.OrdinalIgnoreCase)
+                    ? string.Empty : window.TrayTooltip;
+                if (activeTab == TrayTab) return tooltip ?? string.Empty;
+                return string.IsNullOrEmpty(tooltip) ? "Notification area" : "Notification area - " + tooltip;
             }
 
             if (window.IsOnAnotherDesktop)
             {
-                return "Other desktop - " + window.ProcessName;
+                return activeTab == DesktopsTab ? window.ProcessName : "Other desktop - " + window.ProcessName;
             }
 
-            return window.IsPinned ? "Pinned - " + window.ProcessName : window.ProcessName;
+            return window.IsPinned && activeTab != PinnedTab ? "Pinned - " + window.ProcessName : window.ProcessName;
         }
 
         // Creates the window and draws it once off screen while hidden, so the first open

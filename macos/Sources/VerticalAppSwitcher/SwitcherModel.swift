@@ -3,7 +3,7 @@ import Combine
 
 final class SwitcherModel: ObservableObject {
     enum Tab: String, CaseIterable {
-        case open = "Open", pinned = "Pinned", recent = "Recent", tray = "Tray", desktops = "Desktops"
+        case open = "Open", pinned = "Pinned", recent = "Recent", tray = "Menu Bar", desktops = "Spaces"
     }
 
     @Published var tab: Tab = .open
@@ -11,6 +11,7 @@ final class SwitcherModel: ObservableObject {
     @Published var selectedID: String?
     @Published var searchVisible = false
     @Published var searchFocused = false
+    @Published var overlayWidth: CGFloat = 520
     @Published var overlayHeight: CGFloat = 680
     @Published var overlayVisible = false
     @Published var confirmingAction = false
@@ -21,6 +22,7 @@ final class SwitcherModel: ObservableObject {
     @Published var trusted = WindowCatalog.isTrusted
     @Published var message: String?
     @Published var scanning = false
+    @Published private(set) var hasSnapshot = false
     private let store: StateStore
     private let catalog = WindowCatalog()
     private let worker = DispatchQueue(label: "app.verticalswitcher.catalog", qos: .userInitiated)
@@ -49,6 +51,7 @@ final class SwitcherModel: ObservableObject {
             message = "Saved settings could not be read: \(error.localizedDescription). The existing file will not be overwritten."
         }
         if demo {
+            hasSnapshot = true
             trusted = true
             let samples = [("Terminal", "Terminal — frontend", "/System/Applications/Utilities/Terminal.app"),
                            ("Terminal", "Terminal — backend", "/System/Applications/Utilities/Terminal.app"),
@@ -182,6 +185,7 @@ final class SwitcherModel: ObservableObject {
                                                scannedPID: scannedPID, frontPID: frontPID)
         }
         reconcileSelection(preferredIndex: oldIndex)
+        hasSnapshot = true
     }
 
     static func openingSelection(in windows: [WindowEntry], focusedID: String?,
@@ -239,9 +243,20 @@ final class SwitcherModel: ObservableObject {
 
     func togglePin(_ entry: WindowEntry? = nil) {
         guard let entry = entry ?? selected else { return }
-        state.togglePin(entry.app)
-        persist()
-        reconcileSelection()
+        guard canPersist || demo else {
+            message = "Pinned apps could not be saved because the settings file could not be read."
+            return
+        }
+        var next = state
+        next.togglePin(entry.app)
+        do {
+            if !demo { try store.save(next) }
+            state = next
+            reconcileSelection()
+        } catch {
+            DiagnosticLog.shared.write("Pin persistence failed: \(error.localizedDescription)")
+            message = "Pinned apps could not be saved: \(error.localizedDescription)"
+        }
     }
 
     func closeOrRemove(_ entry: WindowEntry? = nil) {
@@ -258,11 +273,22 @@ final class SwitcherModel: ObservableObject {
         } else if state.closedWindows.contains(where: {
             $0.id == ClosedWindowIdentity(app: entry.app, title: entry.title, documentURL: entry.documentURL).id
         }) {
+            guard canPersist else {
+                message = "Recent apps could not be saved because the settings file could not be read."
+                return
+            }
             let identity = ClosedWindowIdentity(app: entry.app, title: entry.title, documentURL: entry.documentURL)
-            state.closedWindows.removeAll { $0.id == identity.id }
-            state.recent.removeAll { $0.path == entry.app.path }
-            persist()
-            reconcileSelection()
+            var next = state
+            next.closedWindows.removeAll { $0.id == identity.id }
+            next.recent.removeAll { $0.path == entry.app.path }
+            do {
+                try store.save(next)
+                state = next
+                reconcileSelection()
+            } catch {
+                DiagnosticLog.shared.write("Recent persistence failed: \(error.localizedDescription)")
+                message = "Recent apps could not be saved: \(error.localizedDescription)"
+            }
         } else {
             message = "This app has no window to close."
         }

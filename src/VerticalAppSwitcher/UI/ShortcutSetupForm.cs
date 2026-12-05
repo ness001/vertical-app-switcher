@@ -116,9 +116,6 @@ namespace VerticalAppSwitcher
             composer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             composer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             composer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            var chordTitle = MakeLabel("SHORTCUT TO USE", 9F, FontStyle.Bold, Muted);
-            chordTitle.Margin = new Padding(0, 0, 0, 6);
-            composer.Controls.Add(chordTitle, 0, 0);
             chordLabel = MakeLabel(selectedShortcut.DisplayText, 24F, FontStyle.Bold, Ink);
             chordLabel.AccessibleName = "Selected shortcut: " + selectedShortcut.DisplayText;
             chordLabel.Margin = Padding.Empty;
@@ -468,7 +465,7 @@ namespace VerticalAppSwitcher
                 return;
             }
 
-            SetStatus("Available on this PC", "Windows can register this shortcut now.", false, true);
+            SetStatus("Available on this PC", string.Empty, false, true);
         }
 
         private void SetStatus(string title, string detail, bool isError, bool isAvailable)
