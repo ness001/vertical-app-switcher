@@ -44,12 +44,7 @@ namespace VerticalAppSwitcher
                 "VerticalAppSwitcher", "updates.json");
             preferences = LoadPreferences();
             checkItem = new ToolStripMenuItem("Check for updates...");
-            // A verified package installs with one click; otherwise the item opens the update window.
-            checkItem.Click += async delegate
-            {
-                if (workspace != null && !busy) Install();
-                else await OpenAsync();
-            };
+            checkItem.Click += async delegate { await OpenAsync(); };
             automaticItem = new ToolStripMenuItem("Check for updates automatically") { Checked = preferences.AutomaticChecks };
             automaticItem.Click += delegate
             {
@@ -139,12 +134,15 @@ namespace VerticalAppSwitcher
                 if (form == null && canShow() && DateTimeOffset.UtcNow >= preferences.PostponedUntil)
                 {
                     tray.ShowBalloonTip(5000, "Update available", "Version " + release.Version
-                        + " is ready. Choose Update in the tray menu to install it.", ToolTipIcon.Info);
+                        + " is ready. Choose Update to " + release.Version + " in the tray menu.", ToolTipIcon.Info);
                 }
             }
             catch (OperationCanceledException) when (disposed) { }
             catch (Exception exception)
             {
+                DeleteDownload();
+                release = null;
+                checkItem.Text = "Check for updates...";
                 status = "Could not prepare an update. " + exception.Message;
                 DiagnosticLog.Write("Update check: " + exception.Message);
             }
@@ -277,7 +275,7 @@ namespace VerticalAppSwitcher
             };
             layout.Controls.Add(releaseLink);
             var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            var later = new Button { Text = "Later", AutoSize = true, MinimumSize = new Size(90, 32), DialogResult = DialogResult.Cancel };
+            var later = new Button { Text = "Remind me tomorrow", AutoSize = true, MinimumSize = new Size(90, 32), DialogResult = DialogResult.Cancel };
             later.Click += delegate { PostponeRequested?.Invoke(); Close(); };
             install = new Button { Text = "Update", AutoSize = true, MinimumSize = new Size(90, 32), Enabled = false };
             install.Click += delegate { InstallRequested?.Invoke(); };

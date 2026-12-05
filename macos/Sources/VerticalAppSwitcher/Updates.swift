@@ -263,7 +263,7 @@ final class UpdatesController: NSObject {
         do {
             guard let data = try await UpdateRequest(url: UpdateRelease.api, limit: 1024 * 1024).fetch(),
                   let available = try UpdateRelease.parse(data, installed: installedVersion) else {
-                if manual, !stopped { showMessage("No update available", "Installed version: \(installedVersion). No newer stable macOS release is available.") }
+                if manual, !stopped { showMessage("No update available", "Installed version: \(installedVersion).") }
                 return
             }
             if release?.version != available.version || workspace == nil {

@@ -42,6 +42,17 @@ internal static class Program
 
         try
         {
+            Check("default and saved shortcuts", () =>
+            {
+                ShortcutDefinition current = ShortcutDefinition.Default;
+                Assert(current.Id == "ctrl-backtick" && current.DisplayText == "Ctrl + `", "Wrong default shortcut");
+                Assert(!current.RegisterShiftedAlias, "Default must not register the shifted shortcut");
+                ShortcutDefinition existing = ShortcutDefinition.Find("win-backtick");
+                Assert(existing != null && existing.DisplayText == "Win + `" && existing.RegisterShiftedAlias, "Saved Windows shortcut changed");
+                ShortcutDefinition custom = ShortcutDefinition.Find("custom-2-C0");
+                Assert(custom != null && custom.DisplayText == "Ctrl + `", "Saved custom shortcut changed");
+                Assert(ShortcutDefinition.Find("unknown-shortcut") == null, "Unknown shortcut accepted");
+            });
             Check("stable release and architecture selection", () =>
             {
                 UpdateRelease release = UpdateRelease.Parse(ReleaseJson("0.3.0"), "0.2.0", "win-arm64");
@@ -97,6 +108,24 @@ internal static class Program
                 Assert(UpdatePackage.IsDesktopRuntimeInstalled(new Version(10, 0, 0), UpdateRelease.CurrentRuntime), "Current runtime missing");
                 Assert(!UpdatePackage.IsDesktopRuntimeInstalled(new Version(99, 0, 0), UpdateRelease.CurrentRuntime), "Unknown runtime accepted");
             });
+            Check("self-contained manifest does not require installed runtime", () =>
+            {
+                string directory = Path.Combine(root, "manifest");
+                Directory.CreateDirectory(directory);
+                string manifest = Path.Combine(directory, "update.json");
+                File.WriteAllText(manifest, JsonSerializer.Serialize(new
+                {
+                    schemaVersion = 1, version = "0.3.0", runtime = UpdateRelease.CurrentRuntime,
+                    desktopRuntime = "99.0.0", selfContained = true
+                }));
+                UpdatePackage.ValidateManifest(directory, "0.3.0", UpdateRelease.CurrentRuntime);
+                File.WriteAllText(manifest, JsonSerializer.Serialize(new
+                {
+                    schemaVersion = 1, version = "0.3.0", runtime = UpdateRelease.CurrentRuntime,
+                    desktopRuntime = "99.0.0"
+                }));
+                Throws(() => UpdatePackage.ValidateManifest(directory, "0.3.0", UpdateRelease.CurrentRuntime));
+            });
             Check("replacement preserves unrelated files and creates backup", () =>
             {
                 (string package, string target) = Fixture(root);
@@ -124,7 +153,7 @@ internal static class Program
             Check("HTTP failures and cancellation are safe", () =>
             {
                 using var missing = new UpdateClient(new Handler(HttpStatusCode.NotFound));
-                Assert(missing.CheckAsync(CancellationToken.None).GetAwaiter().GetResult() == null, "404 not handled");
+                Throws(() => missing.CheckAsync(CancellationToken.None).GetAwaiter().GetResult());
                 using var failed = new UpdateClient(new Handler(HttpStatusCode.Forbidden));
                 Throws(() => failed.CheckAsync(CancellationToken.None).GetAwaiter().GetResult());
                 using var canceled = new CancellationTokenSource();
@@ -141,7 +170,7 @@ internal static class Program
                 form.Show();
                 Application.DoEvents();
                 Button install = Descendants(form).OfType<Button>().Single(button => button.Text == "Update");
-                Button later = Descendants(form).OfType<Button>().Single(button => button.Text == "Later");
+                Button later = Descendants(form).OfType<Button>().Single(button => button.Text == "Remind me tomorrow");
                 Assert(!install.Enabled, "Install active before verification");
                 bool postponed = false;
                 form.PostponeRequested += () => postponed = true;

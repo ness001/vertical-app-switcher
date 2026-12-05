@@ -28,7 +28,7 @@ struct SwitcherView: View {
             list
             footer
         }
-        .frame(width: 520, height: model.overlayHeight)
+        .frame(width: model.overlayWidth, height: model.overlayHeight)
         .background(appearance.backgroundTint)
         .background(VisualEffect().ignoresSafeArea())
         .tint(accent)
@@ -87,12 +87,13 @@ struct SwitcherView: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(sectionTitle).font(.system(size: 10, weight: .semibold)).tracking(1.3)
+            Text(sectionTitle).font(.system(size: 10, weight: .semibold)).tracking(1.3)
+                .foregroundStyle(.tertiary).padding(.horizontal, 28)
+            if !model.hasSnapshot {
                 Spacer()
-                Text("\(model.entries.count)").font(.system(size: 11, weight: .medium, design: .monospaced))
-            }.foregroundStyle(.tertiary).padding(.horizontal, 28)
-            if model.entries.isEmpty {
+                ProgressView("Finding windows…").frame(maxWidth: .infinity)
+                Spacer()
+            } else if model.entries.isEmpty {
                 Spacer()
                 VStack(spacing: 12) {
                     Image(systemName: model.query.isEmpty ? icon(for: model.tab) : "magnifyingglass")
@@ -127,14 +128,17 @@ struct SwitcherView: View {
 
     private func row(_ entry: WindowEntry, index: Int) -> some View {
         let selected = model.selectedID == entry.id && !model.searchFocused
+        let subtitle = entry.subtitle
+        let action = entry.window != nil ? "Open window" : entry.documentURL != nil ? "Open document or folder" : "Open app"
         return Button { model.selectedID = entry.id; model.activate(entry) } label: {
             HStack(spacing: 13) {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: entry.app.path))
                     .resizable().interpolation(.high).frame(width: 38, height: 38)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(entry.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                    Text(entry.window == nil && entry.pid == nil && !entry.id.hasPrefix("demo") ? "Launch \(entry.app.name)" : entry.subtitle)
-                        .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                    if !subtitle.isEmpty {
+                        Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 4)
                 if model.isPinned(entry) {
@@ -150,10 +154,10 @@ struct SwitcherView: View {
                 .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(selected ? appearance.selectionStroke : .clear, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: 13))
         }.buttonStyle(.plain)
-            .accessibilityLabel("\(entry.title), \(entry.subtitle)")
+            .accessibilityLabel(subtitle.isEmpty ? entry.title : "\(entry.title), \(subtitle)")
             .accessibilityAddTraits(selected ? [.isSelected] : [])
             .contextMenu {
-                Button(entry.window == nil ? "Open app" : "Switch to window") { model.activate(entry) }
+                Button(action) { model.activate(entry) }
                 Button(model.isPinned(entry) ? "Unpin app" : "Pin app") { model.togglePin(entry) }
                 if entry.window != nil { Button("Close window") { model.closeOrRemove(entry) } }
                 if entry.pid != nil {
@@ -186,9 +190,12 @@ struct SwitcherView: View {
         HStack(spacing: 12) {
             Text("↑↓ Navigate")
             Text("↵ Open")
-            Text("P Pin")
-            Text("D Close")
-            Text("Q Quit")
+            if let selected = model.selected {
+                Text(model.isPinned(selected) ? "P Unpin" : "P Pin")
+                if selected.window != nil { Text("D Close") }
+                else if model.isRecent(selected) { Text("D Remove") }
+            }
+            if model.selected?.pid != nil { Text("Q Quit") }
             Text("S Search")
             Spacer(minLength: 0)
             Text("esc Dismiss")
@@ -203,18 +210,18 @@ struct SwitcherView: View {
         case .pinned: return "PINNED APPS"
         case .recent: return "RECENTLY CLOSED"
         case .tray: return "MENU-BAR APPS"
-        case .desktops: return "OTHER DESKTOPS"
+        case .desktops: return "OTHER SPACES"
         }
     }
 
     private var emptyTitle: String {
-        if !model.query.isEmpty { return "No matching apps" }
+        if !model.query.isEmpty { return "No matches" }
         switch model.tab {
         case .open: return model.trusted ? "A clear desktop" : "Your windows, one shortcut away"
         case .pinned: return "Keep your favorites close"
         case .recent: return "Start something worth returning to"
         case .tray: return "No menu-bar apps"
-        case .desktops: return "Everything is on this desktop"
+        case .desktops: return "No windows on other Spaces"
         }
     }
 
@@ -223,7 +230,7 @@ struct SwitcherView: View {
         switch model.tab {
         case .open: return model.trusted ? "Open an app window and it will appear here." : "Allow Accessibility above to get started."
         case .pinned: return "Press P on a window or choose Pin app from its menu."
-        case .recent: return "Closed windows appear here. Available document or folder locations reopen directly; otherwise the app is launched."
+        case .recent: return "Closed windows and apps appear here. Documents and folders reopen when their locations are available."
         case .tray: return "Detected menu-bar apps without open windows appear here, including accessible hidden items."
         case .desktops: return "Windows detected on other Spaces appear here. If macOS changes its private interfaces, unidentified windows remain in Open."
         }

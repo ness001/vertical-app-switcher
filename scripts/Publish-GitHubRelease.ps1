@@ -73,7 +73,7 @@ $notes = @'
 ## Install
 
 Download and extract the ZIP for your Windows architecture, then run VerticalAppSwitcher.exe.
-Requires Windows 10 or 11 and the matching [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+Requires Windows 10 or 11. The .NET Desktop Runtime is bundled; no separate installation is needed.
 Keep LICENSE and NOTICE with the executable. Executables are not code-signed; follow your organization's security policy.
 Each ZIP has a SHA-256 checksum file for integrity checks.
 
@@ -82,7 +82,7 @@ The universal app supports Apple Silicon and Intel without .NET. Enable the app 
 macOS packages are ad-hoc signed, not Developer ID signed or notarized. Gatekeeper may block downloaded apps; follow your organization's security policy.
 In-app updates verify integrity but an ad-hoc signature does not establish publisher identity. Accessibility may need reapproval after updating.
 
-Version 0.1.0 users must install an update-enabled version manually once. Later versions can check for updates from the tray menu.
+Version 0.1.0 users must install an update-enabled version manually once. Later versions can check for updates from the tray menu. Older updaters require the .NET Desktop Runtime for in-app updates; users without it can install this package manually.
 '@
 $arguments = @(
     'release', 'create', $Tag, '--repo', $Repository,

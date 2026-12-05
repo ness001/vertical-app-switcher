@@ -19,19 +19,19 @@ on **Windows and macOS**.
 
 ## Features
 
-- **Every window gets its own row.** Open and Desktops list individual windows:
-  three Terminal windows appear as three separate rows, not one grouped app entry.
-- **Five tabs for different app states.** Browse **Open**, **Pinned**,
-  **Recent**, **Tray**, and **Desktops** in that order. Open includes minimized
-  windows; Tray collects detected notification-area or menu-bar apps; Desktops
-  brings together windows on other virtual desktops or Spaces.
+- **Every window gets its own row.** Open and Desktops (Spaces on macOS) list
+  individual windows: three Terminal windows appear as three separate rows.
+- **Five tabs for different app states.** Browse **Open**, **Pinned**, and
+  **Recent**, followed by **Tray** and **Desktops** on Windows or **Menu Bar**
+  and **Spaces** on macOS. Open includes minimized windows.
 - **Pins that stay available.** Save an app once, then switch to it while it is
   running or launch it when it is closed. Pins keep their saved order.
 - **Recently closed apps, ready to reopen.** Keep up to 12 recent entries.
   Windows restores tracked File Explorer folders; macOS can restore documents
   and folders when their apps expose a local file URL.
 - **Search from the keyboard.** Press **S** to filter the current tab by window
-  title or app name. The query follows you between tabs.
+  title or process name on Windows, or window title or app name on macOS. The
+  query follows you between tabs.
 - **Choose how to navigate.** Use keyboard, mouse, or mouse wheel on either
   platform. Windows also supports Xbox/XInput controllers.
 - **Keep it within reach.** Choose a global shortcut and optional launch at login
@@ -44,12 +44,10 @@ on **Windows and macOS**.
 
 1. Download the **win-x64** or **win-arm64** ZIP from
    [GitHub Releases](https://github.com/ness001/vertical-app-switcher/releases).
-2. Install the matching
-   [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
-3. Extract the ZIP and run `VerticalAppSwitcher.exe`. Keep `LICENSE` and `NOTICE`
-   with the executable.
-4. Choose a shortcut in first-run setup, then select **Save shortcut**.
-   The default is **Win + Backtick**.
+2. Extract the ZIP and run `VerticalAppSwitcher.exe`. Keep `LICENSE` and `NOTICE`
+   with the executable. The .NET Desktop Runtime is included.
+3. Choose a shortcut in first-run setup, then select **Save shortcut**.
+   The default is **Ctrl + Backtick**.
 
 Press the shortcut to open or dismiss the list. The app stays in the notification
 area when dismissed. Right-click its icon for **Set up shortcut...**,
@@ -138,7 +136,8 @@ On Windows, use the controller's D-pad or left stick to navigate, **A** to open,
 the input method most recently used. A foreground game may receive the same
 controller input. macOS uses keyboard and mouse controls.
 
-Right-click a row for its available actions. **Force-stop / Force quit app…** is
+Right-click a row for its available actions. On Windows, use **Shift + F10**
+for the selected row's menu and **F2** for shortcut settings. **Force-stop / Force quit app…** is
 a separate, confirmed action that can discard unsaved work. Repeated close keys
 always request normal close; app-only rows without a window cannot be closed
 that way.
@@ -152,7 +151,7 @@ may stay hidden. Elevated or protected windows can reject close requests.
 The overlay is system-DPI aware; mixed-scale monitors can have display issues.
 
 **macOS** uses Accessibility for window access and discovers menu-bar app owners
-for **Tray**. Hosted or custom menu-bar items may be unavailable. **Desktops**
+for **Menu Bar**. Hosted or custom menu-bar items may be unavailable. **Spaces**
 uses dynamically loaded private macOS Spaces interfaces; compatibility depends
 on the OS version. When membership cannot be determined, windows remain in
 **Open** and activation falls back to Accessibility. Restoring a document
@@ -164,10 +163,10 @@ session state. See the [macOS guide](macos/README.md#tabs-and-platform-adaptatio
 Both versions check stable GitHub Releases after startup and every 12 hours.
 Use **Check for updates…** in the notification-area or menu-bar menu for a
 manual check, or turn automatic checks off there. Downloads are verified against
-the release's SHA-256 checksum. Installation needs one click: on Windows, choose **Update to *version*** in the
-notification-area menu or **Update** in the update window; on macOS, choose
-**Update and restart**.
-**Later** postpones reminders for one day.
+the release's SHA-256 checksum. On Windows, open **Update to *version*** in the
+notification-area menu, review the notice, then choose **Update**. On macOS,
+choose **Update and restart**. **Remind me tomorrow** on Windows and **Later**
+on macOS postpone automatic reminders for one day.
 
 Updates need a writable app location. Installation requests normal exit, backs
 up the app's release files or bundle, and preserves settings and history.
@@ -175,7 +174,8 @@ A checksum checks integrity, not publisher identity. See the
 [release guide](docs/RELEASING.md#in-app-update-contract) and
 [macOS update details](macos/README.md#updates-and-local-data) for requirements
 and recovery behavior. Windows `v0.1.0` users need one manual upgrade to get the
-updater.
+updater. Existing framework-dependent versions require .NET to run their updater;
+if it is missing, install the self-contained package manually.
 
 Pins, recent history, settings, and diagnostics are stored locally:
 

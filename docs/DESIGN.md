@@ -53,11 +53,11 @@ operation has both an Xbox/XInput control and a keyboard or mouse equivalent.
 | Input | Behavior |
 |---|---|
 | Configured global shortcut | Toggle the overlay |
-| `Win + Shift + Backtick` | Layout-compatible alias when the default shortcut is selected |
+| `Win + Shift + Backtick` | Optional layout-compatible alias when `Win + Backtick` is selected |
 | Tray icon double-click | Open the overlay |
 | Launch executable again | Signal the existing instance to open |
 
-First-run setup defaults to `Win + Backtick`. Its large, US-layout on-screen
+First-run setup defaults to `Ctrl + Backtick`. Its large, US-layout on-screen
 keyboard lets the user toggle modifiers and one key, including a two-key chord
 such as `Ctrl + K`. Clicking the selected key again clears it, and **Clear
 selection** clears all keys so the user can start over. The user can also use a
@@ -117,9 +117,8 @@ of `Title` or `ProcessName` in the current tab and ignores letter case. The
 filter preserves row order. The query stays across tab changes while the
 overlay is open and clears on the next invocation. It is not saved to disk.
 An empty query restores all entries in that tab. Tab counts show filtered
-counts. With no matches, the list shows **No matching apps** and **Change or
-clear the search to see more apps.** Use Ctrl+A then Backspace or Delete to
-clear the query.
+counts. With no matches, the list shows **No matches** and **Change or clear
+the search.** Use Ctrl+A then Backspace or Delete to clear the query.
 
 While search has focus, letters, including D, P, and S, are text. Left, Right,
 Home, End, and Delete retain their text-editing actions. With matches present,
@@ -441,9 +440,9 @@ Activation errors are logged and surfaced through a tray notification.
 ### Global keyboard shortcuts
 
 `GlobalHotKey` owns a hidden native window and registers the selected
-shortcut. Five presets are available, and a validated custom chord is stored
-as a modifier-and-key ID. The default keeps `Win + Shift + Backtick` as an
-optional layout-compatible alias.
+shortcut. Six presets are available, and a validated custom chord is stored
+as a modifier-and-key ID. The `Win + Backtick` preset keeps `Win + Shift +
+Backtick` as an optional layout-compatible alias.
 
 The setup page checks a candidate with a temporary registration and releases
 it at once. A chord already held by this app is treated as available. Changing
@@ -502,15 +501,15 @@ and controller buttons in one label.
 The overlay is a borderless, topmost, fully opaque WinForms window so text
 from background apps does not show through it. The header, tabs, rows,
 and footer are custom-drawn. Search uses a native text box for text input,
-with the label **Search** and placeholder **Title or app name**.
+with the accessible name **Search current tab** and placeholder **Title or process name**.
 
 Logical dimensions:
 
 - Width: 390
-- Header: 124 by default; 184 when search is shown, including five tab targets
+- Header: 124 by default; 168 when search is shown, including five tab targets
   and the search field
 - Row: 68
-- Footer: 88
+- Footer: 60
 - Maximum visible rows: 9
 - Work-area edge margin: 24
 
@@ -577,13 +576,13 @@ does not request force-stop.
 
 ### Explicit force-stop
 
-Force-stop is available only as a separate right-click menu action. It shows
+Force-stop is available as a separate row-menu action, opened by right-click or Shift+F10. It shows
 a Force stop/Cancel warning before it stops the selected process. The warning is owned
 by the overlay. Overlay navigation pauses while it is open, and the overlay
 stays visible. No process is stopped if the user selects Cancel. Force-stop can
 discard unsaved work.
 
-When the user selects Yes, the app opens one process handle for both the
+When the user selects Force stop, the app opens one process handle for both the
 process-start-time check and termination. It also checks the HWND owner and,
 for File Explorer, the folder path. If identity has changed or cannot be
 verified, it reports the problem and does not terminate the process. These
@@ -724,7 +723,7 @@ Desktop Runtime; building additionally requires the .NET 10 SDK.
 - The update controller checks after startup and every 12 hours. Downloads are
   bounded and cancellable. Installation requires an explicit Update
   action, a SHA-256 match, an allow-listed archive layout, matching executable
-  metadata, and the required Desktop Runtime.
+  metadata, and either a bundled or installed Desktop Runtime.
 - A copied helper runs before the normal single-instance path. It verifies the
   exact parent process and package, waits for normal exit, replaces only release
   files, and waits for a startup-ready event. Backups support rollback without
