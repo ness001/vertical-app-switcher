@@ -1368,6 +1368,7 @@ namespace VerticalAppSwitcher
                 ? Screen.FromPoint(Cursor.Position)
                 : Screen.FromHandle(foregroundWindow);
             Rectangle workArea = screen.WorkingArea;
+            Rectangle screenBounds = screen.Bounds;
 
             int maximumLogicalHeight = Math.Max(
                 (int)(HeaderHeight + ItemHeight + FooterHeight),
@@ -1393,8 +1394,8 @@ namespace VerticalAppSwitcher
             int targetWidth = (int)Math.Ceiling(PanelWidth * uiScale);
             int targetHeight = (int)Math.Ceiling(logicalHeight * uiScale);
             var targetBounds = new Rectangle(
-                workArea.Left + Math.Max(0, (workArea.Width - targetWidth) / 2),
-                workArea.Top + Math.Max(0, (workArea.Height - targetHeight) / 2),
+                screenBounds.Left + (screenBounds.Width - targetWidth) / 2,
+                screenBounds.Top + (screenBounds.Height - targetHeight) / 2,
                 targetWidth,
                 targetHeight);
             if (Bounds != targetBounds)

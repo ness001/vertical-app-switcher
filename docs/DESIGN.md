@@ -514,10 +514,10 @@ Logical dimensions:
 - Maximum visible rows: 9
 - Work-area edge margin: 24
 
-The overlay appears on the foreground window's monitor, centered vertically in
-that monitor's working area. While visible, it recalculates its bounds and row
-capacity after display, work-area, or DPI-change notifications. This keeps the
-footer within the working area after a resolution change.
+The overlay appears at the center of the foreground window's monitor. If no
+window is in the foreground, it uses the pointer's monitor. Row capacity is
+based on the monitor's working area. While visible, the overlay recalculates its
+bounds and row capacity after display, work-area, or DPI-change notifications.
 
 Rendering uses one logical coordinate system and a manual DPI scale. Icons are
 converted to bitmaps and drawn with `Graphics.DrawImage` to use the same scale
