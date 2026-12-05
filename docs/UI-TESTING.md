@@ -134,8 +134,8 @@ record that real activation was not tested.
    Test that mutation with fake data and a temporary state store, not user
    history. Check the Remove footer label and that an offline pin without
    Recent membership is unchanged.
-7. Enter a query with no matches. The list shows **No matching apps** and
-   **Change or clear the search to see more apps.** `Up` and `Down` keep focus
+7. Enter a query with no matches. The list shows **No matches** and
+   **Change or clear the search.** `Up` and `Down` keep focus
    in search. `Enter` must not activate an unrelated app.
 8. Check `Enter` with a known match. Check `Ctrl + 1` through `Ctrl + 9` as
    needed for the change, including keypad digits. They refer to the first

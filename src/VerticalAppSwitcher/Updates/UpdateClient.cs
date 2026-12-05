@@ -27,11 +27,6 @@ namespace VerticalAppSwitcher
             cancellation = timeout.Token;
             using HttpResponseMessage response = await client.GetAsync(
                 UpdateRelease.ApiUrl, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                return null;
-            }
-
             response.EnsureSuccessStatusCode();
             using var content = new MemoryStream();
             await CopyLimitedAsync(response, content, 1024 * 1024, cancellation).ConfigureAwait(false);

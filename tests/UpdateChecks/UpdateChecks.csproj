@@ -10,5 +10,7 @@
   <ItemGroup>
     <Compile Include="..\..\src\VerticalAppSwitcher\Updates\*.cs" Link="Updates\%(Filename)%(Extension)" />
     <Compile Include="..\..\src\VerticalAppSwitcher\Application\DiagnosticLog.cs" Link="DiagnosticLog.cs" />
+    <Compile Include="..\..\src\VerticalAppSwitcher\Input\ShortcutDefinition.cs" Link="ShortcutDefinition.cs" />
+    <Compile Include="..\..\src\VerticalAppSwitcher\Windows\NativeMethods.cs" Link="NativeMethods.cs" />
   </ItemGroup>
 </Project>

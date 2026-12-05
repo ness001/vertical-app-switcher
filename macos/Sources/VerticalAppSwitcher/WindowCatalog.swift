@@ -16,11 +16,12 @@ struct WindowEntry: Identifiable {
     var displayID: CGDirectDisplayID? = nil
 
     var subtitle: String {
-        if appOnly { return "\(app.name) · Menu-bar app" }
-        if minimized { return "\(app.name) · Minimized" }
-        if hidden { return "\(app.name) · Hidden" }
-        if otherDesktop { return "\(app.name) · Other Space" }
-        return app.name
+        var details: [String] = []
+        if title.localizedCaseInsensitiveCompare(app.name) != .orderedSame { details.append(app.name) }
+        if minimized { details.append("Minimized") }
+        if hidden { details.append("Hidden") }
+        if otherDesktop { details.append("Other Space") }
+        return details.joined(separator: " · ")
     }
 
     static func saved(_ app: SavedApp) -> WindowEntry {

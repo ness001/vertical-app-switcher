@@ -58,8 +58,6 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
 
     private func buildContents() {
         guard let content = window?.contentView else { return }
-        let heading = NSTextField(labelWithString: "Choose a global shortcut")
-        heading.font = .boldSystemFont(ofSize: 15)
         let detail = NSTextField(wrappingLabelWithString:
             "Use Control, Option, or Command with a key. Checks include enabled macOS shortcuts and registered app hotkeys; not every app shortcut can be detected.")
         detail.textColor = .secondaryLabelColor
@@ -94,7 +92,7 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
         let actions = NSStackView(views: [spacer, cancel, save])
         actions.orientation = .horizontal
         actions.spacing = 8
-        let stack = NSStackView(views: [heading, detail, valueLabel, presets, keyboardGuide(), controls, feedback, actions])
+        let stack = NSStackView(views: [detail, valueLabel, presets, keyboardGuide(), controls, feedback, actions])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12

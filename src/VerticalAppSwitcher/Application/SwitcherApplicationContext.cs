@@ -462,12 +462,11 @@ namespace VerticalAppSwitcher
 
         private void UpdateShortcutText()
         {
-            ShortcutDefinition shortcut = hotKey.CurrentShortcut
-                ?? ShortcutDefinition.Find(shortcutSettings.ShortcutId)
-                ?? ShortcutDefinition.Default;
-            openItem.Text = "Open switcher\t" + shortcut.DisplayText;
-            trayIcon.Text = "Vertical App Switcher - " + shortcut.DisplayText;
-            overlay.SetInvocationShortcut(shortcut.DisplayText);
+            ShortcutDefinition shortcut = hotKey.CurrentShortcut;
+            string shortcutText = shortcut == null ? "Shortcut unavailable" : shortcut.DisplayText;
+            openItem.Text = shortcut == null ? "Open switcher (shortcut unavailable)" : "Open switcher (" + shortcut.DisplayText + ")";
+            trayIcon.Text = "Vertical App Switcher - " + shortcutText;
+            overlay.SetInvocationShortcut(shortcutText);
         }
 
         private void ShowSwitcher()
@@ -489,7 +488,7 @@ namespace VerticalAppSwitcher
                 windows.Dispose();
                 ShowNotification(
                     "No apps found",
-                    "There are no switchable application windows on this desktop.",
+                    "No switchable apps are available.",
                     ToolTipIcon.Info);
                 return;
             }
@@ -617,7 +616,7 @@ namespace VerticalAppSwitcher
                 {
                     Caption = "Vertical App Switcher",
                     Heading = "Force-stop \"" + window.Title + "\"?",
-                    Text = "Unsaved work in this app will be lost.",
+                    Text = "Other windows in this process may also close. Unsaved work may be lost.",
                     Icon = TaskDialogIcon.Warning,
                     Buttons = { forceStopButton, TaskDialogButton.Cancel },
                     DefaultButton = TaskDialogButton.Cancel
