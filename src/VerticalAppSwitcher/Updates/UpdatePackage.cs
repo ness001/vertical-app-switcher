@@ -109,7 +109,8 @@ namespace VerticalAppSwitcher
 
             string framework = root.GetProperty("desktopRuntime").GetString();
             Version required = UpdateRelease.ParseVersion(framework);
-            if (!IsDesktopRuntimeInstalled(required, runtime))
+            bool selfContained = root.TryGetProperty("selfContained", out JsonElement bundled) && bundled.GetBoolean();
+            if (!selfContained && !IsDesktopRuntimeInstalled(required, runtime))
             {
                 throw new InvalidOperationException("This release requires .NET " + framework
                     + " Desktop Runtime (" + runtime + "). Install it from https://dotnet.microsoft.com/download/dotnet before updating.");

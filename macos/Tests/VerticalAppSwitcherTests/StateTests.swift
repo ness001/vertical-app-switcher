@@ -54,6 +54,28 @@ final class StateTests: XCTestCase {
         XCTAssertThrowsError(try store.load())
     }
 
+    func testUnreadableSettingsDoNotShowUnsavedPin() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = StateStore(directory: directory)
+        try Data("invalid JSON".utf8).write(to: store.file)
+        let model = SwitcherModel(store: store)
+        let entry = WindowEntry.saved(first)
+        model.message = nil
+        model.togglePin(entry)
+        XCTAssertTrue(model.state.pins.isEmpty)
+        XCTAssertNotNil(model.message)
+        XCTAssertEqual(try Data(contentsOf: store.file), Data("invalid JSON".utf8))
+    }
+
+    func testSubtitleOmitsRepeatedAppNameAndRetainsStatus() {
+        let plain = WindowEntry(id: "first", app: first, pid: nil, title: "First", window: nil, minimized: false, hidden: false)
+        let minimized = WindowEntry(id: "minimized", app: first, pid: nil, title: "First", window: nil, minimized: true, hidden: false)
+        XCTAssertEqual(plain.subtitle, "")
+        XCTAssertEqual(minimized.subtitle, "Minimized")
+    }
+
     func testModelFilteringAndMissingNumberDoNotActivateAnotherEntry() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let model = SwitcherModel(store: StateStore(directory: directory), demo: true)

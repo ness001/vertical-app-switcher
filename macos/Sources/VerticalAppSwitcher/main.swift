@@ -273,8 +273,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let point = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
         if let frame = screen?.visibleFrame {
-            model.overlayHeight = min(680, max(360, frame.height - 40))
-            panel.setContentSize(NSSize(width: 520, height: model.overlayHeight))
+            model.overlayWidth = min(520, max(1, frame.width - 40))
+            model.overlayHeight = min(680, max(1, frame.height - 40))
+            panel.setContentSize(NSSize(width: model.overlayWidth, height: model.overlayHeight))
             panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: frame.midY - panel.frame.height / 2))
         }
         isShowing = true
@@ -317,13 +318,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let navigation = !flags.contains(.command) && !flags.contains(.option) && !flags.contains(.control)
         guard navigation else { return false }
+        if event.keyCode == UInt16(kVK_Tab) { return false }
+        if !model.searchFocused && (panel.firstResponder is NSControl || panel.firstResponder is NSTextView) { return false }
         if event.keyCode == UInt16(kVK_DownArrow) { model.move(1); return true }
         if event.keyCode == UInt16(kVK_UpArrow) { model.move(-1); return true }
-        if event.keyCode == UInt16(kVK_Tab) {
-            if model.searchFocused { model.searchFocused = false }
-            else { model.move(flags.contains(.shift) ? -1 : 1) }
-            return true
-        }
         guard !model.searchFocused else { return false }
         switch Int(event.keyCode) {
         case kVK_LeftArrow: model.moveTab(-1)

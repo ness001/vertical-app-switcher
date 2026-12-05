@@ -82,8 +82,8 @@ shortcuts. Demo mode is isolated and excluded from single-instance signaling.
 | Open | Accessible standard/dialog windows, including minimized and hidden windows. Observed foreground focus determines recent-use order. |
 | Pinned | Saved apps across open/background/offline states, in pin order. Offline pins relaunch their bundle. |
 | Recent | Up to 12 deduplicated closed-app/document/folder identities. Restores a file/folder when the app exposes its file URL, otherwise relaunches the app. Pins remain independent. |
-| Tray | Actual detected menu-bar app owners, including hidden items exposed through Accessibility, deduplicated against live windows. Reopening is best-effort; arbitrary background processes are excluded. |
-| Desktops | Windows whose actual managed-Space membership is outside the current desktop. Activation switches to the destination Space before raising/restoring its window. |
+| Menu Bar | Actual detected menu-bar app owners, including hidden items exposed through Accessibility, deduplicated against live windows. Reopening is best-effort; arbitrary background processes are excluded. |
+| Spaces | Windows whose actual managed-Space membership is outside the current desktop. Activation switches to the destination Space before raising/restoring its window. |
 
 Spaces integration dynamically resolves private SkyLight/CGS interfaces and the
 AX window-ID bridge. Minimized/hidden windows are not classified from visibility;

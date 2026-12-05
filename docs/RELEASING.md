@@ -83,11 +83,10 @@ certificate and Apple notarization; these are not configured by this workflow.
 Do not describe these artifacts as notarized. Accessibility may need reapproval
 after an ad-hoc update.
 
-The release notes include installation instructions and the runtime requirement.
-Target PCs need Windows 10 or 11 and the matching
-[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
-Packages are framework-dependent and unsigned. Follow your organization's
-security policy when a security product shows a warning.
+Windows release packages include the .NET Desktop Runtime and require Windows
+10 or 11. Packages are unsigned. Follow your organization's security policy
+when a security product shows a warning. Bundled runtime security updates require
+a new application release.
 
 A failed check or build blocks publication. Fix the cause and rerun the failed
 workflow. If publication failed, inspect GitHub Releases first: a partially
@@ -104,18 +103,19 @@ sequence. A manual workflow run on `main` uses automatic version selection.
 
 ## In-app update contract
 
-Starting with version 0.2.0, packages include `update.json` with schema version 1,
-the release version, runtime identifier, and minimum .NET Desktop Runtime.
-Keep the manifest aligned with project framework and runtime requirements.
-The updater permits only the five documented files, verifies executable version
-and architecture, and rejects unknown package layouts. A future contract change
-must preserve compatibility or require manual installation.
+Packages include `update.json` with schema version 1, the release version,
+runtime identifier, `selfContained`, and `desktopRuntime`. The latter remains
+for older updaters. The updater permits only the five documented files, verifies
+executable version and architecture, and limits the archive and extracted total
+to 64 MiB. Keep new releases compatible with older installed updaters.
 
 Stable releases use GitHub's latest-release API. Prereleases are not offered
 automatically. Older versions are not installed over newer versions. Version
 0.1.0 has no updater and needs one manual upgrade. Installation of later updates
 still requires the user's **Update** action in the app; automatic
-GitHub publication does not remove that choice.
+GitHub publication does not remove that choice. Framework-dependent versions
+through 0.2.4 still check for the installed Desktop Runtime before updating; if
+it is unavailable, install the self-contained package manually.
 
 ## Build packages locally
 
