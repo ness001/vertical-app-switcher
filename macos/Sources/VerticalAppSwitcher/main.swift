@@ -53,7 +53,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.contentView = NSHostingView(rootView: SwitcherView(model: model))
         panel.appearance = model.state.appearance.appKitAppearance
         setupStatusItem()
-        shortcut.onPress = { [weak self] in self?.toggle() }
+        shortcut.onPress = { [weak self] in
+            guard let self else { return }
+            let wasShowing = self.isShowing
+            self.toggle()
+            if !self.demo {
+                DiagnosticLog.shared.write("Shortcut received: \(self.model.state.shortcut.title), overlay \(wasShowing ? "visible" : "hidden") -> \(self.isShowing ? "visible" : "hidden")")
+            }
+        }
         let shortcutUnavailable = !demo && !shortcut.register(model.state.shortcut)
         if shortcutUnavailable {
             model.message = "The global shortcut is unavailable. Choose another in shortcut setup."
