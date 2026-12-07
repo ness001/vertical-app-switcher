@@ -216,11 +216,12 @@ final class SwitcherModel: ObservableObject {
         }
     }
 
-    func move(_ delta: Int) {
+    func move(_ delta: Int, wrap: Bool = true) {
         guard !entries.isEmpty else { return }
         if searchFocused { searchFocused = false; reconcileSelection(); return }
         let index = entries.firstIndex { $0.id == selectedID } ?? 0
-        selectedID = entries[(index + delta + entries.count) % entries.count].id
+        let next = wrap ? (index + delta + entries.count) % entries.count : min(max(index + delta, 0), entries.count - 1)
+        selectedID = entries[next].id
     }
 
     func activate(_ entry: WindowEntry? = nil) {

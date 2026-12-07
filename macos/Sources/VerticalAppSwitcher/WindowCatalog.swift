@@ -123,6 +123,7 @@ final class WindowCatalog {
                 pid: entry.pid, title: entry.app.name, window: nil, minimized: false,
                 hidden: entry.hidden, appOnly: true))
         }
+        entries = Self.uniqueWindows(entries)
         let seenIDs = Set(seen.map(\.id))
         for previous in identifiers where !seenIDs.contains(previous.id) {
             var pid: pid_t = 0
@@ -136,6 +137,11 @@ final class WindowCatalog {
         let closed = trusted ? closedTracker.observe(entries, runningPIDs: runningPIDs) : []
         let focused = NSWorkspace.shared.frontmostApplication.flatMap { focusedWindowID(pid: $0.processIdentifier) }
         return CatalogSnapshot(windows: entries, running: running, closedWindows: closed, focusedWindowID: focused)
+    }
+
+    static func uniqueWindows(_ entries: [WindowEntry]) -> [WindowEntry] {
+        var seen = Set<String>()
+        return entries.filter { seen.insert($0.id).inserted }
     }
 
     func focusedWindowID(pid: pid_t) -> String? {

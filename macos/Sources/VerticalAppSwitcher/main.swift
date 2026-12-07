@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                   !self.model.searchFocused, !self.model.confirmingAction,
                   abs(event.scrollingDeltaY) > 0.1 else { return event }
             if Date().timeIntervalSince(self.lastScrollMove) >= 0.1 {
-                self.model.move(event.scrollingDeltaY < 0 ? 1 : -1)
+                self.model.move(event.scrollingDeltaY < 0 ? 1 : -1, wrap: false)
                 self.lastScrollMove = Date()
             }
             return nil

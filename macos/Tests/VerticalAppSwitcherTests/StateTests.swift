@@ -1,3 +1,4 @@
+import ApplicationServices
 import Foundation
 import XCTest
 @testable import VerticalAppSwitcher
@@ -14,6 +15,34 @@ final class StateTests: XCTestCase {
         XCTAssertEqual(SwitcherModel.openingSelection(in: windows, focusedID: "A", scannedPID: 101, frontPID: 102), "A")
         XCTAssertEqual(SwitcherModel.openingSelection(in: windows, focusedID: "A", scannedPID: 101, frontPID: 101), "B")
         XCTAssertNil(SwitcherModel.openingSelection(in: [], focusedID: nil, scannedPID: nil, frontPID: nil))
+    }
+
+    func testCatalogDoesNotReturnSameWindowTwice() {
+        let element = AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier)
+        let entries = [
+            WindowEntry(id: "same", app: first, pid: nil, title: "First", window: element, minimized: false, hidden: false),
+            WindowEntry(id: "same", app: first, pid: nil, title: "Duplicate", window: element, minimized: false, hidden: false),
+            WindowEntry(id: "other", app: first, pid: nil, title: "First", window: element, minimized: false, hidden: false)
+        ]
+        let unique = WindowCatalog.uniqueWindows(entries)
+        XCTAssertEqual(unique.map(\.id), ["same", "other"])
+        XCTAssertEqual(unique.first?.title, "First")
+    }
+
+    func testScrollStopsAtListBoundaries() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let model = SwitcherModel(store: StateStore(directory: directory), demo: true)
+        let first = model.entries.first?.id
+        let last = model.entries.last?.id
+        model.selectedID = last
+        model.move(1, wrap: false)
+        XCTAssertEqual(model.selectedID, last)
+        model.move(1)
+        XCTAssertEqual(model.selectedID, first)
+        model.move(-1, wrap: false)
+        XCTAssertEqual(model.selectedID, first)
+        model.move(-1)
+        XCTAssertEqual(model.selectedID, last)
     }
 
     func testPinOrderAndRemoval() {
