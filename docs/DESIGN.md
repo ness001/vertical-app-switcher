@@ -199,10 +199,10 @@ src/
 | `Models/` | Window collections, snapshots, updates, and saved-data records |
 | `Assets/` | Generated app icon |
 
-Run `Build.ps1` from the repository root to build `VerticalAppSwitcher.exe`
-in that folder. Project-local `bin/` and `obj/` folders hold intermediate build
-output. The build script publishes to the root `bin/publish/<RID>` folder;
-see section 18.
+Run `Build.ps1` from the repository root to build
+`bin/dev/<RID>/VerticalAppSwitcher.exe`. Project-local `bin/` and `obj/` folders
+hold intermediate build output. The build script publishes to the root
+`bin/publish/<RID>` folder; see section 18.
 
 ### Component responsibilities
 
@@ -654,7 +654,7 @@ HKCU\Software\Microsoft\Windows\CurrentVersion\Run
 Startup command:
 
 ```text
-"<VerticalAppSwitcher.exe>" --background
+"<installed-app-folder>\VerticalAppSwitcher.exe" --background
 ```
 
 ## 16. Single-instance lifecycle
@@ -700,9 +700,9 @@ The repository-root `Build.ps1`:
 3. Targets `win-x64` by default or the requested supported RID.
 4. Produces a framework-dependent, single-file Windows executable under
    `bin/publish/<RID>` at the repository root.
-5. Requests a normal shutdown if that exact root executable is running.
-6. Copies the published executable to `VerticalAppSwitcher.exe` at the
-   repository root.
+5. Creates the ignored developer output folder `bin/dev/<RID>` and copies the
+   published executable to `bin/dev/<RID>/VerticalAppSwitcher.exe`.
+6. Requests a normal shutdown if that exact developer executable is running.
 7. Restarts it in background mode when it was running before the build.
 
 `src/VerticalAppSwitcher/VerticalAppSwitcher.csproj` targets `net10.0-windows`,

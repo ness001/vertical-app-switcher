@@ -31,6 +31,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Check platform versions match
+        shell: pwsh
+        run: |
+          [xml]$windows = Get-Content src/VerticalAppSwitcher/VerticalAppSwitcher.csproj -Raw
+          [xml]$macos = Get-Content macos/Info.plist -Raw
+          $windowsVersion = [string]$windows.Project.PropertyGroup.Version
+          $versionKey = $macos.plist.dict.SelectNodes('key') | Where-Object { $_.InnerText -eq 'VerticalAppSwitcherReleaseVersion' }
+          $macosVersion = [string]$versionKey.NextSibling.InnerText
+          if ($windowsVersion -cne $macosVersion) {
+            throw "Platform versions differ: Windows $windowsVersion, macOS $macosVersion."
+          }
+
       - name: Select version and check main branch history
         id: version
         shell: pwsh

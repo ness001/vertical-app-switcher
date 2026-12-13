@@ -54,7 +54,7 @@ New-Item -ItemType Directory -Path $directory | Out-Null
 try {
     $names = @()
     foreach ($runtime in @('win-x64', 'win-arm64', 'osx-universal')) {
-        $name = "VerticalAppSwitcher-0.2.0-$runtime.zip"
+        $name = "VerticalAppSwitcher-$baseVersion-$runtime.zip"
         $file = Join-Path $directory $name
         Set-Content -LiteralPath $file -Value 'checksum fixture'
         $hash = (Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant()
@@ -62,8 +62,8 @@ try {
         $names += $name, "$name.sha256"
     }
     $parameters = @{
-        Tag = 'v0.2.0'
-        Version = '0.2.0'
+        Tag = "v$baseVersion"
+        Version = $baseVersion.ToString()
         Commit = $global:ReleaseTestCommit
         Repository = 'example/repository'
         AssetDirectory = $directory
@@ -79,7 +79,7 @@ try {
     Write-Host 'PASS automatic release targets the checked commit with all six Windows/macOS assets'
 
     $release = @{
-        tag_name = 'v0.2.0'; draft = $false; prerelease = $false
+        tag_name = "v$baseVersion"; draft = $false; prerelease = $false
         assets = @($names | ForEach-Object { @{ name = $_; state = 'uploaded'; size = 123 } })
     }
     $global:ReleaseTestPages = '[[' + ($release | ConvertTo-Json -Depth 5 -Compress) + ']]'
