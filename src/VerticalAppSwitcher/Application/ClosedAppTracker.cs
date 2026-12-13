@@ -188,7 +188,7 @@ namespace VerticalAppSwitcher
         {
             if (scanThread == null)
             {
-                scanThread = new System.Threading.Thread(delegate()
+                scanThread = new System.Threading.Thread(delegate ()
                 {
                     foreach (var request in ScanRequests.GetConsumingEnumerable())
                     {
