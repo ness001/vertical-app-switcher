@@ -34,6 +34,27 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Check platform versions match
+        if: matrix.runtime == 'win-x64'
+        shell: pwsh
+        run: |
+          [xml]$windows = Get-Content src/VerticalAppSwitcher/VerticalAppSwitcher.csproj -Raw
+          [xml]$macos = Get-Content macos/Info.plist -Raw
+          $windowsVersion = [string]$windows.Project.PropertyGroup.Version
+          $versionKey = $macos.plist.dict.SelectNodes('key') | Where-Object { $_.InnerText -eq 'VerticalAppSwitcherReleaseVersion' }
+          $macosVersion = [string]$versionKey.NextSibling.InnerText
+          if ($windowsVersion -cne $macosVersion) {
+            throw "Platform versions differ: Windows $windowsVersion, macOS $macosVersion."
+          }
+
+      - name: Check C# formatting
+        if: matrix.runtime == 'win-x64'
+        run: dotnet format src/VerticalAppSwitcher/VerticalAppSwitcher.csproj --verify-no-changes --verbosity quiet
+
+      - name: Check updater-test formatting
+        if: matrix.runtime == 'win-x64'
+        run: dotnet format tests/UpdateChecks/UpdateChecks.csproj --verify-no-changes --verbosity quiet
+
       - name: Check release automation
         if: matrix.runtime == 'win-x64'
         run: ./scripts/Test-ReleaseAutomation.ps1

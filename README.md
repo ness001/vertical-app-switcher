@@ -99,7 +99,7 @@ and run these commands in **Windows PowerShell** from the repository folder:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1
-.\VerticalAppSwitcher.exe
+.\bin\dev\win-x64\VerticalAppSwitcher.exe
 ```
 
 The default build targets **win-x64**. For Arm64, add
@@ -107,9 +107,12 @@ The default build targets **win-x64**. For Arm64, add
 the matching .NET 10 Desktop Runtime. Distributable files, including `LICENSE`
 and `NOTICE`, are in `bin\publish\<runtime>`.
 
-If the repository's executable is already running, `Build.ps1` requests a normal
-exit, replaces that executable, and restarts it in background mode. If normal
-exit fails, use the app's **Exit** command before rebuilding.
+Developer builds are placed in the ignored `bin\dev\<runtime>` folder, separate
+from the distributable files in `bin\publish\<runtime>`. For the default x64
+build, run `bin\dev\win-x64\VerticalAppSwitcher.exe`. If that developer build is
+already running, `Build.ps1` requests a normal exit, replaces that executable,
+and restarts it in background mode. If normal exit fails, use the app's **Exit**
+command before rebuilding.
 
 ## Controls
 
@@ -195,6 +198,9 @@ settings are not sent with those requests.
   discovery, local files, and source layout.
 - [UI testing](docs/UI-TESTING.md) — focused Windows checks and safe test data.
 - [Releases](docs/RELEASING.md) — CI, packages, checksums, and publication.
+- [Contributing](CONTRIBUTING.md) — developer setup, checks, and pull requests.
+- [Security policy](SECURITY.md) — supported releases and private vulnerability reports.
+- [Changelog](CHANGELOG.md) — notable changes by release.
 
 ## License
 

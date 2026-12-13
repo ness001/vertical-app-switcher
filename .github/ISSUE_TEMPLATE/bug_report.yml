@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible problem
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove account names, window titles, local paths, and other private data from screenshots and logs.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: For example, 0.2.5
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows 10
+        - Windows 11
+        - macOS 13
+        - macOS 14
+        - macOS 15 or newer
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include steps to reproduce and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics (optional)
+      description: Check for private window titles, account names, and local paths before sharing.
+    validations:
+      required: false

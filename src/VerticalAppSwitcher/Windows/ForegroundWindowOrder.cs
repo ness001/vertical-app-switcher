@@ -120,7 +120,7 @@ namespace VerticalAppSwitcher
             }
 
             // Only Open entries move. Unknown windows keep discovery order.
-            ordered.Sort(delegate(OrderedWindow left, OrderedWindow right)
+            ordered.Sort(delegate (OrderedWindow left, OrderedWindow right)
             {
                 int result = right.LastUsed.CompareTo(left.LastUsed);
                 if (result == 0)

@@ -35,8 +35,8 @@ settings, and `switcher.log` holds diagnostics.
 Run commands from the repository root in Windows PowerShell. The project at
 `src\VerticalAppSwitcher\VerticalAppSwitcher.csproj` uses native Windows Forms,
 targets `net10.0-windows`, and needs the .NET 10 SDK to build. The default target
-is Windows x64. The root executable is framework-dependent and needs the
-matching .NET 10 Desktop Runtime.
+is Windows x64. Developer builds are framework-dependent and need the matching
+.NET 10 Desktop Runtime.
 
 Build only if the changed code has not already been built:
 
@@ -45,29 +45,29 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1
 ```
 
 `Build.ps1` publishes Release output under `bin\publish\win-x64`, with `LICENSE`
-and `NOTICE` beside the single-file executable. It copies the executable to
-`VerticalAppSwitcher.exe` in the repository root.
+and `NOTICE` beside the single-file executable. It copies the executable to the
+ignored developer folder `bin\dev\win-x64\VerticalAppSwitcher.exe`.
 Before replacement, it finds a running instance by its full executable path,
 requests a normal shutdown, and waits for exit. If that instance was running,
-it restarts the root executable with `--background`. If it was stopped, the
-script does not start it. A shutdown failure stops the build replacement; use
-the switcher's tray-menu Exit command instead of force-stopping it.
+it restarts the developer executable with `--background`. If it was stopped,
+the script does not start it. A shutdown failure stops the build replacement;
+use the switcher's tray-menu Exit command instead of force-stopping it.
 
 Do not rerun a completed build just to open the overlay. If the app is stopped,
 launch it explicitly. If it is already running, the same command opens the
 existing overlay rather than starting a second instance:
 
 ```powershell
-.\VerticalAppSwitcher.exe
+.\bin\dev\win-x64\VerticalAppSwitcher.exe
 ```
 
 The supported lifecycle options are:
 
 | Command | Behavior |
 | --- | --- |
-| `.\VerticalAppSwitcher.exe` | Start and show the overlay, or show the existing instance. |
-| `.\VerticalAppSwitcher.exe --background` | Start quietly if no instance is running. First-run setup or a shortcut conflict can still show setup. If an instance is running, this also asks it to show. |
-| `.\VerticalAppSwitcher.exe --shutdown` | Ask the existing instance to exit normally. Do nothing if none is running. |
+| `.\bin\dev\win-x64\VerticalAppSwitcher.exe` | Start and show the overlay, or show the existing instance. |
+| `.\bin\dev\win-x64\VerticalAppSwitcher.exe --background` | Start quietly if no instance is running. First-run setup or a shortcut conflict can still show setup. If an instance is running, this also asks it to show. |
+| `.\bin\dev\win-x64\VerticalAppSwitcher.exe --shutdown` | Ask the existing instance to exit normally. Do nothing if none is running. |
 
 Use `--shutdown` only when a shutdown is needed for the task and the existing
 instance has been identified. The app uses a session-local single-instance
@@ -92,7 +92,7 @@ Do not install an unrelated browser or Electron test stack for this app.
 | Tabs or state updates | Check the affected tab and one transition with controlled test data. | Record query, row order, count, and selection before and after. |
 | Controller input | Use a connected XInput controller for the affected actions. | Record controller availability and actions used. A direct method call is not a device test. |
 | DPI or screen placement | Check the current display. Add a second scale or display only if available and relevant. | Record each actual configuration. State unavailable configurations as not tested. |
-| Launch or startup | Check only the changed lifecycle path against the root executable. | Record executable path and whether the instance was already running. Do not change startup settings without approval. |
+| Launch or startup | Check only the changed lifecycle path against the developer executable. | Record executable path and whether the instance was already running. Do not change startup settings without approval. |
 
 For visual checks, inspect tab labels, row text and icons, number labels,
 selection highlight, search border, empty-state text, and footer hints where

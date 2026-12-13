@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/ness001/vertical-app-switcher/security/advisories/new
+    about: Report a suspected vulnerability privately; do not use a public issue.
+  - name: Releases and installation
+    url: https://github.com/ness001/vertical-app-switcher/releases
+    about: Find published downloads and release notes.
