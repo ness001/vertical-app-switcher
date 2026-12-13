@@ -11,7 +11,8 @@ $publishDirectory = Join-Path `
     $PSScriptRoot `
     (Join-Path 'bin\publish' $RuntimeIdentifier)
 $publishedExecutable = Join-Path $publishDirectory 'VerticalAppSwitcher.exe'
-$output = Join-Path $PSScriptRoot 'VerticalAppSwitcher.exe'
+$outputDirectory = Join-Path $PSScriptRoot (Join-Path 'bin\dev' $RuntimeIdentifier)
+$output = Join-Path $outputDirectory 'VerticalAppSwitcher.exe'
 
 & (Join-Path $PSScriptRoot 'scripts\GenerateIcon.ps1') -OutputPath $icon
 
@@ -39,6 +40,8 @@ finally {
 if (-not (Test-Path -LiteralPath $publishedExecutable -PathType Leaf)) {
     throw "The published executable was not found: $publishedExecutable"
 }
+
+New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 
 $restartAfterBuild = $false
 if (Test-Path -LiteralPath $output -PathType Leaf) {

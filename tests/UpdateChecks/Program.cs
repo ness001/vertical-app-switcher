@@ -115,13 +115,18 @@ internal static class Program
                 string manifest = Path.Combine(directory, "update.json");
                 File.WriteAllText(manifest, JsonSerializer.Serialize(new
                 {
-                    schemaVersion = 1, version = "0.3.0", runtime = UpdateRelease.CurrentRuntime,
-                    desktopRuntime = "99.0.0", selfContained = true
+                    schemaVersion = 1,
+                    version = "0.3.0",
+                    runtime = UpdateRelease.CurrentRuntime,
+                    desktopRuntime = "99.0.0",
+                    selfContained = true
                 }));
                 UpdatePackage.ValidateManifest(directory, "0.3.0", UpdateRelease.CurrentRuntime);
                 File.WriteAllText(manifest, JsonSerializer.Serialize(new
                 {
-                    schemaVersion = 1, version = "0.3.0", runtime = UpdateRelease.CurrentRuntime,
+                    schemaVersion = 1,
+                    version = "0.3.0",
+                    runtime = UpdateRelease.CurrentRuntime,
                     desktopRuntime = "99.0.0"
                 }));
                 Throws(() => UpdatePackage.ValidateManifest(directory, "0.3.0", UpdateRelease.CurrentRuntime));
@@ -218,7 +223,10 @@ internal static class Program
                 File.WriteAllText(Path.Combine(package, file), "Disposable helper fixture");
             File.WriteAllText(Path.Combine(package, "update.json"), JsonSerializer.Serialize(new
             {
-                schemaVersion = 1, version = "0.2.0", runtime = UpdateRelease.CurrentRuntime, desktopRuntime = "10.0.0"
+                schemaVersion = 1,
+                version = "0.2.0",
+                runtime = UpdateRelease.CurrentRuntime,
+                desktopRuntime = "10.0.0"
             }));
             string archive = Path.Combine(workspace, name + ".zip");
             using (ZipArchive zip = ZipFile.Open(archive, ZipArchiveMode.Create))
@@ -267,11 +275,11 @@ internal static class Program
     {
         var assets = new List<object>();
         foreach (string runtime in new[] { "win-x64", "win-arm64" })
-        foreach (string suffix in new[] { ".zip", ".zip.sha256" })
-        {
-            string name = "VerticalAppSwitcher-" + version + "-" + runtime + suffix;
-            assets.Add(new { name, browser_download_url = UpdateRelease.RepositoryUrl + "/releases/download/v" + version + "/" + name });
-        }
+            foreach (string suffix in new[] { ".zip", ".zip.sha256" })
+            {
+                string name = "VerticalAppSwitcher-" + version + "-" + runtime + suffix;
+                assets.Add(new { name, browser_download_url = UpdateRelease.RepositoryUrl + "/releases/download/v" + version + "/" + name });
+            }
         return JsonSerializer.Serialize(new { tag_name = "v" + version, draft = false, prerelease, assets });
     }
 

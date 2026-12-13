@@ -107,32 +107,32 @@ namespace VerticalAppSwitcher
                             continue;
                         }
 
-                            string title = GetDisplayName(
-                                registration.ExecutablePath,
-                                runningProcess.ProcessName,
-                                registration.Tooltip);
-                            Icon icon = loadIcons
-                                ? WindowCatalog.GetExecutableIcon(
-                                    registration.ExecutablePath)
-                                : null;
+                        string title = GetDisplayName(
+                            registration.ExecutablePath,
+                            runningProcess.ProcessName,
+                            registration.Tooltip);
+                        Icon icon = loadIcons
+                            ? WindowCatalog.GetExecutableIcon(
+                                registration.ExecutablePath)
+                            : null;
 
-                            windows.Add(new AppWindow(
-                                IntPtr.Zero,
-                                (uint)runningProcess.ProcessId,
-                                title,
-                                runningProcess.ProcessName,
-                                registration.ExecutablePath,
-                                null,
-                                icon,
-                                false)
-                            {
-                                IsTray = true,
-                                TrayTooltip = registration.Tooltip,
-                                AppUserModelId =
-                                    runningProcess.AppUserModelId
-                            });
-                            representedExecutables.Add(
-                                registration.NormalizedPath);
+                        windows.Add(new AppWindow(
+                            IntPtr.Zero,
+                            (uint)runningProcess.ProcessId,
+                            title,
+                            runningProcess.ProcessName,
+                            registration.ExecutablePath,
+                            null,
+                            icon,
+                            false)
+                        {
+                            IsTray = true,
+                            TrayTooltip = registration.Tooltip,
+                            AppUserModelId =
+                                runningProcess.AppUserModelId
+                        });
+                        representedExecutables.Add(
+                            registration.NormalizedPath);
                     }
                 }
             }

@@ -28,7 +28,7 @@ namespace VerticalAppSwitcher
                 VirtualDesktopWindowManager.TryCreate())
             {
                 NativeMethods.EnumWindows(
-                    delegate(IntPtr handle, IntPtr parameter)
+                    delegate (IntPtr handle, IntPtr parameter)
                     {
                         AppWindow window;
                         if (TryCreateWindow(
@@ -69,7 +69,7 @@ namespace VerticalAppSwitcher
                 VirtualDesktopWindowManager.TryCreate())
             {
                 NativeMethods.EnumWindows(
-                    delegate(IntPtr handle, IntPtr parameter)
+                    delegate (IntPtr handle, IntPtr parameter)
                     {
                         AppWindow window;
                         if (TryCreateWindow(
