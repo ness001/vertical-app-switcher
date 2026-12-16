@@ -34,7 +34,7 @@ jobs:
       - name: Check platform versions match
         shell: pwsh
         run: |
-          [xml]$windows = Get-Content src/VerticalAppSwitcher/VerticalAppSwitcher.csproj -Raw
+          [xml]$windows = Get-Content windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj -Raw
           [xml]$macos = Get-Content macos/Info.plist -Raw
           $windowsVersion = [string]$windows.Project.PropertyGroup.Version
           $versionKey = $macos.plist.dict.SelectNodes('key') | Where-Object { $_.InnerText -eq 'VerticalAppSwitcherReleaseVersion' }

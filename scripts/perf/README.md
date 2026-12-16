@@ -8,7 +8,7 @@ Do not type while they run.
 
 | Script | What it does |
 |---|---|
-| `audit.py <tag> [--build]` | Measures every main path: startup, idle CPU, open latency, memory and handle growth, tab and row keys, scrolling, search open and typing. Saves `results-<tag>.json`. `--build` runs the tests and `Build.ps1` first. |
+| `audit.py <tag> [--build]` | Measures every main path: startup, idle CPU, open latency, memory and handle growth, tab and row keys, scrolling, search open and typing. Saves `results-<tag>.json`. `--build` runs the tests and `windows/Build.ps1` first. |
 | `compare.py [tag ...]` | Shows several `audit.py` runs side by side. |
 | `trace.py <tag>` | Records a `dotnet-trace` CPU trace of 10 opens and prints the UI-thread hot spots. |
 | `summ.py <prefix>` | Prints the hot spots of a saved `<prefix>.speedscope.json` trace. |

@@ -36,7 +36,7 @@ namespace VerticalAppSwitcher
             if (!string.Equals(Path.GetFileName(target), "VerticalAppSwitcher.exe", StringComparison.OrdinalIgnoreCase)
                 || File.Exists(Path.ChangeExtension(target, ".runtimeconfig.json")))
             {
-                throw new InvalidOperationException("In-app installation requires the single-file app. Use Build.ps1 or a release ZIP.");
+                throw new InvalidOperationException("In-app installation requires the single-file app. Use windows\\Build.ps1 or a release ZIP.");
             }
 
             // Fail before shutdown if the installation folder is not writable.

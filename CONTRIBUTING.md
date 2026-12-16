@@ -2,23 +2,47 @@
 
 Thanks for helping improve Vertical App Switcher. Changes should preserve the platform-specific behavior described in the [README](README.md) and [design guide](docs/DESIGN.md).
 
-## Development setup
+## Build from source
 
-- **Windows:** Windows 10 or 11, PowerShell, and the .NET 10 SDK. Build with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1`; run `bin\dev\win-x64\VerticalAppSwitcher.exe`. See [Windows UI testing](docs/UI-TESTING.md).
-- **macOS:** macOS 13 or newer, Xcode or Command Line Tools, and a matching macOS SDK. Run `bash macos/build.sh`; see the [macOS guide](macos/README.md).
+The Windows (`windows/`) and macOS (`macos/`) implementations are native peer projects released together under one version tag.
+
+### Windows
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows 10 or 11 and run these commands in **Windows PowerShell** from the repository root:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows\Build.ps1
+.\bin\dev\win-x64\VerticalAppSwitcher.exe
+```
+
+The default build targets **win-x64**. For Arm64, pass `-RuntimeIdentifier win-arm64`. The target PC needs the matching .NET 10 Desktop Runtime for framework-dependent developer builds. Distributable files, including `LICENSE` and `NOTICE`, are written to `bin\publish\<runtime>`.
+
+Developer builds are copied to the ignored `bin\dev\<runtime>` folder, separate from `bin\publish\<runtime>`. If `bin\dev\<runtime>\VerticalAppSwitcher.exe` is already running, `windows\Build.ps1` requests a normal exit, replaces that executable, and restarts it in background mode. If normal exit fails, use the app's tray-menu **Exit** command before rebuilding. See [Windows UI testing](docs/UI-TESTING.md) for lifecycle options and focused manual checks.
+
+### macOS
+
+With macOS 13 or newer, Xcode or Command Line Tools, and a matching macOS SDK, run from the repository root:
+
+```bash
+bash macos/build.sh
+open 'bin/macos/Vertical App Switcher.app'
+```
+
+Enable this exact app bundle in **System Settings → Privacy & Security → Accessibility** and choose a shortcut in setup. Quit the output app before rebuilding. A persistent local signing identity preserves Accessibility approval across development rebuilds; ad-hoc builds can require reapproval. See [build and signing details](macos/README.md#build-from-source).
 
 ## Checks
 
-Run checks for the platform you change before opening a pull request.
+Run checks for the platform you change before opening a pull request. Run `.NET` commands from the repository root so `global.json` selects the pinned .NET 10 SDK.
 
 ### Windows
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Test-ReleaseAutomation.ps1
-dotnet format .\src\VerticalAppSwitcher\VerticalAppSwitcher.csproj --verify-no-changes --no-restore --verbosity quiet
-dotnet format .\tests\UpdateChecks\UpdateChecks.csproj --verify-no-changes --no-restore --verbosity quiet
-dotnet run --project .\tests\UpdateChecks\UpdateChecks.csproj --configuration Release
-dotnet build .\src\VerticalAppSwitcher\VerticalAppSwitcher.csproj --configuration Release
+dotnet format .\windows\VerticalAppSwitcher.sln --verify-no-changes --verbosity quiet
+dotnet format .\windows\src\VerticalAppSwitcher\VerticalAppSwitcher.csproj --verify-no-changes --verbosity quiet
+dotnet format .\windows\test\UpdateChecksTests\UpdateChecksTests.csproj --verify-no-changes --verbosity quiet
+dotnet build .\windows\VerticalAppSwitcher.sln --configuration Release
+dotnet run --project .\windows\test\UpdateChecksTests\UpdateChecksTests.csproj --configuration Release
 ```
 
 ### macOS
