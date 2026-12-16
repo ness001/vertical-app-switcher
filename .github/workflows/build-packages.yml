@@ -38,7 +38,7 @@ jobs:
         if: matrix.runtime == 'win-x64'
         shell: pwsh
         run: |
-          [xml]$windows = Get-Content src/VerticalAppSwitcher/VerticalAppSwitcher.csproj -Raw
+          [xml]$windows = Get-Content windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj -Raw
           [xml]$macos = Get-Content macos/Info.plist -Raw
           $windowsVersion = [string]$windows.Project.PropertyGroup.Version
           $versionKey = $macos.plist.dict.SelectNodes('key') | Where-Object { $_.InnerText -eq 'VerticalAppSwitcherReleaseVersion' }
@@ -49,11 +49,11 @@ jobs:
 
       - name: Check C# formatting
         if: matrix.runtime == 'win-x64'
-        run: dotnet format src/VerticalAppSwitcher/VerticalAppSwitcher.csproj --verify-no-changes --verbosity quiet
+        run: dotnet format windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj --verify-no-changes --verbosity quiet
 
       - name: Check updater-test formatting
         if: matrix.runtime == 'win-x64'
-        run: dotnet format tests/UpdateChecks/UpdateChecks.csproj --verify-no-changes --verbosity quiet
+        run: dotnet format windows/test/UpdateChecksTests/UpdateChecksTests.csproj --verify-no-changes --verbosity quiet
 
       - name: Check release automation
         if: matrix.runtime == 'win-x64'
@@ -61,7 +61,7 @@ jobs:
 
       - name: Run update checks
         if: matrix.runtime == 'win-x64'
-        run: dotnet run --project tests/UpdateChecks/UpdateChecks.csproj --configuration Release
+        run: dotnet run --project windows/test/UpdateChecksTests/UpdateChecksTests.csproj --configuration Release
 
       - name: Build release package
         env:

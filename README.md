@@ -10,7 +10,8 @@ on **Windows and macOS**.
 </p>
 
 [Features](#features) · [Install](#install) · [Controls](#controls) ·
-[Updates and privacy](#updates-and-privacy) · [Documentation](#documentation)
+[Platform details](#platform-details) · [Updates and privacy](#updates-and-privacy) ·
+[Contributing](#contributing) · [Documentation](#documentation)
 
 <p align="center">
   <img src="docs/assets/macos-switcher.png" alt="Native macOS switcher showing three separate Terminal rows for frontend, backend, and tests, followed by Safari and Finder." width="520"><br>
@@ -73,46 +74,7 @@ Screen Recording and Input Monitoring permissions are not required. Use the
 menu-bar icon for shortcut setup, **Appearance**, launch at login, updates, or
 quitting the switcher. Packages are not notarized; follow your organization's
 security policy if macOS blocks opening the app. See the
-[macOS guide](macos/README.md) for installation and developer details.
-
-<details>
-<summary>Build macOS from source</summary>
-
-With Xcode or Command Line Tools and a matching macOS SDK, run from a checkout:
-
-```bash
-bash macos/build.sh
-open 'bin/macos/Vertical App Switcher.app'
-```
-
-Enable this exact app in Accessibility and choose a shortcut as above. Quit the
-output app before rebuilding. A persistent local signing identity preserves
-Accessibility approval across development rebuilds; ad-hoc builds can require
-reapproval. See [build and signing details](macos/README.md#build-from-source).
-
-</details>
-
-### Build Windows from source
-
-On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-and run these commands in **Windows PowerShell** from the repository folder:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1
-.\bin\dev\win-x64\VerticalAppSwitcher.exe
-```
-
-The default build targets **win-x64**. For Arm64, add
-`-RuntimeIdentifier win-arm64` to the build command. The target PC still needs
-the matching .NET 10 Desktop Runtime. Distributable files, including `LICENSE`
-and `NOTICE`, are in `bin\publish\<runtime>`.
-
-Developer builds are placed in the ignored `bin\dev\<runtime>` folder, separate
-from the distributable files in `bin\publish\<runtime>`. For the default x64
-build, run `bin\dev\win-x64\VerticalAppSwitcher.exe`. If that developer build is
-already running, `Build.ps1` requests a normal exit, replaces that executable,
-and restarts it in background mode. If normal exit fails, use the app's **Exit**
-command before rebuilding.
+[macOS guide](macos/README.md) for installation and platform details.
 
 ## Controls
 
@@ -189,6 +151,10 @@ Pins, recent history, settings, and diagnostics are stored locally:
 History and diagnostics can contain app names, window titles, or local paths.
 Update checks and downloads contact GitHub; window titles, pins, history, and
 settings are not sent with those requests.
+
+## Contributing
+
+Want to build from source or contribute? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 

@@ -9,7 +9,8 @@ third-party packages
 
 This document describes the application as it exists on the date above. It is
 the architectural reference for future changes; [README.md](../README.md)
-remains the short-form build and usage guide.
+remains the short-form usage guide and [CONTRIBUTING.md](../CONTRIBUTING.md)
+covers building from source.
 
 ## 1. Product intent
 
@@ -165,30 +166,40 @@ The app has one Windows Forms project. Files are grouped by responsibility;
 these folders are not separate projects or services.
 
 ```text
-Build.ps1
 LICENSE
 NOTICE
 README.md
+CONTRIBUTING.md
+global.json
 docs/
   DESIGN.md
   UI-TESTING.md
   assets/
+macos/
 scripts/
   GenerateIcon.ps1
-src/
-  VerticalAppSwitcher/
-    VerticalAppSwitcher.csproj
-    Program.cs
-    Application/
-    UI/
-    Input/
-    Windows/
-    Persistence/
-    Models/
-    Assets/
+windows/
+  Build.ps1
+  VerticalAppSwitcher.sln
+  src/
+    VerticalAppSwitcher/
+      VerticalAppSwitcher.csproj
+      Program.cs
+      Application/
+      UI/
+      Input/
+      Windows/
+      Persistence/
+      Models/
+      Updates/
+      Assets/
+  test/
+    UpdateChecksTests/
+      UpdateChecksTests.csproj
+      Program.cs
 ```
 
-| Path under `src/VerticalAppSwitcher` | Contents |
+| Path under `windows/src/VerticalAppSwitcher` | Contents |
 |---|---|
 | `Program.cs` | Entry point, DPI setup, and single-instance startup |
 | `Application/` | App lifetime, action orchestration, recent-window tracking, startup registration, and diagnostics |
@@ -197,9 +208,10 @@ src/
 | `Windows/` | Window and tray discovery, `AppWindow` activation and close actions, foreground order, Explorer folders, virtual desktops, and native APIs |
 | `Persistence/` | App state and shortcut settings stores |
 | `Models/` | Window collections, snapshots, updates, and saved-data records |
+| `Updates/` | GitHub release checks, package verification, and single-file in-app installation |
 | `Assets/` | Generated app icon |
 
-Run `Build.ps1` from the repository root to build
+Run `windows/Build.ps1` from the repository root to build
 `bin/dev/<RID>/VerticalAppSwitcher.exe`. Project-local `bin/` and `obj/` folders
 hold intermediate build output. The build script publishes to the root
 `bin/publish/<RID>` folder; see section 18.
@@ -691,11 +703,11 @@ Recoverable runtime failures use a tray notification or a confirmation dialog.
 
 ## 18. Build and generated assets
 
-The repository-root `Build.ps1`:
+`windows/Build.ps1`:
 
-1. Regenerates `src/VerticalAppSwitcher/Assets/AppIcon.ico` through
+1. Regenerates `windows/src/VerticalAppSwitcher/Assets/AppIcon.ico` through
    `scripts/GenerateIcon.ps1`.
-2. Publishes `src/VerticalAppSwitcher/VerticalAppSwitcher.csproj` in Release
+2. Publishes `windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj` in Release
    mode through the .NET 10 SDK.
 3. Targets `win-x64` by default or the requested supported RID.
 4. Produces a framework-dependent, single-file Windows executable under
@@ -705,10 +717,11 @@ The repository-root `Build.ps1`:
 6. Requests a normal shutdown if that exact developer executable is running.
 7. Restarts it in background mode when it was running before the build.
 
-`src/VerticalAppSwitcher/VerticalAppSwitcher.csproj` targets `net10.0-windows`,
+`windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj` targets `net10.0-windows`,
 enables Windows Forms, and embeds the generated icon. It copies the root
 `LICENSE` and `NOTICE` files beside the published executable, outside the
-single-file bundle. The root `global.json` requires a stable .NET 10 SDK and
+single-file bundle. `windows/VerticalAppSwitcher.sln` groups the application and
+`windows/test/UpdateChecksTests/UpdateChecksTests.csproj`. The root `global.json` requires a stable .NET 10 SDK and
 rolls forward to the latest installed .NET 10 feature band.
 
 The framework-dependent publish is intentional. It keeps the executable small
@@ -771,5 +784,5 @@ See [docs/UI-TESTING.md](./UI-TESTING.md) for focused manual checks.
 
 Update this design document when architecture, behavior, input, discovery,
 identity, persistence, safety, build, diagnostics, or known limits change.
-Update the README when controls or build and use instructions change. Record
+Update [README.md](../README.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) when controls or build and use instructions change. Record
 only verified results, and remove task-owned temporary diagnostics after checks.

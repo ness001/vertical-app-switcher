@@ -4,20 +4,20 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-
+$root = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $PSScriptRoot 'src\VerticalAppSwitcher\VerticalAppSwitcher.csproj'
 $icon = Join-Path $PSScriptRoot 'src\VerticalAppSwitcher\Assets\AppIcon.ico'
 $publishDirectory = Join-Path `
-    $PSScriptRoot `
+    $root `
     (Join-Path 'bin\publish' $RuntimeIdentifier)
 $publishedExecutable = Join-Path $publishDirectory 'VerticalAppSwitcher.exe'
-$outputDirectory = Join-Path $PSScriptRoot (Join-Path 'bin\dev' $RuntimeIdentifier)
+$outputDirectory = Join-Path $root (Join-Path 'bin\dev' $RuntimeIdentifier)
 $output = Join-Path $outputDirectory 'VerticalAppSwitcher.exe'
 
-& (Join-Path $PSScriptRoot 'scripts\GenerateIcon.ps1') -OutputPath $icon
+& (Join-Path $root 'scripts\GenerateIcon.ps1') -OutputPath $icon
 
 # Resolve the SDK from the repository's global.json, regardless of the caller's directory.
-Push-Location -LiteralPath $PSScriptRoot
+Push-Location -LiteralPath $root
 try {
     & dotnet publish `
         $project `
