@@ -24,6 +24,8 @@ namespace VerticalAppSwitcher
         private const int SearchKeyId = 16;
         private const int FirstNumberKeyId = 20;
         private const int FirstNumberPadKeyId = 30;
+        private const int FirstPlainNumberKeyId = 40;
+        private const int FirstPlainNumberPadKeyId = 50;
         private const string WindowCaption = "VerticalAppSwitcherHotKey";
         private readonly Action pressed;
         private readonly Action showRequested;

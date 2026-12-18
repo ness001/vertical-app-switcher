@@ -81,6 +81,7 @@ namespace VerticalAppSwitcher
         {
             recording = true;
             recordButton.Text = "Stop recording";
+            recordButton.IsActive = true;
             draftModifiers = 0;
             draftKey = 0;
             Application.AddMessageFilter(this);
@@ -97,22 +98,8 @@ namespace VerticalAppSwitcher
             recording = false;
             Application.RemoveMessageFilter(this);
             recordButton.Text = "Record keys";
+            recordButton.IsActive = false;
             RefreshCandidate();
-        }
-
-        private void OnPresetChanged(object sender, EventArgs eventArgs)
-        {
-            if (updatingSelector)
-            {
-                return;
-            }
-
-            var shortcut = shortcutSelector.SelectedItem as ShortcutDefinition;
-            if (shortcut != null)
-            {
-                StopRecording();
-                SetDraft(shortcut);
-            }
         }
 
         private void OnKeyboardKeyChosen(uint virtualKey, uint modifier)
@@ -140,18 +127,10 @@ namespace VerticalAppSwitcher
         private void RefreshCandidate()
         {
             keyboard.SetChord(draftModifiers, draftKey);
-            string chord = ShortcutDefinition.GetChordDisplayText(draftModifiers, draftKey);
-            chordLabel.Text = string.IsNullOrEmpty(chord)
-                ? (recording ? "Press your keys" : "Choose your keys")
-                : chord + (draftKey == 0 ? " + ..." : string.Empty);
-            chordLabel.AccessibleName = "Selected shortcut: " + chordLabel.Text;
+            chordReadout.SetChord(draftModifiers, draftKey, recording);
 
             string error;
             bool valid = ShortcutDefinition.TryCreate(draftModifiers, draftKey, out candidate, out error);
-            updatingSelector = true;
-            shortcutSelector.SelectedItem = candidate != null && ShortcutDefinition.Available.Contains(candidate)
-                ? candidate : null;
-            updatingSelector = false;
             checkButton.Enabled = valid && checkShortcut != null;
             saveButton.Enabled = valid;
             if (draftKey == 0)
@@ -190,19 +169,41 @@ namespace VerticalAppSwitcher
 
         private void SetStatus(string title, string detail, bool isError, bool isAvailable)
         {
-            bool highContrast = SystemInformation.HighContrast;
-            Color color = highContrast
-                ? SystemColors.WindowText
-                : isError ? Color.FromArgb(153, 36, 49)
-                : isAvailable ? Color.FromArgb(20, 93, 66) : Color.FromArgb(47, 67, 121);
-            statusPanel.BackColor = highContrast
-                ? SystemColors.Window
-                : isError ? Color.FromArgb(255, 240, 242)
-                : isAvailable ? Color.FromArgb(233, 247, 239) : Color.FromArgb(235, 240, 252);
-            statusLabel.ForeColor = color;
-            statusDetail.ForeColor = color;
+            lastStatusTitle = title;
+            lastStatusDetail = detail;
+            lastStatusIsError = isError;
+            lastStatusIsAvailable = isAvailable;
+
+            Color bg = isError ? DarkHudTheme.StatusErrorBg
+                : isAvailable ? DarkHudTheme.StatusOkBg
+                : DarkHudTheme.StatusInfoBg;
+            Color border = isError ? DarkHudTheme.StatusErrorBorder
+                : isAvailable ? DarkHudTheme.StatusOkBorder
+                : DarkHudTheme.StatusInfoBorder;
+            Color textColor = isError ? DarkHudTheme.StatusErrorText
+                : isAvailable ? DarkHudTheme.StatusOkText
+                : DarkHudTheme.StatusInfoText;
+
+            bool hasDetail = !string.IsNullOrEmpty(detail);
+
+            statusPanel.SuspendLayout();
+            statusLayout.SuspendLayout();
+            statusPanel.CardFillColor = bg;
+            statusPanel.CardBorderColor = border;
+            statusLayout.BackColor = bg;
+            statusLabel.BackColor = bg;
+            statusLabel.ForeColor = textColor;
+            statusLabel.Margin = hasDetail ? new Padding(0, 0, 0, 2) : Padding.Empty;
+            statusLayout.SetRowSpan(statusLabel, hasDetail ? 1 : 2);
+            statusDetail.BackColor = bg;
+            statusDetail.ForeColor = textColor;
             statusDetail.Text = detail;
+            statusDetail.Visible = hasDetail;
+            checkButton.Visible = isError && checkShortcut != null;
             statusLabel.SetStatus(title, detail);
+            statusLayout.ResumeLayout(true);
+            statusPanel.ResumeLayout(true);
+            statusPanel.Invalidate();
         }
 
         private void OnSaveClick(object sender, EventArgs eventArgs)

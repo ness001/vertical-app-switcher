@@ -32,7 +32,8 @@ namespace VerticalAppSwitcher
                 return new ShortcutSettingsData
                 {
                     ShortcutId = ShortcutDefinition.Default.Id,
-                    SetupCompleted = false
+                    SetupCompleted = false,
+                    Theme = DarkHudTheme.ToSettingValue(AppThemeMode.Dark)
                 };
             }
 
@@ -60,6 +61,7 @@ namespace VerticalAppSwitcher
                             "The shortcut settings file contains an unknown shortcut.");
                     }
 
+                    settings.Theme = DarkHudTheme.NormalizeThemeName(settings.Theme);
                     return settings;
                 }
             }
@@ -72,7 +74,8 @@ namespace VerticalAppSwitcher
                 return new ShortcutSettingsData
                 {
                     ShortcutId = ShortcutDefinition.Default.Id,
-                    SetupCompleted = false
+                    SetupCompleted = false,
+                    Theme = DarkHudTheme.ToSettingValue(AppThemeMode.Dark)
                 };
             }
         }
@@ -107,6 +110,8 @@ namespace VerticalAppSwitcher
                 throw new InvalidOperationException(
                     "The selected shortcut cannot be saved.");
             }
+
+            settings.Theme = DarkHudTheme.NormalizeThemeName(settings.Theme);
 
             string directory = Path.GetDirectoryName(settingsPath);
             Directory.CreateDirectory(directory);

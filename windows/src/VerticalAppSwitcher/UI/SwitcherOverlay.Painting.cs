@@ -11,6 +11,18 @@ namespace VerticalAppSwitcher
 {
     internal sealed partial class SwitcherOverlay
     {
+        public void RefreshTheme()
+        {
+            RefreshThemePalette();
+            DisposeBitmaps(panelBackgrounds.Values);
+            panelBackgrounds.Clear();
+            panelBackgroundTheme = null;
+            if (Visible)
+            {
+                Invalidate();
+            }
+        }
+
         private void RefreshThemePalette()
         {
             theme = OverlayThemePalette.Current();
@@ -23,7 +35,9 @@ namespace VerticalAppSwitcher
         {
             base.OnPaint(eventArgs);
             long perfPaintStart = PerfTrace ? Stopwatch.GetTimestamp() : 0;
-            if (theme.IsHighContrast != SystemInformation.HighContrast)
+            OverlayThemePalette currentTheme = OverlayThemePalette.Current();
+            if (!ReferenceEquals(theme, currentTheme)
+                && (theme.IsHighContrast != currentTheme.IsHighContrast || !currentTheme.IsHighContrast))
             {
                 RefreshThemePalette();
             }
@@ -145,15 +159,13 @@ namespace VerticalAppSwitcher
                     LinearGradientMode.Horizontal))
                 using (var selectedBorder = new Pen(theme.RowSelectedBorder, 1f))
                 using (var accentBrush = new SolidBrush(theme.SelectedAccent))
+                using (GraphicsPath accentPill = CreateRoundedRectangle(
+                    new RectangleF(itemBounds.X + 3f, itemBounds.Y + 10f, 3f, itemBounds.Height - 20f),
+                    1.5f))
                 {
                     graphics.FillPath(selectedBrush, itemPath);
                     graphics.DrawPath(selectedBorder, itemPath);
-                    graphics.FillRectangle(
-                        accentBrush,
-                        itemBounds.X,
-                        itemBounds.Y + 11f,
-                        4f,
-                        itemBounds.Height - 22f);
+                    graphics.FillPath(accentBrush, accentPill);
                 }
             }
 
@@ -210,6 +222,14 @@ namespace VerticalAppSwitcher
                 using (var numberBrush = new SolidBrush(theme.NumberForeground))
                 {
                     graphics.FillPath(numberBackground, numberPath);
+                    if (selected)
+                    {
+                        using (var numberBorder = new Pen(theme.RowSelectedBorder, 1f))
+                        {
+                            graphics.DrawPath(numberBorder, numberPath);
+                        }
+                    }
+
                     DrawCenteredString(
                         graphics, (index + 1).ToString(), shortcutFont, numberBrush, numberBounds);
                 }
@@ -314,12 +334,12 @@ namespace VerticalAppSwitcher
         private Bitmap GetPanelBackground()
         {
             var size = new Size(Math.Max(1, ClientSize.Width), Math.Max(1, ClientSize.Height));
-            if (panelBackgroundScale != uiScale || panelBackgroundHighContrast != theme.IsHighContrast)
+            if (panelBackgroundScale != uiScale || !ReferenceEquals(panelBackgroundTheme, theme))
             {
                 DisposeBitmaps(panelBackgrounds.Values);
                 panelBackgrounds.Clear();
                 panelBackgroundScale = uiScale;
-                panelBackgroundHighContrast = theme.IsHighContrast;
+                panelBackgroundTheme = theme;
             }
 
             Bitmap cached;

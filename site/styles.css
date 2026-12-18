@@ -90,11 +90,11 @@ h3 { font-size: 17px; font-weight: 550; line-height: 1.4; margin: 0 0 10px; lett
 .palette { position: relative; height: 175px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid #ffffff10; border-radius: 12px; background: var(--palette-bg); box-shadow: 0 14px 22px -20px #000a; }
 .palette i { display: block; width: 32px; height: 68px; border-radius: 6px; background: var(--palette-tile); border: 1px solid var(--palette-border); }
 .palette i:nth-child(2) { height: 92px; background: var(--palette-accent); border-color: var(--palette-accent); box-shadow: 0 5px 25px var(--palette-glow); }
-.palette-light { --palette-bg: #f0eef6; --palette-tile: #ffffff; --palette-border: #ded9e9; --palette-accent: #5c47c7; --palette-glow: #5c47c722; }
-.palette-dark { --palette-bg: #202029; --palette-tile: #30303e; --palette-border: #434253; --palette-accent: #b3a6ff; --palette-glow: #b3a6ff17; }
-.palette-midnight { --palette-bg: #0e1626; --palette-tile: #1b2b45; --palette-border: #334666; --palette-accent: #80baff; --palette-glow: #80baff1c; }
-.palette-system { --palette-bg: linear-gradient(115deg, #f0eef6 50%, #202029 50%); --palette-tile: #ffffff; --palette-border: #b8b8c5; --palette-accent: #a0b0e8; --palette-glow: #a0b0e822; }
-.palette-system i:last-of-type { background: #30303e; border-color: #434253; }
+.palette-light { --palette-bg: #f4f6fa; --palette-tile: #ffffff; --palette-border: #d0d9e6; --palette-accent: #2563eb; --palette-glow: #2563eb22; }
+.palette-dark { --palette-bg: #0f141d; --palette-tile: #161e2e; --palette-border: #2a364d; --palette-accent: #60a5fa; --palette-glow: #60a5fa1c; }
+.palette-midnight { --palette-bg: #0b111e; --palette-tile: #162238; --palette-border: #2c3f61; --palette-accent: #60a5fa; --palette-glow: #60a5fa1c; }
+.palette-system { --palette-bg: linear-gradient(115deg, #f4f6fa 50%, #0f141d 50%); --palette-tile: #ffffff; --palette-border: #b8c4d6; --palette-accent: #2563eb; --palette-glow: #2563eb22; }
+.palette-system i:last-of-type { background: #161e2e; border-color: #2a364d; }
 .theme h3 { margin: 22px 0 8px; font-size: 15px; }
 .theme p { color: var(--muted); font-size: 12px; line-height: 1.6; margin-bottom: 0; }
 .palette-note { text-align: center; color: #9c9da7; font-size: 12px; margin: 34px 0 0; }

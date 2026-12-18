@@ -19,6 +19,9 @@ namespace VerticalAppSwitcher
         private readonly Icon appIcon;
         private readonly ContextMenuStrip trayMenu;
         private readonly ToolStripMenuItem openItem;
+        private readonly ToolStripMenuItem themeDarkItem;
+        private readonly ToolStripMenuItem themeLightItem;
+        private readonly ToolStripMenuItem themeSystemItem;
         private readonly ToolStripMenuItem startWithWindowsItem;
         private readonly UpdateController updates;
         private Timer initialShowTimer;
@@ -33,6 +36,7 @@ namespace VerticalAppSwitcher
         {
             shortcutSettingsStore = new ShortcutSettingsStore();
             shortcutSettings = shortcutSettingsStore.Load();
+            DarkHudTheme.Mode = DarkHudTheme.ParseMode(shortcutSettings.Theme);
             stateStore = new AppStateStore();
             overlay = new SwitcherOverlay();
             overlay.ActivationFailed += OnActivationFailed;
@@ -76,6 +80,19 @@ namespace VerticalAppSwitcher
                 new ToolStripMenuItem("Set up shortcut...");
             shortcutSetupItem.Click += delegate { ShowShortcutSetup(null); };
             trayMenu.Items.Add(shortcutSetupItem);
+
+            var themeMenuItem = new ToolStripMenuItem("Theme");
+            themeDarkItem = new ToolStripMenuItem("Dark");
+            themeDarkItem.Click += delegate { ApplyTheme(AppThemeMode.Dark); };
+            themeLightItem = new ToolStripMenuItem("Light");
+            themeLightItem.Click += delegate { ApplyTheme(AppThemeMode.Light); };
+            themeSystemItem = new ToolStripMenuItem("System");
+            themeSystemItem.Click += delegate { ApplyTheme(AppThemeMode.System); };
+            themeMenuItem.DropDownItems.Add(themeDarkItem);
+            themeMenuItem.DropDownItems.Add(themeLightItem);
+            themeMenuItem.DropDownItems.Add(themeSystemItem);
+            trayMenu.Items.Add(themeMenuItem);
+            UpdateThemeMenuChecks();
 
             startWithWindowsItem = new ToolStripMenuItem("Start with Windows");
             startWithWindowsItem.Click += OnStartWithWindowsClick;

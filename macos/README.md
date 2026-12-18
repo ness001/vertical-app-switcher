@@ -107,7 +107,7 @@ apps that open and disappear entirely between checks cannot be recovered.
   saving with another availability check. Reserved/system conflicts are rejected;
   application-local shortcuts cannot all be detected. No global key recording.
 - Arrow keys navigate; Left/Right change tabs. Enter/Space/click switches or
-  launches. Command–1…9 selects the first nine filtered results.
+  launches. `1…9` (or `Command–1…9` while searching) selects the first nine filtered results.
 - **S** or **Command–F** reveals/focuses search. Letters are text while editing;
   Up/Down returns to the current selection without skipping. Search persists
   across tabs but clears/hides when reopening. Counts reflect matching results.

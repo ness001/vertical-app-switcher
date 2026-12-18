@@ -45,8 +45,10 @@ internal static class Program
             Check("default and saved shortcuts", () =>
             {
                 ShortcutDefinition current = ShortcutDefinition.Default;
-                Assert(current.Id == "ctrl-backtick" && current.DisplayText == "Ctrl + `", "Wrong default shortcut");
+                Assert(current.Id == "alt-backtick" && current.DisplayText == "Alt + `", "Wrong default shortcut");
                 Assert(!current.RegisterShiftedAlias, "Default must not register the shifted shortcut");
+                ShortcutDefinition ctrlBacktick = ShortcutDefinition.Find("ctrl-backtick");
+                Assert(ctrlBacktick != null && ctrlBacktick.DisplayText == "Ctrl + `", "Saved Ctrl + ` shortcut changed");
                 ShortcutDefinition existing = ShortcutDefinition.Find("win-backtick");
                 Assert(existing != null && existing.DisplayText == "Win + `" && existing.RegisterShiftedAlias, "Saved Windows shortcut changed");
                 ShortcutDefinition custom = ShortcutDefinition.Find("custom-2-C0");
@@ -59,10 +61,18 @@ internal static class Program
                 var store = new ShortcutSettingsStore(settingsPath);
                 ShortcutSettingsData initial = store.Load();
                 Assert(initial.ShortcutId == ShortcutDefinition.Default.Id && !initial.SetupCompleted, "Missing settings defaults wrong");
+                Assert(initial.Theme == "dark", "Missing settings theme should default to dark");
 
-                store.Save(new ShortcutSettingsData { ShortcutId = "win-backtick", SetupCompleted = true });
+                store.Save(new ShortcutSettingsData { ShortcutId = "win-backtick", SetupCompleted = true, Theme = "light" });
                 ShortcutSettingsData reloaded = store.Load();
                 Assert(reloaded.ShortcutId == "win-backtick" && reloaded.SetupCompleted, "Saved settings not restored");
+                Assert(reloaded.Theme == "light", "Saved light theme not restored");
+
+                store.Save(new ShortcutSettingsData { ShortcutId = "win-backtick", SetupCompleted = true, Theme = "system" });
+                Assert(store.Load().Theme == "system", "Saved system theme not restored");
+
+                store.Save(new ShortcutSettingsData { ShortcutId = "win-backtick", SetupCompleted = true, Theme = null });
+                Assert(store.Load().Theme == "dark", "Null theme should normalize to dark");
 
                 Throws<InvalidOperationException>(() => store.Save(new ShortcutSettingsData { ShortcutId = "invalid-id", SetupCompleted = true }));
                 File.WriteAllText(settingsPath, "{ invalid json");
@@ -262,6 +272,33 @@ internal static class Program
                 Assert(highContrast.RowSelectedLeft == System.Drawing.SystemColors.Highlight, "High Contrast selection must use SystemColors.Highlight");
                 Assert(highContrast.RowSelectedTitle == System.Drawing.SystemColors.HighlightText, "High Contrast selected text must use SystemColors.HighlightText");
                 Assert(dark.FormBackground != highContrast.FormBackground || dark.RowTitle != highContrast.RowTitle, "Palettes should differ");
+            });
+            Check("overlay and HUD theme resolve Light and Dark modes", () =>
+            {
+                AppThemeMode previousMode = DarkHudTheme.Mode;
+                try
+                {
+                    DarkHudTheme.Mode = AppThemeMode.Dark;
+                    if (!SystemInformation.HighContrast)
+                    {
+                        Assert(DarkHudTheme.IsDark, "Dark mode should resolve IsDark=true");
+                        Assert(ReferenceEquals(OverlayThemePalette.Current(), OverlayThemePalette.Dark), "Dark mode should return OverlayThemePalette.Dark");
+                    }
+
+                    DarkHudTheme.Mode = AppThemeMode.Light;
+                    if (!SystemInformation.HighContrast)
+                    {
+                        Assert(!DarkHudTheme.IsDark, "Light mode should resolve IsDark=false");
+                        Assert(ReferenceEquals(OverlayThemePalette.Current(), OverlayThemePalette.Light), "Light mode should return OverlayThemePalette.Light");
+                    }
+
+                    Assert(OverlayThemePalette.Light.FormBackground != OverlayThemePalette.Dark.FormBackground, "Light and Dark overlay backgrounds must differ");
+                    Assert(OverlayThemePalette.Light.RowTitle != OverlayThemePalette.Dark.RowTitle, "Light and Dark row title colors must differ");
+                }
+                finally
+                {
+                    DarkHudTheme.Mode = previousMode;
+                }
             });
             Check("update client delegates timeouts to request cancellation tokens", () =>
             {

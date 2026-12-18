@@ -37,26 +37,33 @@ enum SwitcherAppearance: String, Codable, CaseIterable, Identifiable {
     var accent: Color {
         switch self {
         case .system: return Color(nsColor: .controlAccentColor)
-        case .light: return Color(red: 0.36, green: 0.28, blue: 0.78)
-        case .dark: return Color(red: 0.70, green: 0.65, blue: 1.0)
-        case .midnight: return Color(red: 0.50, green: 0.73, blue: 1.0)
+        case .light: return Color(red: 0.145, green: 0.388, blue: 0.922)
+        case .dark, .midnight: return Color(red: 0.376, green: 0.647, blue: 0.980)
         }
     }
 
     var backgroundTint: Color {
         switch self {
         case .system: return .clear
-        case .light: return .white.opacity(0.20)
-        case .dark: return .black.opacity(0.12)
-        case .midnight: return Color(red: 0.055, green: 0.085, blue: 0.15).opacity(0.88)
+        case .light: return .white.opacity(0.22)
+        case .dark: return .black.opacity(0.14)
+        case .midnight: return Color(red: 0.043, green: 0.067, blue: 0.118).opacity(0.90)
         }
     }
 
     var selectionFill: Color {
-        accent.opacity(self == .light || self == .system ? 0.13 : 0.18)
+        switch self {
+        case .system, .light: return accent.opacity(0.12)
+        case .dark: return accent.opacity(0.18)
+        case .midnight: return accent.opacity(0.20)
+        }
     }
 
     var selectionStroke: Color {
-        accent.opacity(self == .light || self == .system ? 0.35 : 0.45)
+        switch self {
+        case .system, .light: return accent.opacity(0.42)
+        case .dark: return accent.opacity(0.50)
+        case .midnight: return accent.opacity(0.56)
+        }
     }
 }

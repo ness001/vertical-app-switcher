@@ -332,6 +332,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if event.keyCode == UInt16(kVK_DownArrow) { model.move(1); return true }
         if event.keyCode == UInt16(kVK_UpArrow) { model.move(-1); return true }
         guard !model.searchFocused else { return false }
+        if !flags.contains(.shift), let number = Int(character), (1...9).contains(number) {
+            model.activateNumber(number - 1); return true
+        }
         switch Int(event.keyCode) {
         case kVK_LeftArrow: model.moveTab(-1)
         case kVK_RightArrow: model.moveTab(1)

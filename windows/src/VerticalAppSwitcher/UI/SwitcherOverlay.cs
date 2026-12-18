@@ -85,7 +85,7 @@ namespace VerticalAppSwitcher
         private readonly Dictionary<Size, Bitmap> panelBackgrounds =
             new Dictionary<Size, Bitmap>();
         private float panelBackgroundScale;
-        private bool panelBackgroundHighContrast;
+        private OverlayThemePalette panelBackgroundTheme;
         private OverlayThemePalette theme = OverlayThemePalette.Current();
         private readonly Dictionary<AppWindow, Bitmap> iconBitmaps =
             new Dictionary<AppWindow, Bitmap>();
