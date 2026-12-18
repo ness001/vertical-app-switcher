@@ -146,7 +146,7 @@ namespace VerticalAppSwitcher
             }
         }
 
-        private void UpdateSnapshots(IList<WindowSnapshot> snapshots)
+        internal void UpdateSnapshots(IList<WindowSnapshot> snapshots)
         {
             var current = new Dictionary<IntPtr, WindowSnapshot>();
             var currentByIdentity =

@@ -5,6 +5,17 @@ namespace VerticalAppSwitcher
 {
     internal sealed partial class SwitcherOverlay
     {
+        internal int GetRowAccessibleChildIndex(int rowIndex)
+        {
+            return 1 + tabs.Length + rowIndex;
+        }
+
+        internal int GetRowAccessibleChildId(int rowIndex)
+        {
+            // MSAA child IDs are 1-based (0 = CHILDID_SELF), whereas GetChild(index) is 0-based.
+            return GetRowAccessibleChildIndex(rowIndex) + 1;
+        }
+
         protected override AccessibleObject CreateAccessibilityInstance()
         {
             return new OverlayAccessibleObject(this);

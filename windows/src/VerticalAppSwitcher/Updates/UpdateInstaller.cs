@@ -95,16 +95,12 @@ namespace VerticalAppSwitcher
                     throw new InvalidOperationException("The update target process does not match.");
                 }
 
+                string verified = VerifyAndExtractForPlan(plan, workspace);
+
                 using (EventWaitHandle ready = EventWaitHandle.OpenExisting(ReadyPrefix + plan.ReadyEvent))
                 {
                     ready.Set();
                 }
-
-                string packageName = "VerticalAppSwitcher-" + plan.Version + "-" + plan.Runtime + ".zip";
-                string archive = Path.Combine(workspace, packageName);
-                UpdatePackage.VerifyChecksum(archive, File.ReadAllText(Path.Combine(workspace, "checksum.txt")), packageName);
-                string verified = Path.Combine(workspace, "verified-" + Guid.NewGuid().ToString("N"));
-                UpdatePackage.Extract(archive, verified, plan.Version, plan.Runtime);
 
                 if (!parent.WaitForExit(30000))
                 {
@@ -129,6 +125,16 @@ namespace VerticalAppSwitcher
                     "Vertical App Switcher update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return 1;
             }
+        }
+
+        internal static string VerifyAndExtractForPlan(UpdatePlan plan, string workspace)
+        {
+            string packageName = "VerticalAppSwitcher-" + plan.Version + "-" + plan.Runtime + ".zip";
+            string archive = Path.Combine(workspace, packageName);
+            UpdatePackage.VerifyChecksum(archive, File.ReadAllText(Path.Combine(workspace, "checksum.txt")), packageName);
+            string verified = Path.Combine(workspace, "verified-" + Guid.NewGuid().ToString("N"));
+            UpdatePackage.Extract(archive, verified, plan.Version, plan.Runtime);
+            return verified;
         }
 
         internal static void ValidatePlan(UpdatePlan plan, string workspace)

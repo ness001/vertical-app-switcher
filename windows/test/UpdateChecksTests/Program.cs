@@ -134,14 +134,84 @@ internal static class Program
                     AccessibleObject openTab = rootAcc.GetChild(1);
                     Assert(openTab != null && openTab.Role == AccessibleRole.PageTab && openTab.Name.StartsWith("Open", StringComparison.Ordinal),
                         "Child 1 should be Open tab");
-                    AccessibleObject firstRow = rootAcc.GetChild(6);
+                    AccessibleObject firstRow = rootAcc.GetChild(overlay.GetRowAccessibleChildIndex(0));
                     Assert(firstRow != null && firstRow.Role == AccessibleRole.ListItem && firstRow.Name == "Alpha Editor",
-                        "Child 6 should be first visible window row");
+                        "Row 0 accessible child index should map to Alpha Editor");
+                    Assert(overlay.GetRowAccessibleChildIndex(0) == 6 && overlay.GetRowAccessibleChildId(0) == 7,
+                        "Row 0 MSAA child ID must be 1-based (7), not 6 (last tab)");
+                    AccessibleObject secondRow = rootAcc.GetChild(overlay.GetRowAccessibleChildIndex(1));
+                    Assert(secondRow != null && secondRow.Role == AccessibleRole.ListItem && secondRow.Name == "Beta Terminal",
+                        "Row 1 accessible child index should map to Beta Terminal");
+                    Assert(overlay.GetRowAccessibleChildIndex(1) == 7 && overlay.GetRowAccessibleChildId(1) == 8,
+                        "Row 1 MSAA child ID must be 1-based (8)");
                 }
                 finally
                 {
                     overlay.Hide();
                 }
+            });
+            Check("switcher overlay text scale factor normalization and font scaling", () =>
+            {
+                Assert(SwitcherOverlay.NormalizeTextScaleFactor(null) == 1f, "Missing TextScaleFactor should default to 1.0");
+                Assert(SwitcherOverlay.NormalizeTextScaleFactor(100) == 1f, "100% should normalize to 1.0");
+                Assert(Math.Abs(SwitcherOverlay.NormalizeTextScaleFactor(125) - 1.25f) < 0.001f, "125% should normalize to 1.25");
+                Assert(SwitcherOverlay.NormalizeTextScaleFactor(50) == 1f, "Out-of-range low value should fall back to 1.0");
+                Assert(SwitcherOverlay.NormalizeTextScaleFactor(999) == 1f, "Out-of-range high value should fall back to 1.0");
+                Assert(SwitcherOverlay.NormalizeTextScaleFactor("bad") == 1f, "Non-integer value should fall back to 1.0");
+                Assert(Math.Abs(SwitcherOverlay.ScaleFontSize(12f, 1.25f) - 15f) < 0.001f, "12px at 1.25x should scale to 15px");
+                Assert(Math.Abs(SwitcherOverlay.ScaleFontSize(12f, 2.25f) - 18f) < 0.001f, "Font scaling should clamp at 1.5x");
+                Assert(Math.Abs(SwitcherOverlay.ScaleFontSize(12f, 0.5f) - 12f) < 0.001f, "Font scaling should clamp at 1.0x");
+            });
+            Check("closed app tracker detects closed window snapshots and records recent apps", () =>
+            {
+                string statePath = Path.Combine(root, "tracker-state.json");
+                var stateStore = new AppStateStore(statePath);
+                string exeClosed = Path.Combine(root, "closed-app.exe");
+                string exeOpen = Path.Combine(root, "open-app.exe");
+                File.WriteAllText(exeClosed, string.Empty);
+                File.WriteAllText(exeOpen, string.Empty);
+
+                using var tracker = new ClosedAppTracker(stateStore);
+                var closedEvents = new List<ClosedWindowUpdate>();
+                tracker.WindowsClosed += updates => closedEvents.AddRange(updates);
+
+                var snapA = new WindowSnapshot(new IntPtr(1001), 5001, "Closed Editor", "closed-app", exeClosed, exeClosed, null, false, false, false, null);
+                var snapB = new WindowSnapshot(new IntPtr(1002), 5002, "Open Editor", "open-app", exeOpen, exeOpen, null, false, false, false, null);
+                tracker.UpdateSnapshots(new List<WindowSnapshot> { snapA, snapB });
+                Assert(closedEvents.Count == 0, "Initial snapshot should not emit closed events");
+
+                tracker.UpdateSnapshots(new List<WindowSnapshot> { snapB });
+                Assert(closedEvents.Count == 1 && closedEvents[0].ClosedWindow.Title == "Closed Editor",
+                    "Missing window snapshot should emit a ClosedWindowUpdate");
+                Assert(closedEvents[0].AddToRecent, "Closed relaunchable window should be added to Recent");
+
+                using AppWindowCollection composed = stateStore.Compose(new AppWindowCollection(new List<AppWindow>()));
+                Assert(composed.Any(w => w.IsRecent && w.Title == "Closed Editor"),
+                    "Closed app should be persisted in AppStateStore Recent list");
+            });
+            Check("update helper verification fails before readiness signal on checksum mismatch", () =>
+            {
+                string workspace = Path.Combine(root, "bad-checksum-workspace");
+                Directory.CreateDirectory(workspace);
+                string token = Guid.NewGuid().ToString("N");
+                string packageName = "VerticalAppSwitcher-0.3.0-" + UpdateRelease.CurrentRuntime + ".zip";
+                File.WriteAllText(Path.Combine(workspace, packageName), "corrupted-archive");
+                File.WriteAllText(Path.Combine(workspace, "checksum.txt"),
+                    new string('0', 64) + "  " + packageName + "\n");
+                var plan = new UpdatePlan
+                {
+                    Target = @"C:\Apps\VerticalAppSwitcher.exe",
+                    Version = "0.3.0",
+                    Runtime = UpdateRelease.CurrentRuntime,
+                    ReadyEvent = token
+                };
+                using var ready = new EventWaitHandle(false, EventResetMode.ManualReset, UpdateInstaller.ReadyPrefix + token);
+                Throws<InvalidDataException>(() =>
+                {
+                    UpdateInstaller.VerifyAndExtractForPlan(plan, workspace);
+                    ready.Set();
+                });
+                Assert(!ready.WaitOne(0), "Readiness event must not be signaled when checksum verification fails");
             });
             Check("overlay theme palette switches for High Contrast", () =>
             {

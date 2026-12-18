@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace VerticalAppSwitcher
 {
@@ -42,18 +43,12 @@ namespace VerticalAppSwitcher
             new TabView("Desktops", "Windows on other virtual desktops", "No windows on other desktops")
         };
 
-        private readonly Font headerFont =
-            new Font("Segoe UI", 15f, FontStyle.Bold, GraphicsUnit.Pixel);
-        private readonly Font subtitleFont =
-            new Font("Segoe UI", 11f, FontStyle.Regular, GraphicsUnit.Pixel);
-        private readonly Font shortcutFont =
-            new Font("Segoe UI", 11f, FontStyle.Bold, GraphicsUnit.Pixel);
-        private readonly Font itemTitleFont =
-            new Font("Segoe UI", 13f, FontStyle.Bold, GraphicsUnit.Pixel);
-        private readonly Font detailFont =
-            new Font("Segoe UI", 10.5f, FontStyle.Regular, GraphicsUnit.Pixel);
-        private readonly Font badgeFont =
-            new Font("Segoe UI", 9f, FontStyle.Bold, GraphicsUnit.Pixel);
+        private readonly Font headerFont = CreateOverlayFont(15f, FontStyle.Bold);
+        private readonly Font subtitleFont = CreateOverlayFont(11f, FontStyle.Regular);
+        private readonly Font shortcutFont = CreateOverlayFont(11f, FontStyle.Bold);
+        private readonly Font itemTitleFont = CreateOverlayFont(13f, FontStyle.Bold);
+        private readonly Font detailFont = CreateOverlayFont(10.5f, FontStyle.Regular);
+        private readonly Font badgeFont = CreateOverlayFont(9f, FontStyle.Bold);
         private readonly TextBox searchBox = new TextBox();
         private readonly ContextMenuStrip itemMenu = new ContextMenuStrip();
         private readonly ToolStripMenuItem activateMenuItem =
@@ -386,6 +381,48 @@ namespace VerticalAppSwitcher
                 windows.Dispose();
                 windows = null;
             }
+        }
+
+        internal static float ReadWindowsTextScaleFactor()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Accessibility"))
+                {
+                    return NormalizeTextScaleFactor(key?.GetValue("TextScaleFactor"));
+                }
+            }
+            catch (Exception)
+            {
+                return 1f;
+            }
+        }
+
+        internal static float NormalizeTextScaleFactor(object rawValue)
+        {
+            if (rawValue is int percent && percent >= 100 && percent <= 225)
+            {
+                return percent / 100f;
+            }
+
+            if (rawValue is long longPercent && longPercent >= 100 && longPercent <= 225)
+            {
+                return longPercent / 100f;
+            }
+
+            return 1f;
+        }
+
+        internal static float ScaleFontSize(float basePixels, float textScaleFactor)
+        {
+            float clamped = Math.Max(1f, Math.Min(1.5f, textScaleFactor));
+            return basePixels * clamped;
+        }
+
+        private static Font CreateOverlayFont(float basePixels, FontStyle style)
+        {
+            float size = ScaleFontSize(basePixels, ReadWindowsTextScaleFactor());
+            return new Font("Segoe UI", size, style, GraphicsUnit.Pixel);
         }
 
         internal static string PerfMs(long start, long end)
