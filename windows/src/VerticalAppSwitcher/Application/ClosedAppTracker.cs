@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace VerticalAppSwitcher
@@ -13,6 +14,7 @@ namespace VerticalAppSwitcher
         private const int BackgroundPollIntervalMilliseconds = 15000;
         private const int VisiblePollIntervalMilliseconds = 100;
         private readonly AppStateStore stateStore;
+        private readonly Func<Task<IList<WindowSnapshot>>> captureSnapshotsAsync;
         private readonly Timer pollTimer;
         private Dictionary<IntPtr, WindowSnapshot> knownWindows =
             new Dictionary<IntPtr, WindowSnapshot>();
@@ -22,8 +24,16 @@ namespace VerticalAppSwitcher
         private bool pollRequested;
 
         public ClosedAppTracker(AppStateStore stateStore)
+            : this(stateStore, CaptureSnapshotsAsync)
+        {
+        }
+
+        internal ClosedAppTracker(
+            AppStateStore stateStore,
+            Func<Task<IList<WindowSnapshot>>> captureSnapshotsAsync)
         {
             this.stateStore = stateStore;
+            this.captureSnapshotsAsync = captureSnapshotsAsync ?? CaptureSnapshotsAsync;
             pollTimer = new Timer
             {
                 Interval = BackgroundPollIntervalMilliseconds
