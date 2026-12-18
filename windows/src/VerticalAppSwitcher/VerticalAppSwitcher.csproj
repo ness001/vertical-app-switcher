@@ -11,6 +11,9 @@
     <Version>0.2.5</Version>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="UpdateChecksTests" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="..\..\..\LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="..\..\..\NOTICE" Link="NOTICE" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>

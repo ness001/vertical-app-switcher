@@ -190,9 +190,14 @@ namespace VerticalAppSwitcher
 
         private void SetStatus(string title, string detail, bool isError, bool isAvailable)
         {
-            Color color = isError ? Color.FromArgb(153, 36, 49)
+            bool highContrast = SystemInformation.HighContrast;
+            Color color = highContrast
+                ? SystemColors.WindowText
+                : isError ? Color.FromArgb(153, 36, 49)
                 : isAvailable ? Color.FromArgb(20, 93, 66) : Color.FromArgb(47, 67, 121);
-            statusPanel.BackColor = isError ? Color.FromArgb(255, 240, 242)
+            statusPanel.BackColor = highContrast
+                ? SystemColors.Window
+                : isError ? Color.FromArgb(255, 240, 242)
                 : isAvailable ? Color.FromArgb(233, 247, 239) : Color.FromArgb(235, 240, 252);
             statusLabel.ForeColor = color;
             statusDetail.ForeColor = color;

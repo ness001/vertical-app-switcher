@@ -199,6 +199,16 @@ namespace VerticalAppSwitcher
                             + " Delete only removes closed Recent entries."
                             + " Control plus 1 through 9 opens a numbered result.")
                 + " Press F2 or click the top-right shortcut to change it. Shift+F10 opens the selected app's menu.";
+            if (IsHandleCreated && Visible)
+            {
+                AccessibilityNotifyClients(AccessibleEvents.DescriptionChange, -1);
+                if (!searchFocused && selectedIndex >= 0 && selectedIndex < VisibleWindows.Count)
+                {
+                    int childId = 1 + tabs.Length + selectedIndex;
+                    AccessibilityNotifyClients(AccessibleEvents.Selection, childId);
+                    AccessibilityNotifyClients(AccessibleEvents.Focus, childId);
+                }
+            }
         }
 
         protected override void OnActivated(EventArgs eventArgs)
