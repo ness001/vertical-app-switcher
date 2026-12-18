@@ -66,7 +66,10 @@ internal static class Program
 
                 Throws(() => store.Save(new ShortcutSettingsData { ShortcutId = "invalid-id", SetupCompleted = true }));
                 File.WriteAllText(settingsPath, "{ invalid json");
-                Throws(() => store.Load());
+                ShortcutSettingsData recovered = store.Load();
+                Assert(recovered.ShortcutId == ShortcutDefinition.Default.Id && !recovered.SetupCompleted,
+                    "Corrupt settings did not recover to defaults");
+                Assert(File.Exists(settingsPath + ".corrupt"), "Corrupt settings file was not preserved");
             });
             Check("overlay theme palette switches for High Contrast", () =>
             {

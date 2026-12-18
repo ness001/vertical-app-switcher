@@ -65,9 +65,33 @@ namespace VerticalAppSwitcher
             }
             catch (SerializationException exception)
             {
-                throw new InvalidDataException(
-                    "The shortcut settings file is invalid: " + settingsPath,
-                    exception);
+                DiagnosticLog.Write(
+                    "Invalid shortcut settings file preserved; using defaults: "
+                    + exception.Message);
+                PreserveCorruptFile(settingsPath);
+                return new ShortcutSettingsData
+                {
+                    ShortcutId = ShortcutDefinition.Default.Id,
+                    SetupCompleted = false
+                };
+            }
+        }
+
+        private static void PreserveCorruptFile(string path)
+        {
+            try
+            {
+                string backupPath = path + ".corrupt";
+                if (File.Exists(path))
+                {
+                    File.Move(path, backupPath, true);
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
             }
         }
 

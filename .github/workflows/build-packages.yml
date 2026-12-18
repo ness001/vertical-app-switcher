@@ -41,9 +41,9 @@ jobs:
           [xml]$windows = Get-Content windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj -Raw
           [xml]$macos = Get-Content macos/Info.plist -Raw
           $windowsVersion = [string]$windows.Project.PropertyGroup.Version
-          $versionKey = $macos.plist.dict.SelectNodes('key') | Where-Object { $_.InnerText -eq 'VerticalAppSwitcherReleaseVersion' }
-          $macosVersion = [string]$versionKey.NextSibling.InnerText
-          if ($windowsVersion -cne $macosVersion) {
+          $versionNode = $macos.SelectSingleNode("//dict/key[text()='VerticalAppSwitcherReleaseVersion']/following-sibling::string[1]")
+          $macosVersion = if ($null -ne $versionNode) { [string]$versionNode.InnerText } else { "" }
+          if (-not $macosVersion -or $windowsVersion -cne $macosVersion) {
             throw "Platform versions differ: Windows $windowsVersion, macOS $macosVersion."
           }
 
