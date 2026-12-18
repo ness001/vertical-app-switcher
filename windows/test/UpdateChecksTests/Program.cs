@@ -180,6 +180,22 @@ internal static class Program
                 plan.Target = @"C:\Apps\other.exe";
                 Throws(() => UpdateInstaller.ValidatePlan(plan, workspace));
             });
+            Check("update installer prunes older backup directories", () =>
+            {
+                string installDir = Path.Combine(root, "prune-backups");
+                Directory.CreateDirectory(installDir);
+                string oldBackup = Path.Combine(installDir, ".update-backup-old");
+                string keepBackup = Path.Combine(installDir, ".update-backup-current");
+                string unrelated = Path.Combine(installDir, "user-folder");
+                Directory.CreateDirectory(oldBackup);
+                Directory.CreateDirectory(keepBackup);
+                Directory.CreateDirectory(unrelated);
+
+                UpdateInstaller.PruneOldBackups(installDir, keepBackup);
+                Assert(!Directory.Exists(oldBackup), "Old backup directory was not pruned");
+                Assert(Directory.Exists(keepBackup), "Current backup directory was wrongly pruned");
+                Assert(Directory.Exists(unrelated), "Unrelated directory was wrongly pruned");
+            });
             Check("diagnostic log rotates when size limit is reached", () =>
             {
                 string logPath = Path.Combine(root, "switcher.log");

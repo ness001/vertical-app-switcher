@@ -35,8 +35,14 @@ struct SwitcherView: View {
                     Image(systemName: "exclamationmark.circle")
                     Text(message).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    Button { model.message = nil } label: { Image(systemName: "xmark") }
-                        .buttonStyle(.plain).accessibilityLabel("Dismiss message")
+                    Button { model.message = nil } label: {
+                        Image(systemName: "xmark")
+                            .frame(minWidth: 28, minHeight: 28)
+                            .contentShape(Rectangle())
+                    }
+                        .buttonStyle(.plain)
+                        .help("Dismiss message")
+                        .accessibilityLabel("Dismiss message")
                 }.foregroundStyle(.secondary).padding(12).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
                     .padding(.horizontal, 22).padding(.bottom, 12)
             }
@@ -93,8 +99,15 @@ struct SwitcherView: View {
             if model.query.isEmpty {
                 Text("⌘F").font(.system(size: 11)).foregroundStyle(.secondary)
             } else {
-                Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .buttonStyle(.plain).accessibilityLabel("Clear search")
+                Button { model.query = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 28, minHeight: 28)
+                        .contentShape(Rectangle())
+                }
+                    .buttonStyle(.plain)
+                    .help("Clear search")
+                    .accessibilityLabel("Clear search")
             }
         }.padding(12).background(.background.opacity(0.5), in: RoundedRectangle(cornerRadius: 11))
             .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(searchFocused ? accent.opacity(0.65) : Color.primary.opacity(0.07), lineWidth: 1))

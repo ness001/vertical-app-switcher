@@ -101,6 +101,8 @@ namespace VerticalAppSwitcher
             return snapshots;
         }
 
+        private const int MaximumIconCacheEntries = 256;
+
         private static readonly Dictionary<string, Icon> IconCache =
             new Dictionary<string, Icon>(StringComparer.OrdinalIgnoreCase);
 
@@ -146,6 +148,19 @@ namespace VerticalAppSwitcher
                     catch (UnauthorizedAccessException)
                     {
                     }
+                }
+
+                if (IconCache.Count >= MaximumIconCacheEntries)
+                {
+                    foreach (Icon existing in IconCache.Values)
+                    {
+                        if (existing != null)
+                        {
+                            SharedIcons.Remove(existing);
+                        }
+                    }
+
+                    IconCache.Clear();
                 }
 
                 IconCache[executablePath] = cached;
