@@ -64,7 +64,7 @@ internal static class Program
                 ShortcutSettingsData reloaded = store.Load();
                 Assert(reloaded.ShortcutId == "win-backtick" && reloaded.SetupCompleted, "Saved settings not restored");
 
-                Throws(() => store.Save(new ShortcutSettingsData { ShortcutId = "invalid-id", SetupCompleted = true }));
+                Throws<InvalidOperationException>(() => store.Save(new ShortcutSettingsData { ShortcutId = "invalid-id", SetupCompleted = true }));
                 File.WriteAllText(settingsPath, "{ invalid json");
                 ShortcutSettingsData recovered = store.Load();
                 Assert(recovered.ShortcutId == ShortcutDefinition.Default.Id && !recovered.SetupCompleted,
@@ -178,7 +178,7 @@ internal static class Program
                 };
                 UpdateInstaller.ValidatePlan(plan, workspace);
                 plan.Target = @"C:\Apps\other.exe";
-                Throws(() => UpdateInstaller.ValidatePlan(plan, workspace));
+                Throws<InvalidDataException>(() => UpdateInstaller.ValidatePlan(plan, workspace));
             });
             Check("update installer prunes older backup directories", () =>
             {
@@ -444,11 +444,20 @@ internal static class Program
         if (!condition) throw new Exception(message);
     }
 
-    private static void Throws(Action action)
+    private static void Throws<TException>(Action action) where TException : Exception
     {
         try { action(); }
-        catch (Exception) { return; }
-        throw new Exception("Expected operation to fail.");
+        catch (TException) { return; }
+        catch (Exception other)
+        {
+            throw new Exception("Expected " + typeof(TException).Name + " but got " + other.GetType().Name + ": " + other.Message, other);
+        }
+        throw new Exception("Expected " + typeof(TException).Name + " to be thrown.");
+    }
+
+    private static void Throws(Action action)
+    {
+        Throws<Exception>(action);
     }
 
     private sealed class Handler : HttpMessageHandler
