@@ -6,6 +6,9 @@ final class SwitcherModel: ObservableObject {
         case open = "Open", pinned = "Pinned", recent = "Recent", tray = "Menu Bar", desktops = "Spaces"
     }
 
+    private static let visiblePollInterval: TimeInterval = 0.4
+    private static let hiddenPollInterval: TimeInterval = 15.0
+
     @Published var tab: Tab = .open
     @Published var query = ""
     @Published var selectedID: String?
@@ -13,7 +16,13 @@ final class SwitcherModel: ObservableObject {
     @Published var searchFocused = false
     @Published var overlayWidth: CGFloat = 520
     @Published var overlayHeight: CGFloat = 680
-    @Published var overlayVisible = false
+    @Published var overlayVisible = false {
+        didSet {
+            if oldValue != overlayVisible {
+                scheduleRefreshTimer()
+            }
+        }
+    }
     @Published var confirmingAction = false
     @Published var backgroundApps: [WindowEntry] = []
     @Published var desktopWindows: [WindowEntry] = []
@@ -110,15 +119,25 @@ final class SwitcherModel: ObservableObject {
     }
 
     func focusSearch() { searchVisible = true; searchFocused = true }
+    func dismissSearch() { query = ""; searchVisible = false; searchFocused = false }
     func isPinned(_ entry: WindowEntry) -> Bool { state.pins.contains { $0.path == entry.app.path } }
 
     func start() {
         guard !demo else { return }
         catalog.observeFocusChanges { [weak self] _ in self?.refresh() }
         refresh()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in self?.refresh() }
+        scheduleRefreshTimer()
         observerTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             self?.catalog.synchronizeFocusObservers()
+        }
+    }
+
+    private func scheduleRefreshTimer() {
+        timer?.invalidate()
+        guard !demo else { return }
+        let interval = overlayVisible ? Self.visiblePollInterval : Self.hiddenPollInterval
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            self?.refresh()
         }
     }
 

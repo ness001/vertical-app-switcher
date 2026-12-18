@@ -94,7 +94,15 @@ namespace VerticalAppSwitcher
 
             if (keyCode == Keys.Escape)
             {
-                HideSwitcher();
+                if (searchExpanded)
+                {
+                    CloseSearch();
+                }
+                else
+                {
+                    HideSwitcher();
+                }
+
                 return true;
             }
 
@@ -208,6 +216,18 @@ namespace VerticalAppSwitcher
             searchBox.Focus();
         }
 
+        private void CloseSearch()
+        {
+            searchBox.Clear();
+            searchExpanded = false;
+            searchBox.Visible = false;
+            FocusBrowsingList();
+            ConfigureBounds();
+            EnsureSelectionVisible();
+            UpdateAccessibleDescription();
+            Invalidate();
+        }
+
         private void OnSearchEntered(object sender, EventArgs eventArgs)
         {
             searchFocused = true;
@@ -290,9 +310,9 @@ namespace VerticalAppSwitcher
         {
             SetInputMode(false);
             Keys keyCode = keyData & Keys.KeyCode;
-            if (!searchFocused && keyCode == Keys.D
-                && (message.Msg == 0x0100 || message.Msg == 0x0104)
-                && (message.LParam.ToInt64() & (1L << 30)) != 0)
+            bool isKeyRepeat = (message.Msg == 0x0100 || message.Msg == 0x0104)
+                && (message.LParam.ToInt64() & (1L << 30)) != 0;
+            if (isKeyRepeat && (keyCode == Keys.Escape || (!searchFocused && keyCode == Keys.D)))
             {
                 return true;
             }

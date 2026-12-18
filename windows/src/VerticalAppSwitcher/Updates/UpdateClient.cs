@@ -15,7 +15,7 @@ namespace VerticalAppSwitcher
 
         internal UpdateClient(HttpMessageHandler handler)
         {
-            client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(2) };
+            client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("VerticalAppSwitcher/" + UpdateRelease.CurrentVersion);
             client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         }

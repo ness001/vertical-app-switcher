@@ -24,7 +24,7 @@ namespace VerticalAppSwitcher
                 RegisterNavigationKey(UpKeyId, NativeMethods.VirtualKeyUp);
                 RegisterNavigationKey(DownKeyId, NativeMethods.VirtualKeyDown);
                 RegisterNavigationKey(EnterKeyId, NativeMethods.VirtualKeyReturn);
-                RegisterNavigationKey(EscapeKeyId, NativeMethods.VirtualKeyEscape);
+                RegisterNavigationKey(EscapeKeyId, NativeMethods.VirtualKeyEscape, NativeMethods.ModNoRepeat);
                 RegisterNavigationKey(DeleteKeyId, NativeMethods.VirtualKeyDelete);
                 RegisterNavigationKey(PinKeyId, NativeMethods.VirtualKeyP);
                 RegisterNavigationKey(HomeKeyId, NativeMethods.VirtualKeyHome);

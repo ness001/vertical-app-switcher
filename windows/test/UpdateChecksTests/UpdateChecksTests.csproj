@@ -11,6 +11,9 @@
     <Compile Include="..\..\src\VerticalAppSwitcher\Updates\*.cs" Link="Updates\%(Filename)%(Extension)" />
     <Compile Include="..\..\src\VerticalAppSwitcher\Application\DiagnosticLog.cs" Link="DiagnosticLog.cs" />
     <Compile Include="..\..\src\VerticalAppSwitcher\Input\ShortcutDefinition.cs" Link="ShortcutDefinition.cs" />
+    <Compile Include="..\..\src\VerticalAppSwitcher\Models\ShortcutSettingsData.cs" Link="Models\ShortcutSettingsData.cs" />
+    <Compile Include="..\..\src\VerticalAppSwitcher\Persistence\ShortcutSettingsStore.cs" Link="Persistence\ShortcutSettingsStore.cs" />
+    <Compile Include="..\..\src\VerticalAppSwitcher\UI\OverlayThemePalette.cs" Link="UI\OverlayThemePalette.cs" />
     <Compile Include="..\..\src\VerticalAppSwitcher\Windows\NativeMethods.cs" Link="NativeMethods.cs" />
   </ItemGroup>
 </Project>

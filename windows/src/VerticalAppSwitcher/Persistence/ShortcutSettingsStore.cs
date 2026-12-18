@@ -13,11 +13,16 @@ namespace VerticalAppSwitcher
         private readonly string settingsPath;
 
         public ShortcutSettingsStore()
-        {
-            string directory = Path.Combine(
+            : this(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "VerticalAppSwitcher");
-            settingsPath = Path.Combine(directory, "settings.json");
+                "VerticalAppSwitcher",
+                "settings.json"))
+        {
+        }
+
+        internal ShortcutSettingsStore(string settingsPath)
+        {
+            this.settingsPath = settingsPath;
         }
 
         public ShortcutSettingsData Load()

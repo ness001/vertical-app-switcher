@@ -53,6 +53,39 @@ internal static class Program
                 Assert(custom != null && custom.DisplayText == "Ctrl + `", "Saved custom shortcut changed");
                 Assert(ShortcutDefinition.Find("unknown-shortcut") == null, "Unknown shortcut accepted");
             });
+            Check("shortcut settings store roundtrip and validation", () =>
+            {
+                string settingsPath = Path.Combine(root, "settings.json");
+                var store = new ShortcutSettingsStore(settingsPath);
+                ShortcutSettingsData initial = store.Load();
+                Assert(initial.ShortcutId == ShortcutDefinition.Default.Id && !initial.SetupCompleted, "Missing settings defaults wrong");
+
+                store.Save(new ShortcutSettingsData { ShortcutId = "win-backtick", SetupCompleted = true });
+                ShortcutSettingsData reloaded = store.Load();
+                Assert(reloaded.ShortcutId == "win-backtick" && reloaded.SetupCompleted, "Saved settings not restored");
+
+                Throws(() => store.Save(new ShortcutSettingsData { ShortcutId = "invalid-id", SetupCompleted = true }));
+                File.WriteAllText(settingsPath, "{ invalid json");
+                Throws(() => store.Load());
+            });
+            Check("overlay theme palette switches for High Contrast", () =>
+            {
+                OverlayThemePalette dark = OverlayThemePalette.ForHighContrast(false);
+                OverlayThemePalette highContrast = OverlayThemePalette.ForHighContrast(true);
+                Assert(!dark.IsHighContrast && highContrast.IsHighContrast, "High Contrast flag mismatch");
+                Assert(highContrast.FormBackground == System.Drawing.SystemColors.Window, "High Contrast background must use SystemColors.Window");
+                Assert(highContrast.RowSelectedLeft == System.Drawing.SystemColors.Highlight, "High Contrast selection must use SystemColors.Highlight");
+                Assert(highContrast.RowSelectedTitle == System.Drawing.SystemColors.HighlightText, "High Contrast selected text must use SystemColors.HighlightText");
+                Assert(dark.FormBackground != highContrast.FormBackground || dark.RowTitle != highContrast.RowTitle, "Palettes should differ");
+            });
+            Check("update client delegates timeouts to request cancellation tokens", () =>
+            {
+                using var updateClient = new UpdateClient(new Handler(HttpStatusCode.OK));
+                var clientField = typeof(UpdateClient).GetField("client", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert(clientField != null, "HttpClient field missing");
+                var httpClient = (HttpClient)clientField.GetValue(updateClient);
+                Assert(httpClient.Timeout == Timeout.InfiniteTimeSpan, "HttpClient.Timeout must be InfiniteTimeSpan so DownloadAsync 5-minute budget is not clipped");
+            });
             Check("stable release and architecture selection", () =>
             {
                 UpdateRelease release = UpdateRelease.Parse(ReleaseJson("0.3.0"), "0.2.0", "win-arm64");

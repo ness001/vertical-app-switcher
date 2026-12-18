@@ -62,7 +62,7 @@ namespace VerticalAppSwitcher
                     return;
                 }
 
-                NativeMethods.SetProcessDPIAware();
+                Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 

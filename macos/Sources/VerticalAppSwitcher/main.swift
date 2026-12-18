@@ -297,7 +297,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let command = flags.contains(.command)
         let character = event.charactersIgnoringModifiers?.lowercased() ?? ""
-        if event.keyCode == UInt16(kVK_Escape) { hide(); return true }
+        if event.keyCode == UInt16(kVK_Escape) {
+            if !event.isARepeat {
+                if model.searchVisible || model.searchFocused || !model.query.isEmpty {
+                    model.dismissSearch()
+                } else {
+                    hide()
+                }
+            }
+            return true
+        }
         if command && character == "f" { model.focusSearch(); return true }
         if model.searchFocused, command, ["a", "c", "v", "x", "z"].contains(character),
            let editor = panel.firstResponder as? NSTextView {
