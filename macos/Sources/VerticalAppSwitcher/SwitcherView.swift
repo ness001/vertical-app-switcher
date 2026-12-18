@@ -34,9 +34,9 @@ struct SwitcherView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            tabs.padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 18)
+            tabs.padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 14)
             if !model.trusted { permissionCard }
-            if model.searchVisible { search.padding(.horizontal, 22).padding(.bottom, 14) }
+            if model.searchVisible { search.padding(.horizontal, 20).padding(.bottom, 12) }
             if let message = model.message {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.circle")
@@ -56,7 +56,7 @@ struct SwitcherView: View {
                         .help("Dismiss message")
                         .accessibilityLabel("Dismiss message")
                 }.foregroundStyle(.secondary).padding(12).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
-                    .padding(.horizontal, 22).padding(.bottom, 12)
+                    .padding(.horizontal, 20).padding(.bottom, 12)
             }
             list
             footer
@@ -76,36 +76,46 @@ struct SwitcherView: View {
     private var tabs: some View {
         HStack(spacing: 4) {
             ForEach(SwitcherModel.Tab.allCases, id: \.self) { tab in
+                let isActive = model.tab == tab
                 Button {
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { model.changeTab(tab) }
                 } label: {
-                    HStack(spacing: 6) {
-                        VStack(spacing: 5) {
-                            Image(systemName: icon(for: tab)).font(.system(size: 12))
+                    HStack(spacing: 5) {
+                        VStack(spacing: 4) {
+                            Image(systemName: icon(for: tab)).font(.system(size: 12, weight: isActive ? .semibold : .regular))
                             Text(tab.rawValue).font(.system(size: 10, weight: .semibold))
                         }
-                        Text("\(model.entries(in: tab).count)").font(.system(size: 9, design: .monospaced)).foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity).padding(.vertical, 10)
-                        .foregroundStyle(model.tab == tab ? Color.primary : Color.secondary)
+                        Text("\(model.entries(in: tab).count)")
+                            .font(.system(size: 9, weight: .medium, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(isActive ? Color.primary.opacity(0.75) : Color.secondary)
+                    }.frame(maxWidth: .infinity).padding(.vertical, 8)
+                        .foregroundStyle(isActive ? Color.primary : Color.secondary)
                         .background {
-                            if model.tab == tab {
-                                RoundedRectangle(cornerRadius: 10).fill(.background.opacity(0.8)).shadow(color: .black.opacity(0.07), radius: 3, y: 1)
+                            if isActive {
+                                RoundedRectangle(cornerRadius: 9).fill(.background.opacity(0.85)).shadow(color: .black.opacity(0.08), radius: 3, y: 1)
                             }
                         }
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .strokeBorder(focusedControl == .tab(tab) ? accent : .clear, lineWidth: 2)
+                            RoundedRectangle(cornerRadius: 9)
+                                .strokeBorder(
+                                    focusedControl == .tab(tab)
+                                        ? accent
+                                        : (isActive ? Color.primary.opacity(0.12) : .clear),
+                                    lineWidth: focusedControl == .tab(tab) ? 2 : 1
+                                )
                         )
                 }.buttonStyle(.plain)
                     .focused($focusedControl, equals: .tab(tab))
-                    .accessibilityAddTraits(model.tab == tab ? [.isSelected] : [])
+                    .accessibilityAddTraits(isActive ? [.isSelected] : [])
             }
-        }.padding(4).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+        }.padding(4).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 13))
+            .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(Color.primary.opacity(0.07), lineWidth: 1))
     }
 
     private var search: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            Image(systemName: "magnifyingglass").foregroundStyle(searchFocused ? accent : Color.secondary)
             TextField("Find a window or app", text: $model.query)
                 .textFieldStyle(.plain).font(.system(size: 13))
                 .focused($searchFocused).onSubmit { model.activate() }
@@ -114,7 +124,7 @@ struct SwitcherView: View {
                 }
                 .accessibilityLabel("Search current tab")
             if model.query.isEmpty {
-                Text("⌘F").font(.system(size: 11)).foregroundStyle(.secondary)
+                Text("⌘F").font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.secondary)
             } else {
                 Button { model.query = "" } label: {
                     Image(systemName: "xmark.circle.fill")
@@ -131,8 +141,16 @@ struct SwitcherView: View {
                     .help("Clear search")
                     .accessibilityLabel("Clear search")
             }
-        }.padding(12).background(.background.opacity(0.5), in: RoundedRectangle(cornerRadius: 11))
-            .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(searchFocused ? accent.opacity(0.65) : Color.primary.opacity(0.07), lineWidth: 1))
+        }.padding(.horizontal, 12).padding(.vertical, 10)
+            .background(.background.opacity(0.55), in: RoundedRectangle(cornerRadius: 11))
+            .overlay(
+                RoundedRectangle(cornerRadius: 11)
+                    .strokeBorder(
+                        searchFocused ? accent.opacity(0.75) : Color.primary.opacity(0.09),
+                        lineWidth: searchFocused ? 1.5 : 1
+                    )
+            )
+            .shadow(color: searchFocused ? accent.opacity(0.18) : .clear, radius: 4, y: 0)
     }
 
     private var list: some View {
@@ -195,12 +213,32 @@ struct SwitcherView: View {
                     Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(accent)
                 }
                 if index < 9 {
-                    Text("⌘\(index + 1)").font(.system(size: 10, weight: .medium, design: .monospaced))
+                    Text("⌘\(index + 1)")
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .monospacedDigit()
                         .foregroundStyle(selected ? accent : Color.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(
+                            (selected ? accent.opacity(0.14) : Color.primary.opacity(0.06)),
+                            in: RoundedRectangle(cornerRadius: 6)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .strokeBorder(selected ? accent.opacity(0.32) : Color.primary.opacity(0.08), lineWidth: 1)
+                        )
                 }
-            }.padding(.horizontal, 14).padding(.vertical, 13)
+            }.padding(.horizontal, 14).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(selected ? appearance.selectionFill : .clear, in: RoundedRectangle(cornerRadius: 13))
+                .overlay(alignment: .leading) {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .fill(accent)
+                            .frame(width: 3, height: 24)
+                            .padding(.leading, 3)
+                    }
+                }
                 .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(selected ? appearance.selectionStroke : .clear, lineWidth: 1))
                 .contentShape(RoundedRectangle(cornerRadius: 13))
         }.buttonStyle(.plain)
@@ -233,7 +271,7 @@ struct SwitcherView: View {
             }.controlSize(.small)
         }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
             .background(accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 13))
-            .padding(.horizontal, 22).padding(.bottom, 14)
+            .padding(.horizontal, 20).padding(.bottom, 14)
     }
 
     private var footer: some View {
@@ -250,8 +288,11 @@ struct SwitcherView: View {
             Spacer(minLength: 0)
             Text("esc Dismiss")
         }.font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
-            .padding(.horizontal, 26).padding(.vertical, 17)
+            .padding(.horizontal, 24).padding(.vertical, 15)
             .frame(maxWidth: .infinity).background(.quaternary.opacity(0.3))
+            .overlay(alignment: .top) {
+                Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
+            }
     }
 
     private var sectionTitle: String {

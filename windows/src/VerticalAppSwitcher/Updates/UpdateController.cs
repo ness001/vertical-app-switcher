@@ -243,8 +243,9 @@ namespace VerticalAppSwitcher
 
     internal sealed class UpdateForm : Form
     {
+        private readonly System.Collections.Generic.List<Font> ownedFonts = new System.Collections.Generic.List<Font>();
         private readonly Label status;
-        private readonly Button install;
+        private readonly HudButton install;
         public event Action InstallRequested;
         public event Action PostponeRequested;
 
@@ -253,36 +254,122 @@ namespace VerticalAppSwitcher
             Text = "Vertical App Switcher updates";
             AccessibleName = Text;
             Icon = icon;
-            Font = SystemFonts.MessageBoxFont;
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(500, 270);
-            MinimumSize = new Size(480, 290);
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            Font = CreateFont(10F, FontStyle.Regular);
+            ClientSize = new Size(520, 290);
+            MinimumSize = new Size(460, 270);
+            BackColor = DarkHudTheme.PageBackground;
+            ForeColor = DarkHudTheme.Ink;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20), RowCount = 4, ColumnCount = 1 };
+
+            var footer = new TableLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                BackColor = DarkHudTheme.FooterBackground,
+                Padding = new Padding(24, 12, 24, 12),
+                ColumnCount = 3,
+                RowCount = 1
+            };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            footer.Paint += delegate (object sender, PaintEventArgs paintArgs)
+            {
+                using (var pen = new Pen(DarkHudTheme.Border, 1f))
+                {
+                    paintArgs.Graphics.DrawLine(pen, 0, 0, footer.Width - 1, 0);
+                }
+            };
+
+            var later = MakeButton("Remind me tomorrow", false);
+            later.DialogResult = DialogResult.Cancel;
+            later.Margin = new Padding(0, 0, 8, 0);
+            later.Click += delegate { PostponeRequested?.Invoke(); Close(); };
+            footer.Controls.Add(later, 1, 0);
+
+            install = MakeButton("Update", true);
+            install.Enabled = false;
+            install.Margin = Padding.Empty;
+            install.Click += delegate { InstallRequested?.Invoke(); };
+            footer.Controls.Add(install, 2, 0);
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = DarkHudTheme.PageBackground,
+                Padding = new Padding(24, 20, 24, 16),
+                RowCount = 4,
+                ColumnCount = 1
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.Controls.Add(new Label { Text = "Installed version: " + version, AutoSize = true, Margin = new Padding(0, 0, 0, 12) });
-            status = new Label { Dock = DockStyle.Fill, AutoSize = true, AccessibleName = "Update status" };
-            layout.Controls.Add(status);
-            var releaseLink = new LinkLabel { Text = "Open GitHub Releases", AutoSize = true, Margin = new Padding(0, 8, 0, 12) };
+
+            var heading = new Label
+            {
+                Text = "Updates",
+                AutoSize = true,
+                Font = CreateFont(16F, FontStyle.Bold),
+                ForeColor = DarkHudTheme.Ink,
+                Margin = new Padding(0, 0, 0, 4)
+            };
+            layout.Controls.Add(heading, 0, 0);
+
+            var installedVersion = new Label
+            {
+                Text = "Installed version: " + version,
+                AutoSize = true,
+                ForeColor = DarkHudTheme.Muted,
+                Margin = new Padding(0, 0, 0, 14)
+            };
+            layout.Controls.Add(installedVersion, 0, 1);
+
+            var statusCard = new HudCardPanel
+            {
+                Dock = DockStyle.Fill,
+                CardFillColor = DarkHudTheme.Surface,
+                CardBorderColor = DarkHudTheme.Border,
+                CornerRadius = 10f,
+                Padding = new Padding(14, 12, 14, 12),
+                Margin = new Padding(0, 0, 0, 12)
+            };
+            status = new Label
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                BackColor = DarkHudTheme.Surface,
+                ForeColor = DarkHudTheme.Ink,
+                AccessibleName = "Update status"
+            };
+            statusCard.Controls.Add(status);
+            layout.Controls.Add(statusCard, 0, 2);
+
+            var releaseLink = new LinkLabel
+            {
+                Text = "Open GitHub Releases",
+                AutoSize = true,
+                LinkColor = DarkHudTheme.LinkAccent,
+                ActiveLinkColor = DarkHudTheme.PrimaryPressed,
+                VisitedLinkColor = DarkHudTheme.LinkAccent,
+                Margin = Padding.Empty
+            };
             releaseLink.LinkClicked += delegate
             {
                 try { Process.Start(new ProcessStartInfo(UpdateRelease.RepositoryUrl + "/releases") { UseShellExecute = true }); }
                 catch (Exception exception) { MessageBox.Show(this, exception.Message, Text); }
             };
-            layout.Controls.Add(releaseLink);
-            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            var later = new Button { Text = "Remind me tomorrow", AutoSize = true, MinimumSize = new Size(90, 32), DialogResult = DialogResult.Cancel };
-            later.Click += delegate { PostponeRequested?.Invoke(); Close(); };
-            install = new Button { Text = "Update", AutoSize = true, MinimumSize = new Size(90, 32), Enabled = false };
-            install.Click += delegate { InstallRequested?.Invoke(); };
-            buttons.Controls.Add(later);
-            buttons.Controls.Add(install);
-            layout.Controls.Add(buttons);
+            layout.Controls.Add(releaseLink, 0, 3);
+
             Controls.Add(layout);
+            Controls.Add(footer);
+            AcceptButton = install;
             CancelButton = later;
         }
 
@@ -291,6 +378,43 @@ namespace VerticalAppSwitcher
             status.Text = text;
             status.AccessibleName = text;
             install.Enabled = canInstall;
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            DarkHudTheme.ApplyDarkTitleBar(Handle);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing)
+            {
+                foreach (Font font in ownedFonts)
+                {
+                    font.Dispose();
+                }
+
+                ownedFonts.Clear();
+            }
+        }
+
+        private Font CreateFont(float size, FontStyle style)
+        {
+            var font = new Font("Segoe UI", size, style);
+            ownedFonts.Add(font);
+            return font;
+        }
+
+        private static HudButton MakeButton(string text, bool primary)
+        {
+            return new HudButton
+            {
+                Text = text,
+                IsPrimary = primary,
+                MinimumSize = new Size(96, 38)
+            };
         }
     }
 }

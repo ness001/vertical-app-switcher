@@ -14,8 +14,15 @@ namespace VerticalAppSwitcher
             new List<ShortcutDefinition>
             {
                 new ShortcutDefinition(
+                    "alt-backtick",
+                    "Alt + ` (recommended)",
+                    "Alt + `",
+                    NativeMethods.ModAlt,
+                    NativeMethods.VirtualKeyOem3,
+                    false),
+                new ShortcutDefinition(
                     "ctrl-backtick",
-                    "Ctrl + ` (recommended)",
+                    "Ctrl + `",
                     "Ctrl + `",
                     NativeMethods.ModControl,
                     NativeMethods.VirtualKeyOem3,

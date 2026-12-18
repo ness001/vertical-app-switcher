@@ -23,7 +23,7 @@ namespace VerticalAppSwitcher
             using (var dividerPen = new Pen(theme.Divider, 1f))
             {
                 graphics.DrawString(
-                    "APP SWITCHER",
+                    "App Switcher",
                     headerFont,
                     titleBrush,
                     new PointF(20f, 15f));
@@ -94,7 +94,7 @@ namespace VerticalAppSwitcher
             {
                 bool selected = index == activeTab;
                 RectangleF bounds = GetTabBounds(index, width);
-                using (GraphicsPath path = CreateRoundedRectangle(bounds, 7f))
+                using (GraphicsPath path = CreateRoundedRectangle(bounds, 8f))
                 using (var background = new SolidBrush(selected
                     ? theme.TabSelectedBackground
                     : theme.TabBackground))
@@ -106,6 +106,14 @@ namespace VerticalAppSwitcher
                     : theme.Accent))
                 {
                     graphics.FillPath(background, path);
+                    if (selected && !theme.IsHighContrast)
+                    {
+                        using (var selectedBorder = new Pen(theme.RowSelectedBorder, 1f))
+                        {
+                            graphics.DrawPath(selectedBorder, path);
+                        }
+                    }
+
                     DrawCenteredString(
                         graphics,
                         tabs[index].Title,
@@ -122,10 +130,10 @@ namespace VerticalAppSwitcher
                     {
                         graphics.FillRectangle(
                             accent,
-                            bounds.X + 12f,
-                            bounds.Bottom - 2f,
-                            bounds.Width - 24f,
-                            2f);
+                            bounds.X + 10f,
+                            bounds.Bottom - 2.5f,
+                            bounds.Width - 20f,
+                            2.5f);
                     }
                 }
             }
@@ -204,7 +212,7 @@ namespace VerticalAppSwitcher
                     DrawCenteredString(
                         graphics,
                         searchFocused
-                            ? "↑↓ Results   Enter Open   Esc Dismiss"
+                            ? "↑↓ Results   Enter Open   Ctrl+1–9 Open   Esc Dismiss"
                             : "←→ Tabs   ↑↓ Apps   Enter Open   S Search   Esc Dismiss",
                         detailFont,
                         textBrush,
@@ -253,7 +261,7 @@ namespace VerticalAppSwitcher
                 hints += "   D Remove from Recent";
             }
 
-            return hints + "   Ctrl+1–9 Open";
+            return hints + "   1–9 Open";
         }
 
         private void DrawGamepadButtonHint(

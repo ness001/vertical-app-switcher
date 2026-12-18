@@ -43,6 +43,14 @@ namespace VerticalAppSwitcher
                         FirstNumberPadKeyId + index,
                         (uint)Keys.NumPad1 + (uint)index,
                         NativeMethods.ModControl | NativeMethods.ModNoRepeat);
+                    RegisterNavigationKey(
+                        FirstPlainNumberKeyId + index,
+                        (uint)Keys.D1 + (uint)index,
+                        NativeMethods.ModNoRepeat);
+                    RegisterNavigationKey(
+                        FirstPlainNumberPadKeyId + index,
+                        (uint)Keys.NumPad1 + (uint)index,
+                        NativeMethods.ModNoRepeat);
                 }
 
                 navigationRegistered = true;
@@ -72,6 +80,14 @@ namespace VerticalAppSwitcher
                 else if (hotKeyId >= FirstNumberPadKeyId && hotKeyId < FirstNumberPadKeyId + 9)
                 {
                     navigationPressed(Keys.Control | (Keys)((int)Keys.NumPad1 + hotKeyId - FirstNumberPadKeyId));
+                }
+                else if (hotKeyId >= FirstPlainNumberKeyId && hotKeyId < FirstPlainNumberKeyId + 9)
+                {
+                    navigationPressed((Keys)((int)Keys.D1 + hotKeyId - FirstPlainNumberKeyId));
+                }
+                else if (hotKeyId >= FirstPlainNumberPadKeyId && hotKeyId < FirstPlainNumberPadKeyId + 9)
+                {
+                    navigationPressed((Keys)((int)Keys.NumPad1 + hotKeyId - FirstPlainNumberPadKeyId));
                 }
 
                 switch (hotKeyId)
@@ -233,6 +249,8 @@ namespace VerticalAppSwitcher
             {
                 UnregisterNavigationKey(FirstNumberKeyId + index);
                 UnregisterNavigationKey(FirstNumberPadKeyId + index);
+                UnregisterNavigationKey(FirstPlainNumberKeyId + index);
+                UnregisterNavigationKey(FirstPlainNumberPadKeyId + index);
             }
         }
 

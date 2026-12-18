@@ -4,6 +4,7 @@
 
 - Windows (`net10.0-windows` C# WinForms + Win32 P/Invoke in `windows/`) and macOS (Swift 5.9 + AppKit in `macos/`) are peer native implementations with zero shared application source code, released together under one GitHub Release version tag.
 - Windows uses the `.NET` layout under `windows/`: `windows/VerticalAppSwitcher.sln`, `windows/Build.ps1`, `windows/src/VerticalAppSwitcher/`, and `windows/test/UpdateChecksTests/`. Keep root `src/` absent unless genuinely cross-platform code is introduced.
+- Keep `docs/UI-VOCABULARY.md` synchronized with every user-visible UI change across Windows and macOS. Recheck the affected UI source, update the vocabulary and its `Last verified: YYYY-MM-DD` date in the same change, and preserve platform-specific labels.
 
 ## Tooling and CI gotchas
 
@@ -17,3 +18,4 @@
 - **Required GitHub ruleset checks (`main-ci`):** Merging to `main` requires `build / Package win-x64`, `build / Package win-arm64`, and `Package macOS universal` (with strict up-to-date branch enforcement), and every push to `main` triggers the automated release workflow (`release.yml`). Preserve those exact job names when editing `.github/workflows/`.
 - **Windows `dotnet publish` with unmounted network cache env vars:** If `dotnet publish --runtime <RID>` fails when inherited `NUGET_*` or `NugetMachineInstallRoot` environment variables point to an unmounted drive, clear those session environment variables before running `windows/Build.ps1` or `scripts/Publish-Release.ps1` so NuGet falls back to `%USERPROFILE%\.nuget\packages` and the configured feed.
 - **Explicit Swift file lists & perf trace assertions:** When splitting or renaming files in `macos/Sources/VerticalAppSwitcher/`, update the explicit `xcrun swiftc` source lists for `SmokeChecks.swift` and `UpdateChecks.swift` in `.github/workflows/macos.yml`, `CONTRIBUTING.md`, and `macos/README.md`. Keep `PerfTrace` defined in `windows/src/VerticalAppSwitcher/UI/SwitcherOverlay.cs` (`scripts/perf/audit.py` checks that exact file).
+- **Non-intrusive Windows UI screenshots:** Do not pop Windows dialogs into the foreground or send `SendKeys` to live windows just to inspect layout. Render forms off-screen (`StartPosition.Manual`, `Location = (-32000, -32000)`, `ShowWindow(hwnd, SW_SHOWNOACTIVATE)`) and capture with `PrintWindow(hwnd, hdc, PW_RENDERFULLCONTENT)` so user focus is never interrupted.

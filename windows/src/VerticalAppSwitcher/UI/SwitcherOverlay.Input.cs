@@ -40,23 +40,21 @@ namespace VerticalAppSwitcher
 
             Keys keyCode = keyData & Keys.KeyCode;
             Keys modifiers = keyData & Keys.Modifiers;
-            if (modifiers == Keys.Control)
+            int numberIndex = keyCode >= Keys.D1 && keyCode <= Keys.D9
+                ? (int)keyCode - (int)Keys.D1
+                : keyCode >= Keys.NumPad1 && keyCode <= Keys.NumPad9
+                    ? (int)keyCode - (int)Keys.NumPad1
+                    : -1;
+            if (numberIndex >= 0
+                && (modifiers == Keys.Control || (!searchFocused && modifiers == Keys.None)))
             {
-                int index = keyCode >= Keys.D1 && keyCode <= Keys.D9
-                    ? (int)keyCode - (int)Keys.D1
-                    : keyCode >= Keys.NumPad1 && keyCode <= Keys.NumPad9
-                        ? (int)keyCode - (int)Keys.NumPad1
-                        : -1;
-                if (index >= 0)
+                if (numberIndex < VisibleWindows.Count)
                 {
-                    if (index < VisibleWindows.Count)
-                    {
-                        SelectIndex(index);
-                        ActivateSelection();
-                    }
-
-                    return true;
+                    SelectIndex(numberIndex);
+                    ActivateSelection();
                 }
+
+                return true;
             }
 
             if (keyCode == Keys.Tab

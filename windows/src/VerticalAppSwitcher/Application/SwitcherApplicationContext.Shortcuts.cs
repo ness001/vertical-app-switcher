@@ -208,7 +208,8 @@ namespace VerticalAppSwitcher
                     initialStatus,
                     appIcon,
                     ApplyShortcut,
-                    hotKey.CheckShortcut))
+                    hotKey.CheckShortcut,
+                    ApplyTheme))
                 {
                     shortcutSetupForm = form;
                     form.Shown += delegate
@@ -239,7 +240,8 @@ namespace VerticalAppSwitcher
             var updatedSettings = new ShortcutSettingsData
             {
                 ShortcutId = shortcut.Id,
-                SetupCompleted = true
+                SetupCompleted = true,
+                Theme = DarkHudTheme.ToSettingValue(DarkHudTheme.Mode)
             };
 
             try
@@ -274,6 +276,47 @@ namespace VerticalAppSwitcher
                 "Press " + shortcut.DisplayText + " to open the switcher.",
                 ToolTipIcon.Info);
             return null;
+        }
+
+        private void ApplyTheme(AppThemeMode mode)
+        {
+            DarkHudTheme.Mode = mode;
+            UpdateThemeMenuChecks();
+            overlay.RefreshTheme();
+            if (shortcutSetupForm != null && !shortcutSetupForm.IsDisposed)
+            {
+                shortcutSetupForm.RefreshTheme();
+            }
+
+            var updatedSettings = new ShortcutSettingsData
+            {
+                ShortcutId = shortcutSettings.ShortcutId,
+                SetupCompleted = shortcutSettings.SetupCompleted,
+                Theme = DarkHudTheme.ToSettingValue(mode)
+            };
+
+            try
+            {
+                shortcutSettingsStore.Save(updatedSettings);
+                shortcutSettings = updatedSettings;
+            }
+            catch (Exception exception)
+                when (exception is IOException
+                    || exception is UnauthorizedAccessException
+                    || exception is SecurityException
+                    || exception is SerializationException
+                    || exception is InvalidOperationException)
+            {
+                DiagnosticLog.Write("Theme setting could not be saved: " + exception.Message);
+            }
+        }
+
+        private void UpdateThemeMenuChecks()
+        {
+            AppThemeMode mode = DarkHudTheme.Mode;
+            themeDarkItem.Checked = mode == AppThemeMode.Dark;
+            themeLightItem.Checked = mode == AppThemeMode.Light;
+            themeSystemItem.Checked = mode == AppThemeMode.System;
         }
 
         private void UpdateShortcutText()

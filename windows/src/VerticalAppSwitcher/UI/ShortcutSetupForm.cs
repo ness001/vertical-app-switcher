@@ -7,123 +7,92 @@ namespace VerticalAppSwitcher
 {
     internal sealed partial class ShortcutSetupForm : Form, IMessageFilter
     {
-        private static Color Ink { get { return SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(26, 34, 53); } }
-        private static Color Muted { get { return SystemInformation.HighContrast ? SystemColors.GrayText : Color.FromArgb(78, 91, 113); } }
-        private static Color Accent { get { return SystemInformation.HighContrast ? SystemColors.Highlight : Color.FromArgb(67, 56, 202); } }
-        private static Color AccentText { get { return SystemInformation.HighContrast ? SystemColors.HighlightText : Color.White; } }
-        private static Color Surface { get { return SystemInformation.HighContrast ? SystemColors.Window : Color.White; } }
-        private static Color PageBackground { get { return SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(247, 249, 252); } }
         private readonly Func<ShortcutDefinition, string> applyShortcut;
         private readonly Func<ShortcutDefinition, string> checkShortcut;
+        private readonly Action<AppThemeMode> applyTheme;
         private readonly List<Font> ownedFonts = new List<Font>();
-        private readonly ComboBox shortcutSelector;
-        private readonly Label chordLabel;
+        private readonly TableLayoutPanel footer;
+        private readonly TableLayoutPanel content;
+        private readonly TableLayoutPanel header;
+        private readonly Label heading;
+        private readonly FlowLayoutPanel themeStrip;
+        private readonly HudButton darkThemeButton;
+        private readonly HudButton lightThemeButton;
+        private readonly HudButton systemThemeButton;
+        private readonly HudCardPanel composerCard;
+        private readonly TableLayoutPanel composer;
+        private readonly ChordKeycapsControl chordReadout;
         private readonly StatusLabel statusLabel;
         private readonly Label statusDetail;
-        private readonly Panel statusPanel;
-        private readonly Button recordButton;
-        private readonly Button checkButton;
-        private readonly Button saveButton;
+        private readonly TableLayoutPanel statusLayout;
+        private readonly HudCardPanel statusPanel;
+        private readonly HudButton recordButton;
+        private readonly HudButton checkButton;
+        private readonly HudButton saveButton;
         private readonly ShortcutKeyboard keyboard;
         private ShortcutDefinition candidate;
         private uint draftModifiers;
         private uint draftKey;
         private bool recording;
-        private bool updatingSelector;
+        private string lastStatusTitle = string.Empty;
+        private string lastStatusDetail = string.Empty;
+        private bool lastStatusIsError;
+        private bool lastStatusIsAvailable;
 
         public ShortcutSetupForm(
             ShortcutDefinition selectedShortcut,
             string initialStatus,
             Icon icon,
             Func<ShortcutDefinition, string> applyShortcut,
-            Func<ShortcutDefinition, string> checkShortcut = null)
+            Func<ShortcutDefinition, string> checkShortcut = null,
+            Action<AppThemeMode> applyTheme = null)
         {
             this.applyShortcut = applyShortcut;
             this.checkShortcut = checkShortcut;
+            this.applyTheme = applyTheme;
             selectedShortcut = selectedShortcut ?? ShortcutDefinition.Default;
 
-            Text = "Shortcut settings - Vertical App Switcher";
+            Text = "Vertical App Switcher";
             Icon = icon;
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(740, 580);
+            MinimumSize = new Size(620, 440);
             MinimizeBox = false;
             ShowInTaskbar = true;
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96F, 96F);
             Font = CreateFont(10F, FontStyle.Regular);
-            ClientSize = new Size(960, 772);
-            BackColor = PageBackground;
-            ForeColor = Ink;
+            ClientSize = new Size(720, 480);
+            BackColor = DarkHudTheme.PageBackground;
+            ForeColor = DarkHudTheme.Ink;
 
-            var footer = new TableLayoutPanel
+            footer = new TableLayoutPanel
             {
                 Dock = DockStyle.Bottom,
-                Height = 74,
-                BackColor = Surface,
-                Padding = new Padding(28, 14, 28, 14),
-                ColumnCount = 3,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                BackColor = DarkHudTheme.FooterBackground,
+                Padding = new Padding(24, 12, 24, 12),
+                ColumnCount = 4,
                 RowCount = 1
             };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-
-            var cancelButton = MakeButton("Cancel", false);
-            cancelButton.DialogResult = DialogResult.Cancel;
-            cancelButton.Margin = new Padding(8, 0, 8, 0);
-            footer.Controls.Add(cancelButton, 1, 0);
-            saveButton = MakeButton("Save shortcut", true);
-            saveButton.Margin = Padding.Empty;
-            saveButton.Click += OnSaveClick;
-            footer.Controls.Add(saveButton, 2, 0);
-
-            var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
-            var content = new TableLayoutPanel
+            footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            footer.Paint += delegate (object sender, PaintEventArgs paintArgs)
             {
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Dock = DockStyle.Top,
-                Padding = new Padding(28, 22, 28, 16),
-                ColumnCount = 1,
-                RowCount = 8
+                using (var pen = new Pen(DarkHudTheme.Border, 1f))
+                {
+                    paintArgs.Graphics.DrawLine(pen, 0, 0, footer.Width - 1, 0);
+                }
             };
-            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            for (int row = 0; row < content.RowCount; row++)
-            {
-                content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            }
 
-            var heading = MakeLabel("Choose a shortcut", 23F, FontStyle.Bold, Ink);
-            heading.Margin = new Padding(0, 0, 0, 6);
-            content.Controls.Add(heading, 0, 1);
-            var introduction = MakeLabel(
-                "For example, Ctrl + K. Key positions shown are US layout.",
-                10F, FontStyle.Regular, Muted);
-            introduction.Margin = new Padding(0, 0, 0, 18);
-            content.Controls.Add(introduction, 0, 2);
-
-            var composer = new TableLayoutPanel
-            {
-                AutoSize = true,
-                Dock = DockStyle.Fill,
-                ColumnCount = 3,
-                RowCount = 2,
-                BackColor = Surface,
-                Padding = new Padding(18, 12, 18, 12),
-                Margin = new Padding(0, 0, 0, 12)
-            };
-            composer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            composer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            composer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            composer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            composer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            chordLabel = MakeLabel(selectedShortcut.DisplayText, 24F, FontStyle.Bold, Ink);
-            chordLabel.AccessibleName = "Selected shortcut: " + selectedShortcut.DisplayText;
-            chordLabel.Margin = Padding.Empty;
-            composer.Controls.Add(chordLabel, 0, 1);
-            var clearButton = MakeButton("Clear selection", false);
-            clearButton.Anchor = AnchorStyles.Right;
-            clearButton.Margin = new Padding(16, 0, 0, 0);
+            var clearButton = MakeButton("Clear", false);
+            clearButton.AccessibleName = "Clear selection";
+            clearButton.MinimumSize = new Size(80, 38);
+            clearButton.Anchor = AnchorStyles.Left;
+            clearButton.Margin = Padding.Empty;
             clearButton.Click += delegate
             {
                 StopRecording();
@@ -131,12 +100,114 @@ namespace VerticalAppSwitcher
                 draftKey = 0;
                 RefreshCandidate();
             };
-            composer.Controls.Add(clearButton, 1, 0);
-            composer.SetRowSpan(clearButton, 2);
+            footer.Controls.Add(clearButton, 0, 0);
+
+            var cancelButton = MakeButton("Cancel", false);
+            cancelButton.MinimumSize = new Size(92, 38);
+            cancelButton.Anchor = AnchorStyles.Right;
+            cancelButton.DialogResult = DialogResult.Cancel;
+            cancelButton.Margin = new Padding(8, 0, 8, 0);
+            footer.Controls.Add(cancelButton, 2, 0);
+            saveButton = MakeButton("Save shortcut", true);
+            saveButton.MinimumSize = new Size(124, 38);
+            saveButton.Anchor = AnchorStyles.Right;
+            saveButton.Margin = Padding.Empty;
+            saveButton.Click += OnSaveClick;
+            footer.Controls.Add(saveButton, 3, 0);
+
+            content = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = DarkHudTheme.PageBackground,
+                Padding = new Padding(24, 18, 24, 16),
+                ColumnCount = 1,
+                RowCount = 4
+            };
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            header = new TableLayoutPanel
+            {
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Dock = DockStyle.Fill,
+                BackColor = DarkHudTheme.PageBackground,
+                ColumnCount = 2,
+                RowCount = 1,
+                Margin = new Padding(0, 0, 0, 14)
+            };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            heading = MakeLabel("Shortcut", 18F, FontStyle.Bold, DarkHudTheme.Ink);
+            heading.Anchor = AnchorStyles.Left;
+            heading.Margin = Padding.Empty;
+            header.Controls.Add(heading, 0, 0);
+
+            themeStrip = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                Anchor = AnchorStyles.Right,
+                BackColor = DarkHudTheme.PageBackground,
+                Margin = new Padding(12, 0, 0, 0),
+                Padding = Padding.Empty
+            };
+            darkThemeButton = MakeThemeButton("Dark", AppThemeMode.Dark);
+            lightThemeButton = MakeThemeButton("Light", AppThemeMode.Light);
+            systemThemeButton = MakeThemeButton("System", AppThemeMode.System);
+            systemThemeButton.Margin = Padding.Empty;
+            themeStrip.Controls.Add(darkThemeButton);
+            themeStrip.Controls.Add(lightThemeButton);
+            themeStrip.Controls.Add(systemThemeButton);
+            header.Controls.Add(themeStrip, 1, 0);
+            content.Controls.Add(header, 0, 0);
+
+            composerCard = new HudCardPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                CardFillColor = DarkHudTheme.Surface,
+                CardBorderColor = DarkHudTheme.Border,
+                CornerRadius = 10f,
+                Padding = new Padding(18, 12, 16, 12),
+                Margin = new Padding(0, 0, 0, 12)
+            };
+            composer = new TableLayoutPanel
+            {
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Dock = DockStyle.Top,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = DarkHudTheme.Surface,
+                Margin = Padding.Empty
+            };
+            composer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            composer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            composer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            chordReadout = new ChordKeycapsControl
+            {
+                Dock = DockStyle.Fill,
+                BackColor = DarkHudTheme.Surface,
+                Font = CreateFont(10F, FontStyle.Regular),
+                Margin = Padding.Empty
+            };
+            composer.Controls.Add(chordReadout, 0, 0);
+
             recordButton = MakeButton("Record keys", false);
+            recordButton.MinimumSize = new Size(118, 38);
             recordButton.AccessibleDescription = "Record keys in this window only. Escape or Tab stops recording.";
             recordButton.Anchor = AnchorStyles.Right;
-            recordButton.Margin = new Padding(8, 0, 0, 0);
+            recordButton.Margin = new Padding(12, 0, 0, 0);
             recordButton.Click += delegate
             {
                 if (recording)
@@ -148,55 +219,30 @@ namespace VerticalAppSwitcher
                     StartRecording();
                 }
             };
-            composer.Controls.Add(recordButton, 2, 0);
-            composer.SetRowSpan(recordButton, 2);
-            content.Controls.Add(composer, 0, 3);
+            composer.Controls.Add(recordButton, 1, 0);
+            composerCard.Controls.Add(composer);
+            content.Controls.Add(composerCard, 0, 1);
 
-            var presets = new TableLayoutPanel
-            {
-                AutoSize = true,
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 1,
-                Margin = new Padding(0, 0, 0, 12)
-            };
-            presets.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            presets.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            var presetsLabel = MakeLabel("Or choose a &preset", 10F, FontStyle.Regular, Ink);
-            presetsLabel.Anchor = AnchorStyles.Left;
-            presetsLabel.Margin = new Padding(0, 0, 14, 0);
-            presets.Controls.Add(presetsLabel, 0, 0);
-            shortcutSelector = new ComboBox
-            {
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Dock = DockStyle.Fill,
-                AccessibleName = "Shortcut preset",
-                Margin = Padding.Empty,
-                IntegralHeight = true
-            };
-            foreach (ShortcutDefinition shortcut in ShortcutDefinition.Available)
-            {
-                shortcutSelector.Items.Add(shortcut);
-            }
-
-            shortcutSelector.SelectedIndexChanged += OnPresetChanged;
-            presets.Controls.Add(shortcutSelector, 1, 0);
-            content.Controls.Add(presets, 0, 4);
-
-            statusPanel = new Panel
+            statusPanel = new HudCardPanel
             {
                 Dock = DockStyle.Fill,
                 AutoSize = true,
                 AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Margin = new Padding(0, 0, 0, 16),
-                Padding = new Padding(14, 10, 14, 10)
+                CardFillColor = DarkHudTheme.StatusInfoBg,
+                CardBorderColor = DarkHudTheme.StatusInfoBorder,
+                CornerRadius = 8f,
+                Margin = new Padding(0, 0, 0, 12),
+                Padding = new Padding(14, 8, 12, 8)
             };
-            var statusLayout = new TableLayoutPanel
+            statusLayout = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
                 AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                BackColor = DarkHudTheme.StatusInfoBg,
                 ColumnCount = 2,
-                RowCount = 2
+                RowCount = 2,
+                Margin = Padding.Empty
             };
             statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -206,50 +252,112 @@ namespace VerticalAppSwitcher
             {
                 AutoSize = true,
                 Dock = DockStyle.Fill,
-                Font = CreateFont(10F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Font = CreateFont(9.5F, FontStyle.Bold),
                 AccessibleRole = AccessibleRole.StatusBar,
-                Margin = new Padding(0, 0, 0, 3)
+                Margin = new Padding(0, 0, 0, 2)
             };
-            statusDetail = MakeLabel(string.Empty, 9F, FontStyle.Regular, Muted);
+            statusDetail = MakeLabel(string.Empty, 8.5F, FontStyle.Regular, DarkHudTheme.Muted);
             statusDetail.Margin = Padding.Empty;
             statusLayout.Controls.Add(statusLabel, 0, 0);
             statusLayout.Controls.Add(statusDetail, 0, 1);
             checkButton = MakeButton("Check again", false);
+            checkButton.MinimumSize = new Size(100, 32);
             checkButton.Anchor = AnchorStyles.Right;
             checkButton.Margin = new Padding(12, 0, 0, 0);
             checkButton.Click += delegate { RefreshCandidate(); };
             statusLayout.Controls.Add(checkButton, 1, 0);
             statusLayout.SetRowSpan(checkButton, 2);
             statusPanel.Controls.Add(statusLayout);
-            content.Controls.Add(statusPanel, 0, 5);
+            content.Controls.Add(statusPanel, 0, 2);
 
             keyboard = new ShortcutKeyboard
             {
                 Dock = DockStyle.Fill,
-                Height = 282,
-                Margin = new Padding(0, 0, 0, 10),
+                Margin = Padding.Empty,
                 Font = CreateFont(9F, FontStyle.Regular),
                 AccessibleName = "Shortcut keyboard",
                 AccessibleDescription = "Choose modifiers and one key. Arrow keys move. Space or Enter toggles a key. Tab leaves the keyboard."
             };
             keyboard.KeyChosen += OnKeyboardKeyChosen;
-            content.Controls.Add(keyboard, 0, 6);
-            var limits = MakeLabel(
-                "The check finds registered shortcuts only. Windows or another app may still act on some combinations.",
-                9F, FontStyle.Regular, Muted);
-            limits.Margin = Padding.Empty;
-            content.Controls.Add(limits, 0, 7);
+            content.Controls.Add(keyboard, 0, 3);
 
-            scroll.Controls.Add(content);
-            Controls.Add(scroll);
+            Controls.Add(content);
             Controls.Add(footer);
             AcceptButton = saveButton;
             CancelButton = cancelButton;
+            UpdateThemeButtons();
             SetDraft(selectedShortcut);
             if (checkShortcut == null && !string.IsNullOrEmpty(initialStatus))
             {
                 SetStatus("Check this shortcut", initialStatus + " Save to check again.", true, false);
             }
+        }
+
+        public void RefreshTheme()
+        {
+            BackColor = DarkHudTheme.PageBackground;
+            ForeColor = DarkHudTheme.Ink;
+            footer.BackColor = DarkHudTheme.FooterBackground;
+            content.BackColor = DarkHudTheme.PageBackground;
+            header.BackColor = DarkHudTheme.PageBackground;
+            heading.ForeColor = DarkHudTheme.Ink;
+            themeStrip.BackColor = DarkHudTheme.PageBackground;
+            composerCard.CardFillColor = DarkHudTheme.Surface;
+            composerCard.CardBorderColor = DarkHudTheme.Border;
+            composer.BackColor = DarkHudTheme.Surface;
+            chordReadout.BackColor = DarkHudTheme.Surface;
+            keyboard.BackColor = DarkHudTheme.PageBackground;
+            UpdateThemeButtons();
+            SetStatus(lastStatusTitle, lastStatusDetail, lastStatusIsError, lastStatusIsAvailable);
+            if (IsHandleCreated)
+            {
+                DarkHudTheme.ApplyTitleBarTheme(Handle);
+            }
+
+            Invalidate(true);
+        }
+
+        private HudButton MakeThemeButton(string text, AppThemeMode mode)
+        {
+            var button = new HudButton
+            {
+                Text = text,
+                AccessibleName = text + " theme",
+                Font = CreateFont(9F, FontStyle.Regular),
+                CornerRadius = 6f,
+                MinimumSize = new Size(64, 30),
+                Padding = new Padding(10, 2, 10, 2),
+                Margin = new Padding(0, 0, 6, 0)
+            };
+            button.Click += delegate
+            {
+                if (applyTheme != null)
+                {
+                    applyTheme(mode);
+                }
+                else
+                {
+                    DarkHudTheme.Mode = mode;
+                }
+
+                RefreshTheme();
+            };
+            return button;
+        }
+
+        private void UpdateThemeButtons()
+        {
+            AppThemeMode mode = DarkHudTheme.Mode;
+            darkThemeButton.IsActive = mode == AppThemeMode.Dark;
+            lightThemeButton.IsActive = mode == AppThemeMode.Light;
+            systemThemeButton.IsActive = mode == AppThemeMode.System;
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            DarkHudTheme.ApplyTitleBarTheme(Handle);
         }
 
         protected override void OnShown(EventArgs eventArgs)
@@ -308,39 +416,21 @@ namespace VerticalAppSwitcher
             };
         }
 
-        private static Button MakeButton(string text, bool primary)
+        private static HudButton MakeButton(string text, bool primary)
         {
-            bool highContrast = SystemInformation.HighContrast;
-            var button = new Button
+            return new HudButton
             {
                 Text = text,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                MinimumSize = new Size(104, 42),
-                Padding = new Padding(12, 4, 12, 4),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = primary ? Accent : Surface,
-                ForeColor = primary ? AccentText : Ink,
-                UseVisualStyleBackColor = false,
-                Cursor = Cursors.Hand
+                IsPrimary = primary,
+                MinimumSize = new Size(104, 40)
             };
-            button.FlatAppearance.BorderColor = highContrast
-                ? SystemColors.WindowText
-                : primary ? Accent : Color.FromArgb(172, 183, 202);
-            button.FlatAppearance.MouseOverBackColor = highContrast
-                ? SystemColors.Highlight
-                : primary ? Color.FromArgb(54, 44, 173) : Color.FromArgb(238, 242, 251);
-            button.FlatAppearance.MouseDownBackColor = highContrast
-                ? SystemColors.Highlight
-                : primary ? Color.FromArgb(45, 36, 145) : Color.FromArgb(224, 230, 247);
-            return button;
         }
 
         private sealed class StatusLabel : Label
         {
             public void SetStatus(string title, string detail)
             {
-                string description = title + ". " + detail;
+                string description = string.IsNullOrEmpty(detail) ? title : title + ". " + detail;
                 if (AccessibleName == description)
                 {
                     return;

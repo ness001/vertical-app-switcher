@@ -61,8 +61,20 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
         let detail = NSTextField(wrappingLabelWithString:
             "Use Control, Option, or Command with a key. Checks include enabled macOS shortcuts and registered app hotkeys; not every app shortcut can be detected.")
         detail.textColor = .secondaryLabelColor
-        valueLabel.font = .systemFont(ofSize: 22, weight: .medium)
+        let chordCaption = NSTextField(labelWithString: "Selected shortcut")
+        chordCaption.font = .systemFont(ofSize: 11, weight: .medium)
+        chordCaption.textColor = .secondaryLabelColor
+        valueLabel.font = .systemFont(ofSize: 22, weight: .semibold)
         valueLabel.setAccessibilityLabel("Selected shortcut")
+        let chordStack = NSStackView(views: [chordCaption, valueLabel])
+        chordStack.orientation = .vertical
+        chordStack.alignment = .leading
+        chordStack.spacing = 4
+        let chordBox = makeCardBox(
+            content: chordStack,
+            fillColor: .controlBackgroundColor,
+            insets: NSEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
+        )
         presets.addItem(withTitle: "Choose a preset…")
         for value in Shortcut.allCases { presets.addItem(withTitle: value.title) }
         presets.target = self
@@ -84,8 +96,10 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
         cancel.keyEquivalent = "\u{1b}"
         let save = NSButton(title: "Save", target: self, action: #selector(save))
         save.keyEquivalent = "\r"
+        save.bezelColor = .controlAccentColor
         feedback.font = .systemFont(ofSize: 12)
         feedback.setAccessibilityLabel("Shortcut availability")
+        let guideBox = keyboardGuide()
         let controls = NSStackView(views: [recordButton, clear, check])
         controls.orientation = .horizontal
         controls.spacing = 8
@@ -93,7 +107,7 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
         let actions = NSStackView(views: [spacer, cancel, save])
         actions.orientation = .horizontal
         actions.spacing = 8
-        let stack = NSStackView(views: [detail, valueLabel, presets, keyboardGuide(), controls, feedback, actions])
+        let stack = NSStackView(views: [detail, chordBox, presets, guideBox, controls, feedback, actions])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
@@ -105,6 +119,8 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
             stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 22),
             stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -22),
             detail.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            chordBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            guideBox.widthAnchor.constraint(equalTo: stack.widthAnchor),
             feedback.widthAnchor.constraint(equalTo: stack.widthAnchor),
             feedback.heightAnchor.constraint(greaterThanOrEqualToConstant: 32),
             actions.widthAnchor.constraint(equalTo: stack.widthAnchor)
@@ -112,11 +128,34 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
         select(candidate)
     }
 
+    private func makeCardBox(content view: NSView, fillColor: NSColor, insets: NSEdgeInsets) -> NSBox {
+        let box = NSBox()
+        box.boxType = .custom
+        box.titlePosition = .noTitle
+        box.cornerRadius = 10
+        box.borderWidth = 1
+        box.borderColor = .separatorColor
+        box.fillColor = fillColor
+        box.contentViewMargins = .zero
+        box.translatesAutoresizingMaskIntoConstraints = false
+        view.translatesAutoresizingMaskIntoConstraints = false
+        if let boxContent = box.contentView {
+            boxContent.addSubview(view)
+            NSLayoutConstraint.activate([
+                view.leadingAnchor.constraint(equalTo: boxContent.leadingAnchor, constant: insets.left),
+                view.trailingAnchor.constraint(lessThanOrEqualTo: boxContent.trailingAnchor, constant: -insets.right),
+                view.topAnchor.constraint(equalTo: boxContent.topAnchor, constant: insets.top),
+                view.bottomAnchor.constraint(equalTo: boxContent.bottomAnchor, constant: -insets.bottom)
+            ])
+        }
+        return box
+    }
+
     private func keyboardGuide() -> NSView {
         let guide = NSStackView()
         guide.orientation = .vertical
         guide.alignment = .leading
-        guide.spacing = 5
+        guide.spacing = 6
         for keys in [
             [("Q", kVK_ANSI_Q), ("W", kVK_ANSI_W), ("E", kVK_ANSI_E), ("R", kVK_ANSI_R), ("T", kVK_ANSI_T), ("Y", kVK_ANSI_Y), ("U", kVK_ANSI_U), ("I", kVK_ANSI_I), ("O", kVK_ANSI_O), ("P", kVK_ANSI_P)],
             [("A", kVK_ANSI_A), ("S", kVK_ANSI_S), ("D", kVK_ANSI_D), ("F", kVK_ANSI_F), ("G", kVK_ANSI_G), ("H", kVK_ANSI_H), ("J", kVK_ANSI_J), ("K", kVK_ANSI_K), ("L", kVK_ANSI_L)],
@@ -145,7 +184,11 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         guide.addArrangedSubview(hint)
-        return guide
+        return makeCardBox(
+            content: guide,
+            fillColor: .quaternaryLabelColor.withAlphaComponent(0.06),
+            insets: NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+        )
     }
 
     @objc private func selectGuideKey(_ button: NSButton) {

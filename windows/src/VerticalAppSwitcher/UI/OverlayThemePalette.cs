@@ -7,42 +7,85 @@ namespace VerticalAppSwitcher
     {
         public static readonly OverlayThemePalette Dark = new OverlayThemePalette(
             isHighContrast: false,
-            formBackground: Color.FromArgb(15, 18, 25),
-            panelTop: Color.FromArgb(28, 33, 44),
-            panelBottom: Color.FromArgb(13, 16, 23),
-            panelBorder: Color.FromArgb(78, 91, 112),
-            divider: Color.FromArgb(48, 57, 72),
-            headerTitle: Color.FromArgb(244, 247, 252),
-            subtitle: Color.FromArgb(151, 162, 181),
-            accent: Color.FromArgb(103, 213, 255),
-            selectedAccent: Color.FromArgb(89, 211, 255),
-            chipBackground: Color.FromArgb(47, 59, 78),
-            chipHoverBackground: Color.FromArgb(57, 83, 105),
-            chipBorder: Color.FromArgb(83, 103, 133),
-            chipHoverBorder: Color.FromArgb(103, 213, 255),
-            tabBackground: Color.FromArgb(32, 39, 52),
-            tabSelectedBackground: Color.FromArgb(42, 68, 89),
-            tabForeground: Color.FromArgb(180, 191, 210),
-            tabSelectedForeground: Color.FromArgb(240, 249, 255),
-            searchBackground: Color.FromArgb(32, 39, 52),
-            searchForeground: Color.FromArgb(240, 249, 255),
-            searchBorder: Color.FromArgb(83, 103, 133),
-            searchFocusedBorder: Color.FromArgb(103, 213, 255),
-            rowSelectedLeft: Color.FromArgb(60, 78, 103),
-            rowSelectedRight: Color.FromArgb(39, 50, 69),
-            rowSelectedBorder: Color.FromArgb(92, 127, 166),
-            rowTitle: Color.FromArgb(218, 224, 234),
-            rowSelectedTitle: Color.FromArgb(250, 252, 255),
-            rowDetail: Color.FromArgb(142, 153, 172),
-            rowSelectedDetail: Color.FromArgb(184, 198, 220),
-            numberBackground: Color.FromArgb(47, 59, 78),
-            numberForeground: Color.FromArgb(184, 231, 255),
-            badgeBackground: Color.FromArgb(45, 52, 67),
-            badgeForeground: Color.FromArgb(160, 171, 190),
-            scrollTrack: Color.FromArgb(38, 45, 57),
-            scrollThumb: Color.FromArgb(88, 108, 136),
-            footerText: Color.FromArgb(163, 175, 194),
-            gamepadLetter: Color.FromArgb(13, 16, 23));
+            formBackground: Color.FromArgb(11, 15, 23),
+            panelTop: Color.FromArgb(22, 29, 42),
+            panelBottom: Color.FromArgb(13, 18, 27),
+            panelBorder: Color.FromArgb(44, 56, 78),
+            divider: Color.FromArgb(35, 45, 63),
+            headerTitle: Color.FromArgb(241, 245, 249),
+            subtitle: Color.FromArgb(148, 163, 184),
+            accent: Color.FromArgb(96, 165, 250),
+            selectedAccent: Color.FromArgb(96, 165, 250),
+            chipBackground: Color.FromArgb(27, 36, 52),
+            chipHoverBackground: Color.FromArgb(36, 51, 75),
+            chipBorder: Color.FromArgb(51, 67, 94),
+            chipHoverBorder: Color.FromArgb(96, 165, 250),
+            tabTrackBackground: Color.FromArgb(13, 19, 29),
+            tabTrackBorder: Color.FromArgb(35, 45, 63),
+            tabBackground: Color.FromArgb(26, 35, 50),
+            tabSelectedBackground: Color.FromArgb(38, 66, 102),
+            tabForeground: Color.FromArgb(164, 178, 198),
+            tabSelectedForeground: Color.FromArgb(255, 255, 255),
+            searchBackground: Color.FromArgb(19, 26, 38),
+            searchForeground: Color.FromArgb(248, 250, 252),
+            searchBorder: Color.FromArgb(51, 67, 94),
+            searchFocusedBorder: Color.FromArgb(96, 165, 250),
+            rowSelectedLeft: Color.FromArgb(30, 44, 68),
+            rowSelectedRight: Color.FromArgb(25, 36, 56),
+            rowSelectedBorder: Color.FromArgb(59, 91, 140),
+            rowTitle: Color.FromArgb(226, 232, 240),
+            rowSelectedTitle: Color.FromArgb(255, 255, 255),
+            rowDetail: Color.FromArgb(139, 155, 180),
+            rowSelectedDetail: Color.FromArgb(184, 200, 224),
+            numberBackground: Color.FromArgb(29, 39, 56),
+            numberForeground: Color.FromArgb(147, 197, 253),
+            badgeBackground: Color.FromArgb(30, 41, 59),
+            badgeForeground: Color.FromArgb(203, 213, 225),
+            scrollTrack: Color.FromArgb(26, 34, 50),
+            scrollThumb: Color.FromArgb(71, 91, 122),
+            footerText: Color.FromArgb(148, 163, 184),
+            gamepadLetter: Color.FromArgb(11, 15, 23));
+
+        public static readonly OverlayThemePalette Light = new OverlayThemePalette(
+            isHighContrast: false,
+            formBackground: Color.FromArgb(244, 246, 250),
+            panelTop: Color.FromArgb(255, 255, 255),
+            panelBottom: Color.FromArgb(241, 245, 249),
+            panelBorder: Color.FromArgb(203, 213, 225),
+            divider: Color.FromArgb(226, 232, 240),
+            headerTitle: Color.FromArgb(15, 23, 42),
+            subtitle: Color.FromArgb(71, 85, 105),
+            accent: Color.FromArgb(37, 99, 235),
+            selectedAccent: Color.FromArgb(37, 99, 235),
+            chipBackground: Color.FromArgb(239, 246, 255),
+            chipHoverBackground: Color.FromArgb(219, 234, 254),
+            chipBorder: Color.FromArgb(191, 219, 254),
+            chipHoverBorder: Color.FromArgb(37, 99, 235),
+            tabTrackBackground: Color.FromArgb(232, 238, 245),
+            tabTrackBorder: Color.FromArgb(203, 213, 225),
+            tabBackground: Color.FromArgb(232, 238, 245),
+            tabSelectedBackground: Color.FromArgb(219, 234, 254),
+            tabForeground: Color.FromArgb(71, 85, 105),
+            tabSelectedForeground: Color.FromArgb(30, 58, 138),
+            searchBackground: Color.FromArgb(255, 255, 255),
+            searchForeground: Color.FromArgb(15, 23, 42),
+            searchBorder: Color.FromArgb(203, 213, 225),
+            searchFocusedBorder: Color.FromArgb(37, 99, 235),
+            rowSelectedLeft: Color.FromArgb(219, 234, 254),
+            rowSelectedRight: Color.FromArgb(239, 246, 255),
+            rowSelectedBorder: Color.FromArgb(96, 165, 250),
+            rowTitle: Color.FromArgb(15, 23, 42),
+            rowSelectedTitle: Color.FromArgb(15, 23, 42),
+            rowDetail: Color.FromArgb(71, 85, 105),
+            rowSelectedDetail: Color.FromArgb(30, 58, 138),
+            numberBackground: Color.FromArgb(226, 232, 240),
+            numberForeground: Color.FromArgb(30, 64, 175),
+            badgeBackground: Color.FromArgb(226, 232, 240),
+            badgeForeground: Color.FromArgb(51, 65, 85),
+            scrollTrack: Color.FromArgb(226, 232, 240),
+            scrollThumb: Color.FromArgb(148, 163, 184),
+            footerText: Color.FromArgb(71, 85, 105),
+            gamepadLetter: Color.FromArgb(255, 255, 255));
 
         private OverlayThemePalette(
             bool isHighContrast,
@@ -59,6 +102,8 @@ namespace VerticalAppSwitcher
             Color chipHoverBackground,
             Color chipBorder,
             Color chipHoverBorder,
+            Color tabTrackBackground,
+            Color tabTrackBorder,
             Color tabBackground,
             Color tabSelectedBackground,
             Color tabForeground,
@@ -97,6 +142,8 @@ namespace VerticalAppSwitcher
             ChipHoverBackground = chipHoverBackground;
             ChipBorder = chipBorder;
             ChipHoverBorder = chipHoverBorder;
+            TabTrackBackground = tabTrackBackground;
+            TabTrackBorder = tabTrackBorder;
             TabBackground = tabBackground;
             TabSelectedBackground = tabSelectedBackground;
             TabForeground = tabForeground;
@@ -136,6 +183,8 @@ namespace VerticalAppSwitcher
         public Color ChipHoverBackground { get; }
         public Color ChipBorder { get; }
         public Color ChipHoverBorder { get; }
+        public Color TabTrackBackground { get; }
+        public Color TabTrackBorder { get; }
         public Color TabBackground { get; }
         public Color TabSelectedBackground { get; }
         public Color TabForeground { get; }
@@ -162,7 +211,12 @@ namespace VerticalAppSwitcher
 
         public static OverlayThemePalette Current()
         {
-            return ForHighContrast(SystemInformation.HighContrast);
+            if (SystemInformation.HighContrast)
+            {
+                return ForHighContrast(true);
+            }
+
+            return DarkHudTheme.IsDark ? Dark : Light;
         }
 
         internal static OverlayThemePalette ForHighContrast(bool highContrast)
@@ -187,6 +241,8 @@ namespace VerticalAppSwitcher
                 chipHoverBackground: SystemColors.Highlight,
                 chipBorder: SystemColors.WindowFrame,
                 chipHoverBorder: SystemColors.HighlightText,
+                tabTrackBackground: SystemColors.Window,
+                tabTrackBorder: SystemColors.WindowFrame,
                 tabBackground: SystemColors.Window,
                 tabSelectedBackground: SystemColors.Highlight,
                 tabForeground: SystemColors.WindowText,
