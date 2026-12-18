@@ -756,8 +756,9 @@ Desktop Runtime; building additionally requires the .NET 10 SDK.
    or a repeat executable launch.
 2. **XInput is shared.** A foreground game can react to the same controller
    input used by the overlay.
-3. **DPI awareness is system-wide.** Moving the overlay between monitors with
-   different scale factors may require Per-Monitor-V2 support.
+3. **DPI awareness is Per-Monitor V2.** The overlay queries the target
+   monitor's effective DPI via `MonitorFromPoint` / `GetDpiForMonitor` when
+   computing bounds and layout scale.
 4. **Shortcut checks are scoped to Windows registration.** They do not detect
    combinations handled only inside another application, and the keyboard
    drawing uses a US layout.
@@ -771,9 +772,10 @@ Desktop Runtime; building additionally requires the .NET 10 SDK.
 8. **Desktop tray apps must support repeat launch** to surface their existing
    UI; otherwise the row can identify and manage the process but may not show a
    window.
-9. **Windows only.** Windows Forms, window discovery, global shortcuts, and
-   XInput depend on Windows. macOS support requires a separate port and is not
-   included in this implementation.
+9. **Windows implementation scope.** This document covers the Windows
+   WinForms + Win32 implementation in `windows/`. A peer native macOS
+   implementation (Swift 5.9 + AppKit/SwiftUI) lives in `macos/`; see
+   `macos/README.md` for macOS-specific details.
 10. **Window permissions apply.** Windows can block close requests to elevated
     or protected windows. The reported Task Manager permission issue is
     unresolved. The app does not elevate itself.

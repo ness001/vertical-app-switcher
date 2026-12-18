@@ -11,7 +11,7 @@ namespace VerticalAppSwitcher
     {
         private void OnActivationFailed(string message)
         {
-            DiagnosticLog.Write(message);
+            DiagnosticLog.Write("Window activation failed.");
             ShowNotification("Could not switch apps", message, ToolTipIcon.Warning);
         }
 
@@ -93,7 +93,7 @@ namespace VerticalAppSwitcher
             string error;
             if (!window.RequestClose(out error))
             {
-                DiagnosticLog.Write(error);
+                DiagnosticLog.Write("Window close request failed.");
                 overlay.SetActionStatus(error);
                 return;
             }

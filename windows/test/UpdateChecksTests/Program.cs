@@ -85,6 +85,33 @@ internal static class Program
                 Assert(clientField != null, "HttpClient field missing");
                 var httpClient = (HttpClient)clientField.GetValue(updateClient);
                 Assert(httpClient.Timeout == Timeout.InfiniteTimeSpan, "HttpClient.Timeout must be InfiniteTimeSpan so DownloadAsync 5-minute budget is not clipped");
+                Assert(UpdateClient.IsTrustedUpdateHost(new Uri("https://api.github.com/repos/ness001/vertical-app-switcher/releases/latest")), "GitHub API host rejected");
+                Assert(UpdateClient.IsTrustedUpdateHost(new Uri("https://objects.githubusercontent.com/release/asset.zip")), "GitHub asset host rejected");
+                Assert(!UpdateClient.IsTrustedUpdateHost(new Uri("http://github.com/ness001/vertical-app-switcher")), "Non-HTTPS host accepted");
+                Assert(!UpdateClient.IsTrustedUpdateHost(new Uri("https://example.com/evil.zip")), "Untrusted redirect host accepted");
+            });
+            Check("update plan validation accepts case-insensitive executable name", () =>
+            {
+                string workspace = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "VerticalAppSwitcher", "Updates", Guid.NewGuid().ToString("N"));
+                var plan = new UpdatePlan
+                {
+                    Target = @"C:\Apps\verticalappswitcher.exe",
+                    Version = "0.3.0",
+                    Runtime = UpdateRelease.CurrentRuntime,
+                    ReadyEvent = Guid.NewGuid().ToString("N")
+                };
+                UpdateInstaller.ValidatePlan(plan, workspace);
+                plan.Target = @"C:\Apps\other.exe";
+                Throws(() => UpdateInstaller.ValidatePlan(plan, workspace));
+            });
+            Check("diagnostic log rotates when size limit is reached", () =>
+            {
+                string logPath = Path.Combine(root, "switcher.log");
+                DiagnosticLog.WriteToPath(logPath, new string('a', 128), 64);
+                DiagnosticLog.WriteToPath(logPath, "second entry", 64);
+                Assert(File.Exists(logPath + ".1"), "Oversized log was not rotated");
+                Assert(File.ReadAllText(logPath).Contains("second entry"), "New entry missing after rotation");
             });
             Check("stable release and architecture selection", () =>
             {
@@ -225,8 +252,13 @@ internal static class Program
                     string archive = Path.GetFullPath(arguments[0]);
                     string runtime = arguments[1];
                     string name = Path.GetFileName(archive);
+                    string prefix = "VerticalAppSwitcher-";
+                    string suffix = "-" + runtime + ".zip";
+                    Assert(name.StartsWith(prefix, StringComparison.Ordinal) && name.EndsWith(suffix, StringComparison.Ordinal),
+                        "Unexpected package archive name: " + name);
+                    string version = name.Substring(prefix.Length, name.Length - prefix.Length - suffix.Length);
                     UpdatePackage.VerifyChecksum(archive, File.ReadAllText(archive + ".sha256"), name);
-                    UpdatePackage.Extract(archive, Path.Combine(root, "real-package"), "0.2.0", runtime);
+                    UpdatePackage.Extract(archive, Path.Combine(root, "real-package"), version, runtime);
                 });
             }
             Console.WriteLine(passed + " checks passed.");

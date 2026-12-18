@@ -122,6 +122,11 @@ final class SwitcherModel: ObservableObject {
     func dismissSearch() { query = ""; searchVisible = false; searchFocused = false }
     func isPinned(_ entry: WindowEntry) -> Bool { state.pins.contains { $0.path == entry.app.path } }
 
+    deinit {
+        timer?.invalidate()
+        observerTimer?.invalidate()
+    }
+
     func start() {
         guard !demo else { return }
         catalog.observeFocusChanges { [weak self] _ in self?.refresh() }

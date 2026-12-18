@@ -23,8 +23,8 @@ Up to 100 pending runs can wait; GitHub cancels additional arrivals beyond that
 limit. Active release runs are not canceled by new pushes.
 
 Only the publication job has `contents: write`. Other jobs have read-only
-repository access. Action versions are pinned to full commit hashes. No custom
-secrets are needed; publication uses `GITHUB_TOKEN`.
+repository access. Release and build workflow action versions are pinned to full
+commit hashes. No custom secrets are needed; publication uses `GITHUB_TOKEN`.
 
 ## Automatic version selection
 

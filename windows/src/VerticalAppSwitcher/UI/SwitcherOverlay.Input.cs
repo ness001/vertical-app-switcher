@@ -81,7 +81,7 @@ namespace VerticalAppSwitcher
                 return true;
             }
 
-            if (modifiers == Keys.None && keyCode == Keys.F2)
+            if (!searchFocused && modifiers == Keys.None && keyCode == Keys.F2)
             {
                 ShortcutSetupRequested?.Invoke();
                 return true;

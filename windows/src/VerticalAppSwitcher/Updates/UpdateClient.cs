@@ -78,12 +78,33 @@ namespace VerticalAppSwitcher
             }
         }
 
+        internal static bool IsTrustedUpdateHost(Uri uri)
+        {
+            if (uri == null || uri.Scheme != Uri.UriSchemeHttps)
+            {
+                return false;
+            }
+
+            string host = uri.Host;
+            return string.Equals(host, "api.github.com", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(host, "github.com", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(host, "objects.githubusercontent.com", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(host, "release-assets.githubusercontent.com", StringComparison.OrdinalIgnoreCase)
+                || host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase);
+        }
+
         private static async Task CopyLimitedAsync(HttpResponseMessage response, Stream output,
             long limit, CancellationToken cancellation)
         {
-            if (response.RequestMessage.RequestUri.Scheme != Uri.UriSchemeHttps)
+            Uri requestUri = response.RequestMessage?.RequestUri;
+            if (requestUri == null || requestUri.Scheme != Uri.UriSchemeHttps)
             {
                 throw new InvalidDataException("Update downloads require HTTPS.");
+            }
+
+            if (!IsTrustedUpdateHost(requestUri))
+            {
+                throw new InvalidDataException("Update downloads require a trusted GitHub host.");
             }
 
             if (response.Content.Headers.ContentLength > limit)

@@ -95,15 +95,16 @@ namespace VerticalAppSwitcher
                     throw new InvalidOperationException("The update target process does not match.");
                 }
 
+                using (EventWaitHandle ready = EventWaitHandle.OpenExisting(ReadyPrefix + plan.ReadyEvent))
+                {
+                    ready.Set();
+                }
+
                 string packageName = "VerticalAppSwitcher-" + plan.Version + "-" + plan.Runtime + ".zip";
                 string archive = Path.Combine(workspace, packageName);
                 UpdatePackage.VerifyChecksum(archive, File.ReadAllText(Path.Combine(workspace, "checksum.txt")), packageName);
                 string verified = Path.Combine(workspace, "verified-" + Guid.NewGuid().ToString("N"));
                 UpdatePackage.Extract(archive, verified, plan.Version, plan.Runtime);
-                using (EventWaitHandle ready = EventWaitHandle.OpenExisting(ReadyPrefix + plan.ReadyEvent))
-                {
-                    ready.Set();
-                }
 
                 if (!parent.WaitForExit(30000))
                 {
@@ -130,7 +131,7 @@ namespace VerticalAppSwitcher
             }
         }
 
-        private static void ValidatePlan(UpdatePlan plan, string workspace)
+        internal static void ValidatePlan(UpdatePlan plan, string workspace)
         {
             string updatesRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "VerticalAppSwitcher", "Updates") + Path.DirectorySeparatorChar;
@@ -138,7 +139,7 @@ namespace VerticalAppSwitcher
                 || !Guid.TryParseExact(Path.GetFileName(workspace), "N", out _)
                 || !Guid.TryParseExact(plan.ReadyEvent, "N", out _)
                 || !Path.IsPathFullyQualified(plan.Target)
-                || Path.GetFileName(plan.Target) != "VerticalAppSwitcher.exe"
+                || !string.Equals(Path.GetFileName(plan.Target), "VerticalAppSwitcher.exe", StringComparison.OrdinalIgnoreCase)
                 || plan.Runtime != UpdateRelease.CurrentRuntime)
             {
                 throw new InvalidDataException("The update request is invalid.");

@@ -191,6 +191,7 @@ final class UpdateRequest: NSObject, URLSessionDataDelegate, @unchecked Sendable
 final class UpdatesController: NSObject {
     private let canShow: () -> Bool
     private let requestExit: () -> Void
+    private let log: (String) -> Void
     private let checkItem = NSMenuItem(title: "Check for Updates…", action: nil, keyEquivalent: "")
     private let automaticItem = NSMenuItem(title: "Automatically Check for Updates", action: nil, keyEquivalent: "")
     private let defaults = UserDefaults.standard
@@ -206,9 +207,10 @@ final class UpdatesController: NSObject {
     private var postponedUntil: Date { defaults.object(forKey: "UpdatePostponedUntil") as? Date ?? .distantPast }
     private var installedVersion: String { UpdateRelease.installedVersion(in: .main) }
 
-    init(menu: NSMenu, canShow: @escaping () -> Bool, requestExit: @escaping () -> Void) {
+    init(menu: NSMenu, canShow: @escaping () -> Bool, requestExit: @escaping () -> Void, log: @escaping (String) -> Void = { NSLog("Update check: %@", $0) }) {
         self.canShow = canShow
         self.requestExit = requestExit
+        self.log = log
         super.init()
         checkItem.target = self
         checkItem.action = #selector(checkManually)
@@ -288,7 +290,7 @@ final class UpdatesController: NSObject {
             if manual || (canShow() && Date() >= postponedUntil) { offerUpdate() }
         } catch {
             if manual, !stopped { showMessage("Could not prepare an update", "\(error.localizedDescription)\n\nThe current app has not changed. Check for updates to retry.") }
-            NSLog("Update check: %@", error.localizedDescription)
+            log("Update check failed: \(error.localizedDescription)")
         }
     }
 
