@@ -5,7 +5,7 @@ import XCTest
 
 final class ShortcutSetupTests: XCTestCase {
     func testLegacyPresetsDecodeAndKeepTheirStringEncoding() throws {
-        for name in ["controlBacktick", "controlOptionSpace", "controlShiftSpace", "commandShiftSpace"] {
+        for name in ["optionBacktick", "controlBacktick", "controlOptionSpace", "controlShiftSpace", "commandShiftSpace"] {
             let data = Data("\"\(name)\"".utf8)
             let value = try JSONDecoder().decode(Shortcut.self, from: data)
             XCTAssertTrue(Shortcut.allCases.contains(value))

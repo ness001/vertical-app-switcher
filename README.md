@@ -52,7 +52,7 @@ Filter the current tab by window title or app/process name, jump directly to any
 
 ## How to use
 
-Press **Alt + Backtick** (Windows) or **Control + Backtick** (macOS) to open or close the switcher. Right-click the tray / menu-bar icon to change the shortcut, switch themes, or toggle launch at login.
+Press **Alt + Backtick** (Windows) or **Option (Alt) + Backtick** (macOS) to open or close the switcher. Right-click the tray / menu-bar icon to change the shortcut, switch themes, or toggle launch at login.
 
 | Keys | Action |
 | --- | --- |
