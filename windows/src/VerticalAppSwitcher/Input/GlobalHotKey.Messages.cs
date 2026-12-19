@@ -24,12 +24,13 @@ namespace VerticalAppSwitcher
                 RegisterNavigationKey(UpKeyId, NativeMethods.VirtualKeyUp);
                 RegisterNavigationKey(DownKeyId, NativeMethods.VirtualKeyDown);
                 RegisterNavigationKey(EnterKeyId, NativeMethods.VirtualKeyReturn);
-                RegisterNavigationKey(EscapeKeyId, NativeMethods.VirtualKeyEscape);
+                RegisterNavigationKey(EscapeKeyId, NativeMethods.VirtualKeyEscape, NativeMethods.ModNoRepeat);
                 RegisterNavigationKey(DeleteKeyId, NativeMethods.VirtualKeyDelete);
                 RegisterNavigationKey(PinKeyId, NativeMethods.VirtualKeyP);
                 RegisterNavigationKey(HomeKeyId, NativeMethods.VirtualKeyHome);
                 RegisterNavigationKey(EndKeyId, NativeMethods.VirtualKeyEnd);
-                RegisterNavigationKey(CloseDKeyId, (uint)Keys.D, NativeMethods.ModNoRepeat);
+                RegisterNavigationKey(CloseCKeyId, (uint)Keys.C, NativeMethods.ModNoRepeat);
+                RegisterNavigationKey(QuitQKeyId, (uint)Keys.Q, NativeMethods.ModNoRepeat);
                 RegisterNavigationKey(SearchKeyId, (uint)Keys.S, NativeMethods.ModNoRepeat);
                 RegisterNavigationKey(LeftKeyId, (uint)Keys.Left);
                 RegisterNavigationKey(RightKeyId, (uint)Keys.Right);
@@ -43,6 +44,14 @@ namespace VerticalAppSwitcher
                         FirstNumberPadKeyId + index,
                         (uint)Keys.NumPad1 + (uint)index,
                         NativeMethods.ModControl | NativeMethods.ModNoRepeat);
+                    RegisterNavigationKey(
+                        FirstPlainNumberKeyId + index,
+                        (uint)Keys.D1 + (uint)index,
+                        NativeMethods.ModNoRepeat);
+                    RegisterNavigationKey(
+                        FirstPlainNumberPadKeyId + index,
+                        (uint)Keys.NumPad1 + (uint)index,
+                        NativeMethods.ModNoRepeat);
                 }
 
                 navigationRegistered = true;
@@ -73,6 +82,14 @@ namespace VerticalAppSwitcher
                 {
                     navigationPressed(Keys.Control | (Keys)((int)Keys.NumPad1 + hotKeyId - FirstNumberPadKeyId));
                 }
+                else if (hotKeyId >= FirstPlainNumberKeyId && hotKeyId < FirstPlainNumberKeyId + 9)
+                {
+                    navigationPressed((Keys)((int)Keys.D1 + hotKeyId - FirstPlainNumberKeyId));
+                }
+                else if (hotKeyId >= FirstPlainNumberPadKeyId && hotKeyId < FirstPlainNumberPadKeyId + 9)
+                {
+                    navigationPressed((Keys)((int)Keys.NumPad1 + hotKeyId - FirstPlainNumberPadKeyId));
+                }
 
                 switch (hotKeyId)
                 {
@@ -100,8 +117,11 @@ namespace VerticalAppSwitcher
                     case EndKeyId:
                         navigationPressed(Keys.End);
                         break;
-                    case CloseDKeyId:
-                        navigationPressed(Keys.D);
+                    case CloseCKeyId:
+                        navigationPressed(Keys.C);
+                        break;
+                    case QuitQKeyId:
+                        navigationPressed(Keys.Q);
                         break;
                     case SearchKeyId:
                         navigationPressed(Keys.S);
@@ -225,7 +245,8 @@ namespace VerticalAppSwitcher
             UnregisterNavigationKey(PinKeyId);
             UnregisterNavigationKey(HomeKeyId);
             UnregisterNavigationKey(EndKeyId);
-            UnregisterNavigationKey(CloseDKeyId);
+            UnregisterNavigationKey(CloseCKeyId);
+            UnregisterNavigationKey(QuitQKeyId);
             UnregisterNavigationKey(SearchKeyId);
             UnregisterNavigationKey(LeftKeyId);
             UnregisterNavigationKey(RightKeyId);
@@ -233,6 +254,8 @@ namespace VerticalAppSwitcher
             {
                 UnregisterNavigationKey(FirstNumberKeyId + index);
                 UnregisterNavigationKey(FirstNumberPadKeyId + index);
+                UnregisterNavigationKey(FirstPlainNumberKeyId + index);
+                UnregisterNavigationKey(FirstPlainNumberPadKeyId + index);
             }
         }
 

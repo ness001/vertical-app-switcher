@@ -17,13 +17,16 @@ namespace VerticalAppSwitcher
         private const int HomeKeyId = 8;
         private const int EndKeyId = 9;
         private const int ShiftedHotKeyId = 10;
-        private const int CloseDKeyId = 11;
+        private const int CloseCKeyId = 11;
         private const int LeftKeyId = 12;
         private const int RightKeyId = 13;
         private const int ShortcutProbeKeyId = 14;
+        private const int QuitQKeyId = 15;
         private const int SearchKeyId = 16;
         private const int FirstNumberKeyId = 20;
         private const int FirstNumberPadKeyId = 30;
+        private const int FirstPlainNumberKeyId = 40;
+        private const int FirstPlainNumberPadKeyId = 50;
         private const string WindowCaption = "VerticalAppSwitcherHotKey";
         private readonly Action pressed;
         private readonly Action showRequested;
@@ -55,7 +58,7 @@ namespace VerticalAppSwitcher
         {
             if (shortcut == null)
             {
-                return "Choose a shortcut to test.";
+                return L10n.Text("ChooseShortcutToTest");
             }
 
             if (currentShortcut != null
@@ -82,16 +85,13 @@ namespace VerticalAppSwitcher
                     shortcut.VirtualKey))
             {
                 int nativeError = Marshal.GetLastWin32Error();
-                return shortcut.DisplayText
-                    + " is unavailable. Another application may already use it. "
-                    + new Win32Exception(nativeError).Message;
+                return L10n.Text("ShortcutInUse", shortcut.DisplayText, new Win32Exception(nativeError).Message);
             }
 
             if (!NativeMethods.UnregisterHotKey(Handle, ShortcutProbeKeyId))
             {
                 int nativeError = Marshal.GetLastWin32Error();
-                string error = "Could not release the shortcut test: "
-                    + new Win32Exception(nativeError).Message;
+                string error = L10n.Text("ShortcutProbeReleaseFailed", new Win32Exception(nativeError).Message);
                 DiagnosticLog.Write(error);
                 return error;
             }
@@ -101,7 +101,7 @@ namespace VerticalAppSwitcher
 
         public bool TrySetShortcut(
             ShortcutDefinition shortcut,
-            out string error)
+            out LocalizedText error)
         {
             if (shortcut == null)
             {
@@ -129,17 +129,14 @@ namespace VerticalAppSwitcher
             {
                 int nativeError = Marshal.GetLastWin32Error();
                 error =
-                    shortcut.DisplayText
-                    + " is unavailable. Another application may already use it. "
-                    + new Win32Exception(nativeError).Message;
+                    new LocalizedText("ShortcutInUse", shortcut.DisplayText, new Win32Exception(nativeError).Message);
 
                 if (previousShortcut != null)
                 {
                     string restoreError;
                     if (!RegisterShortcut(previousShortcut, out restoreError))
                     {
-                        error += " The previous shortcut also could not be restored: "
-                            + restoreError;
+                        error = new LocalizedText("ShortcutRestoreFailed", error, restoreError);
                     }
                 }
 

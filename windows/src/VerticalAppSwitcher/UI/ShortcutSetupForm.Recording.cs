@@ -37,8 +37,8 @@ namespace VerticalAppSwitcher
                     draftModifiers = 0;
                     draftKey = 0;
                     RefreshCandidate();
-                    SetStatus("AltGr is used for typing",
-                        "Use left Alt, or choose Ctrl and Alt on the on-screen keyboard.", true, false);
+                    SetStatus(L10n.Text("AltGrTyping"),
+                        L10n.Text("UseLeftAlt"), true, false);
                     return true;
                 }
 
@@ -80,7 +80,8 @@ namespace VerticalAppSwitcher
         private void StartRecording()
         {
             recording = true;
-            recordButton.Text = "Stop recording";
+            recordButton.Text = L10n.Text("StopRecording");
+            recordButton.IsActive = true;
             draftModifiers = 0;
             draftKey = 0;
             Application.AddMessageFilter(this);
@@ -96,23 +97,9 @@ namespace VerticalAppSwitcher
 
             recording = false;
             Application.RemoveMessageFilter(this);
-            recordButton.Text = "Record keys";
+            recordButton.Text = L10n.Text("RecordKeys");
+            recordButton.IsActive = false;
             RefreshCandidate();
-        }
-
-        private void OnPresetChanged(object sender, EventArgs eventArgs)
-        {
-            if (updatingSelector)
-            {
-                return;
-            }
-
-            var shortcut = shortcutSelector.SelectedItem as ShortcutDefinition;
-            if (shortcut != null)
-            {
-                StopRecording();
-                SetDraft(shortcut);
-            }
         }
 
         private void OnKeyboardKeyChosen(uint virtualKey, uint modifier)
@@ -140,40 +127,32 @@ namespace VerticalAppSwitcher
         private void RefreshCandidate()
         {
             keyboard.SetChord(draftModifiers, draftKey);
-            string chord = ShortcutDefinition.GetChordDisplayText(draftModifiers, draftKey);
-            chordLabel.Text = string.IsNullOrEmpty(chord)
-                ? (recording ? "Press your keys" : "Choose your keys")
-                : chord + (draftKey == 0 ? " + ..." : string.Empty);
-            chordLabel.AccessibleName = "Selected shortcut: " + chordLabel.Text;
+            chordReadout.SetChord(draftModifiers, draftKey, recording);
 
             string error;
             bool valid = ShortcutDefinition.TryCreate(draftModifiers, draftKey, out candidate, out error);
-            updatingSelector = true;
-            shortcutSelector.SelectedItem = candidate != null && ShortcutDefinition.Available.Contains(candidate)
-                ? candidate : null;
-            updatingSelector = false;
             checkButton.Enabled = valid && checkShortcut != null;
             saveButton.Enabled = valid;
             if (draftKey == 0)
             {
                 saveButton.Enabled = false;
-                SetStatus(recording ? "Listening in this window" : "Choose a combination",
+                SetStatus(recording ? L10n.Text("ListeningInWindow") : L10n.Text("ChooseCombination"),
                     recording
-                        ? "Hold Ctrl, Alt, or Win and press one key. Escape or Tab stops recording."
-                        : "No key is selected yet.",
+                        ? L10n.Text("HoldModifiers")
+                        : L10n.Text("NoKeySelected"),
                     false, false);
                 return;
             }
 
             if (!valid)
             {
-                SetStatus("Choose another combination", error, true, false);
+                SetStatus(L10n.Text("ChooseAnotherCombination"), error, true, false);
                 return;
             }
 
             if (checkShortcut == null)
             {
-                SetStatus("Ready to check", "Save shortcut to check whether Windows can use it.", false, false);
+                SetStatus(L10n.Text("ReadyToCheck"), L10n.Text("SaveToCheck"), false, false);
                 return;
             }
 
@@ -181,23 +160,50 @@ namespace VerticalAppSwitcher
             if (!string.IsNullOrEmpty(error))
             {
                 saveButton.Enabled = false;
-                SetStatus("Shortcut is not available", error + " Choose another combination, or check again.", true, false);
+                SetStatus(L10n.Text("ShortcutNotAvailable"), L10n.Text("CheckAnotherCombination", error), true, false);
                 return;
             }
 
-            SetStatus("Available on this PC", string.Empty, false, true);
+            SetStatus(L10n.Text("AvailableOnPC"), string.Empty, false, true);
         }
 
         private void SetStatus(string title, string detail, bool isError, bool isAvailable)
         {
-            Color color = isError ? Color.FromArgb(153, 36, 49)
-                : isAvailable ? Color.FromArgb(20, 93, 66) : Color.FromArgb(47, 67, 121);
-            statusPanel.BackColor = isError ? Color.FromArgb(255, 240, 242)
-                : isAvailable ? Color.FromArgb(233, 247, 239) : Color.FromArgb(235, 240, 252);
-            statusLabel.ForeColor = color;
-            statusDetail.ForeColor = color;
+            lastStatusTitle = title;
+            lastStatusDetail = detail;
+            lastStatusIsError = isError;
+            lastStatusIsAvailable = isAvailable;
+
+            Color bg = isError ? DarkHudTheme.StatusErrorBg
+                : isAvailable ? DarkHudTheme.StatusOkBg
+                : DarkHudTheme.StatusInfoBg;
+            Color border = isError ? DarkHudTheme.StatusErrorBorder
+                : isAvailable ? DarkHudTheme.StatusOkBorder
+                : DarkHudTheme.StatusInfoBorder;
+            Color textColor = isError ? DarkHudTheme.StatusErrorText
+                : isAvailable ? DarkHudTheme.StatusOkText
+                : DarkHudTheme.StatusInfoText;
+
+            bool hasDetail = !string.IsNullOrEmpty(detail);
+
+            statusPanel.SuspendLayout();
+            statusLayout.SuspendLayout();
+            statusPanel.CardFillColor = bg;
+            statusPanel.CardBorderColor = border;
+            statusLayout.BackColor = bg;
+            statusLabel.BackColor = bg;
+            statusLabel.ForeColor = textColor;
+            statusLabel.Margin = hasDetail ? new Padding(0, 0, 0, 2) : Padding.Empty;
+            statusLayout.SetRowSpan(statusLabel, hasDetail ? 1 : 2);
+            statusDetail.BackColor = bg;
+            statusDetail.ForeColor = textColor;
             statusDetail.Text = detail;
+            statusDetail.Visible = hasDetail;
+            checkButton.Visible = isError && checkShortcut != null;
             statusLabel.SetStatus(title, detail);
+            statusLayout.ResumeLayout(true);
+            statusPanel.ResumeLayout(true);
+            statusPanel.Invalidate();
         }
 
         private void OnSaveClick(object sender, EventArgs eventArgs)
@@ -212,7 +218,7 @@ namespace VerticalAppSwitcher
             string error = applyShortcut(candidate);
             if (!string.IsNullOrEmpty(error))
             {
-                SetStatus("Shortcut was not saved", error, true, false);
+                SetStatus(L10n.Text("ShortcutNotSaved"), error, true, false);
                 return;
             }
 

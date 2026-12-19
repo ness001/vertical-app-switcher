@@ -4,6 +4,7 @@ import Carbon
 extension Shortcut {
     var combination: (keyCode: UInt32, modifiers: UInt32)? {
         switch self {
+        case .optionBacktick: return (UInt32(kVK_ANSI_Grave), UInt32(optionKey))
         case .controlBacktick: return (UInt32(kVK_ANSI_Grave), UInt32(controlKey))
         case .controlOptionSpace: return (UInt32(kVK_Space), UInt32(controlKey | optionKey))
         case .controlShiftSpace: return (UInt32(kVK_Space), UInt32(controlKey | shiftKey))
@@ -14,7 +15,7 @@ extension Shortcut {
     }
 
     var title: String {
-        guard let combination else { return "Not set" }
+        guard let combination else { return L10n.text("Not set") }
         let flags = combination.modifiers
         return (flags & UInt32(controlKey) != 0 ? "⌃" : "")
             + (flags & UInt32(optionKey) != 0 ? "⌥" : "")
@@ -97,7 +98,7 @@ final class GlobalShortcut {
             flags & UInt32(controlKey | optionKey | cmdKey) != 0,
             ![kVK_Command, kVK_RightCommand, kVK_Shift, kVK_RightShift, kVK_Option, kVK_RightOption,
                 kVK_Control, kVK_RightControl, kVK_CapsLock, kVK_Function].contains(key) else {
-            return "Choose a key with Control, Option, or Command. Modifier keys alone are not shortcuts."
+            return L10n.text("Choose a key with Control, Option, or Command. Modifier keys alone are not shortcuts.")
         }
         let command = UInt32(cmdKey)
         let commandShift = UInt32(cmdKey | shiftKey)
@@ -108,7 +109,7 @@ final class GlobalShortcut {
                 kVK_ANSI_4, kVK_ANSI_5].contains(key))
             || (flags == commandOption && [kVK_Escape, kVK_Space, kVK_ANSI_H, kVK_ANSI_M, kVK_ANSI_D].contains(key))
             || (flags == UInt32(controlKey | cmdKey) && key == kVK_ANSI_Q) {
-            return "This shortcut is reserved for a standard macOS action. Choose another combination."
+            return L10n.text("This shortcut is reserved for a standard macOS action. Choose another combination.")
         }
         return nil
     }
@@ -117,13 +118,13 @@ final class GlobalShortcut {
         guard let combination = shortcut.combination else { return nil }
         var hotKeys: Unmanaged<CFArray>?
         guard CopySymbolicHotKeys(&hotKeys) == noErr, let values = hotKeys?.takeRetainedValue() as? [[String: Any]] else {
-            return "macOS shortcuts could not be checked. Try again."
+            return L10n.text("macOS shortcuts could not be checked. Try again.")
         }
         if values.contains(where: {
             ($0[kHISymbolicHotKeyEnabled] as? NSNumber)?.boolValue == true
                 && ($0[kHISymbolicHotKeyCode] as? NSNumber)?.uint32Value == combination.keyCode
                 && ($0[kHISymbolicHotKeyModifiers] as? NSNumber)?.uint32Value == combination.modifiers
-        }) { return "This combination is enabled in macOS Keyboard Shortcuts. Choose another shortcut."
+        }) { return L10n.text("This combination is enabled in macOS Keyboard Shortcuts. Choose another shortcut.")
         }
         return nil
     }
@@ -137,7 +138,7 @@ final class GlobalShortcut {
         let status = RegisterEventHotKey(combination.keyCode, combination.modifiers,
             EventHotKeyID(signature: 0x56415357, id: 2), GetApplicationEventTarget(), 0, &probe)
         if let probe { UnregisterEventHotKey(probe) }
-        return status == noErr ? nil : "This shortcut is unavailable or registered by another app. Choose another combination."
+        return status == noErr ? nil : L10n.text("This shortcut is unavailable or registered by another app. Choose another combination.")
     }
 
     func register(_ shortcut: Shortcut) -> Bool {
@@ -160,8 +161,14 @@ final class GlobalShortcut {
         return true
     }
 
-    deinit {
+    func invalidate() {
+        onPress = nil
+        onRecordCurrent = nil
         if let reference { UnregisterEventHotKey(reference) }
+        reference = nil
         if let handler { RemoveEventHandler(handler) }
+        handler = nil
     }
+
+    deinit { invalidate() }
 }

@@ -16,5 +16,11 @@ namespace VerticalAppSwitcher
 
         [DataMember(Name = "setupCompleted")]
         public bool SetupCompleted { get; set; }
+
+        [DataMember(Name = "theme")]
+        public string Theme { get; set; }
+
+        [DataMember(Name = "language", EmitDefaultValue = false)]
+        public string Language { get; set; }
     }
 }

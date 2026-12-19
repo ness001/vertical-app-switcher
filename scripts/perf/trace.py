@@ -7,6 +7,7 @@ Usage: python scripts/perf/trace.py <tag>
 Needs a running app and dotnet-trace (dotnet tool install --global dotnet-trace).
 The run sends global key presses; do not type while it runs.
 """
+import argparse
 import os
 import shutil
 import subprocess
@@ -33,7 +34,9 @@ def app_pid():
 
 
 def main():
-    tag = sys.argv[1] if len(sys.argv) > 1 else "run"
+    parser = argparse.ArgumentParser(description="Collect a CPU trace of the switcher's open path (Windows).")
+    parser.add_argument("tag", nargs="?", default="run", help="Tag for trace-<tag> output files")
+    tag = parser.parse_args().tag
     if not os.path.exists(TRACE):
         sys.exit(f"dotnet-trace not found: {TRACE}")
     os.makedirs(PERF, exist_ok=True)
@@ -41,11 +44,14 @@ def main():
     print(out.strip())
     if rc != 0:
         sys.exit(rc)
+    pid = app_pid()
+    if not pid:
+        sys.exit("VerticalAppSwitcher process not found; start the app before tracing.")
     base = os.path.join(PERF, f"trace-{tag}")
     for ext in (".nettrace", ".speedscope.json"):
         if os.path.exists(base + ext):
             os.remove(base + ext)
-    tp = subprocess.Popen([TRACE, "collect", "--process-id", app_pid(), "--duration", "00:00:22",
+    tp = subprocess.Popen([TRACE, "collect", "--process-id", pid, "--duration", "00:00:22",
                            "--format", "Speedscope", "-o", base + ".nettrace"],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(4)

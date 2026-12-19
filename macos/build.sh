@@ -69,6 +69,11 @@ BASE_VERSION="${VERSION%%-*}"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BASE_VERSION" "$STAGED_APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :VerticalAppSwitcherReleaseVersion $VERSION" "$STAGED_APP/Contents/Info.plist"
 cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$STAGED_APP/Contents/Resources/"
+for language in en zh-Hans; do
+    destination="$STAGED_APP/Contents/Resources/$language.lproj"
+    mkdir -p "$destination"
+    cp "$ROOT/macos/Sources/VerticalAppSwitcher/Resources/$language.lproj/Localizable.strings" "$destination/"
+done
 if [[ "$IDENTITY" == "-" ]]; then
     /usr/bin/codesign --force --sign - "$STAGED_APP"
 elif [[ "$IDENTITY" == "Developer ID Application: "* ]]; then

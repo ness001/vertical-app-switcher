@@ -110,7 +110,7 @@ namespace VerticalAppSwitcher
         {
             DiagnosticLog.Write(message);
             ShowNotification(
-                "Controller navigation unavailable",
+                L10n.Text("ControllerUnavailable"),
                 message,
                 ToolTipIcon.Warning);
         }
@@ -133,10 +133,10 @@ namespace VerticalAppSwitcher
             catch (Win32Exception exception)
             {
                 string message =
-                    "Could not enable keyboard navigation: " + exception.Message;
+                    L10n.Text("NavigationEnableFailed", exception.Message);
                 DiagnosticLog.Write(message);
                 ShowNotification(
-                    "Keyboard navigation unavailable",
+                    L10n.Text("KeyboardUnavailable"),
                     message,
                     ToolTipIcon.Warning);
             }
@@ -148,9 +148,9 @@ namespace VerticalAppSwitcher
             initialShowTimer.Dispose();
             initialShowTimer = null;
             if (!shortcutSettings.SetupCompleted
-                || !string.IsNullOrEmpty(shortcutRegistrationError))
+                || shortcutRegistrationError != null)
             {
-                ShowShortcutSetup(shortcutRegistrationError);
+                ShowShortcutSetup(shortcutRegistrationError?.Text);
             }
             else
             {
@@ -208,7 +208,8 @@ namespace VerticalAppSwitcher
                     initialStatus,
                     appIcon,
                     ApplyShortcut,
-                    hotKey.CheckShortcut))
+                    hotKey.CheckShortcut,
+                    ApplyTheme))
                 {
                     shortcutSetupForm = form;
                     form.Shown += delegate
@@ -229,17 +230,18 @@ namespace VerticalAppSwitcher
         private string ApplyShortcut(ShortcutDefinition shortcut)
         {
             ShortcutDefinition previousShortcut = hotKey.CurrentShortcut;
-            string registrationError;
-            if (!hotKey.TrySetShortcut(shortcut, out registrationError))
+            if (!hotKey.TrySetShortcut(shortcut, out LocalizedText registrationError))
             {
-                DiagnosticLog.Write(registrationError);
-                return registrationError;
+                DiagnosticLog.Write(registrationError.Text);
+                return registrationError.Text;
             }
 
             var updatedSettings = new ShortcutSettingsData
             {
                 ShortcutId = shortcut.Id,
-                SetupCompleted = true
+                SetupCompleted = true,
+                Language = shortcutSettings.Language,
+                Theme = DarkHudTheme.ToSettingValue(DarkHudTheme.Mode)
             };
 
             try
@@ -253,15 +255,15 @@ namespace VerticalAppSwitcher
                     || exception is SerializationException
                     || exception is InvalidOperationException)
             {
-                string rollbackError;
+                LocalizedText rollbackError;
                 if (previousShortcut != null
                     && !hotKey.TrySetShortcut(previousShortcut, out rollbackError))
                 {
-                    DiagnosticLog.Write(rollbackError);
+                    DiagnosticLog.Write(rollbackError.Text);
                 }
 
                 string message =
-                    "The shortcut could not be saved: " + exception.Message;
+                    L10n.Text("SaveShortcutFailed", exception.Message);
                 DiagnosticLog.Write(message);
                 return message;
             }
@@ -270,17 +272,115 @@ namespace VerticalAppSwitcher
             shortcutRegistrationError = null;
             UpdateShortcutText();
             ShowNotification(
-                "Shortcut updated",
-                "Press " + shortcut.DisplayText + " to open the switcher.",
+                L10n.Text("ShortcutUpdated"),
+                L10n.Text("PressToOpen", shortcut.DisplayText),
                 ToolTipIcon.Info);
             return null;
+        }
+
+        private void ApplyTheme(AppThemeMode mode)
+        {
+            DarkHudTheme.Mode = mode;
+            UpdateThemeMenuChecks();
+            overlay.RefreshTheme();
+            if (shortcutSetupForm != null && !shortcutSetupForm.IsDisposed)
+            {
+                shortcutSetupForm.RefreshTheme();
+            }
+
+            var updatedSettings = new ShortcutSettingsData
+            {
+                ShortcutId = shortcutSettings.ShortcutId,
+                SetupCompleted = shortcutSettings.SetupCompleted,
+                Language = shortcutSettings.Language,
+                Theme = DarkHudTheme.ToSettingValue(mode)
+            };
+
+            try
+            {
+                shortcutSettingsStore.Save(updatedSettings);
+                shortcutSettings = updatedSettings;
+            }
+            catch (Exception exception)
+                when (exception is IOException
+                    || exception is UnauthorizedAccessException
+                    || exception is SecurityException
+                    || exception is SerializationException
+                    || exception is InvalidOperationException)
+            {
+                DiagnosticLog.Write("Theme setting could not be saved: " + exception.Message);
+            }
+        }
+
+        private ToolStripMenuItem CreateLanguageMenu()
+        {
+            var menu = new ToolStripMenuItem();
+            AddOption(L10n.SystemLanguage, string.Empty);
+            AddOption(L10n.English, "English");
+            AddOption(L10n.SimplifiedChinese, "简体中文");
+            return menu;
+
+            void AddOption(string preference, string label)
+            {
+                var item = new ToolStripMenuItem(label) { Tag = preference };
+                item.Click += delegate { ApplyLanguage(preference); };
+                menu.DropDownItems.Add(item);
+            }
+        }
+
+        private void ApplyLanguage(string preference)
+        {
+            if (disposed) return;
+            // WinForms invokes Click before dismissing the dropdown chain.
+            restoreOverlayAfterTrayMenu = trayMenu.Visible;
+            try
+            {
+                if (!shortcutSettingsStore.SaveLanguage(shortcutSettings, preference)) return;
+            }
+            catch (Exception exception) when (IsStateError(exception) || exception is InvalidOperationException)
+            {
+                DiagnosticLog.Write("Language setting could not be saved: " + exception.Message);
+                ShowNotification(L10n.Text("LanguageSaveFailed"), L10n.Text("LanguageUnchanged"), ToolTipIcon.Warning);
+                return;
+            }
+
+            L10n.Configure(shortcutSettings.Language);
+            RefreshTrayLanguage();
+            overlay.RefreshLanguage();
+        }
+
+        private void RefreshTrayLanguage()
+        {
+            foreach ((ToolStripMenuItem item, string key) in trayLabels)
+            {
+                item.Text = L10n.Text(key);
+            }
+
+            foreach (ToolStripMenuItem option in languageMenuItem.DropDownItems)
+            {
+                string preference = (string)option.Tag;
+                if (preference == L10n.SystemLanguage) option.Text = L10n.Text("System");
+                option.Checked = shortcutSettings.Language == preference;
+            }
+
+            UpdateShortcutText();
+            updates.RefreshLanguage();
+            trayTypography.Refresh(Cursor.Position);
+        }
+
+        private void UpdateThemeMenuChecks()
+        {
+            AppThemeMode mode = DarkHudTheme.Mode;
+            themeDarkItem.Checked = mode == AppThemeMode.Dark;
+            themeLightItem.Checked = mode == AppThemeMode.Light;
+            themeSystemItem.Checked = mode == AppThemeMode.System;
         }
 
         private void UpdateShortcutText()
         {
             ShortcutDefinition shortcut = hotKey.CurrentShortcut;
-            string shortcutText = shortcut == null ? "Shortcut unavailable" : shortcut.DisplayText;
-            openItem.Text = shortcut == null ? "Open switcher (shortcut unavailable)" : "Open switcher (" + shortcut.DisplayText + ")";
+            string shortcutText = shortcut == null ? L10n.Text("ShortcutUnavailable") : shortcut.DisplayText;
+            openItem.Text = shortcut == null ? L10n.Text("OpenWithoutShortcut") : L10n.Text("OpenWithShortcut", shortcut.DisplayText);
             trayIcon.Text = "Vertical App Switcher - " + shortcutText;
             overlay.SetInvocationShortcut(shortcutText);
         }
@@ -303,8 +403,8 @@ namespace VerticalAppSwitcher
             {
                 windows.Dispose();
                 ShowNotification(
-                    "No apps found",
-                    "No switchable apps are available.",
+                    L10n.Text("NoAppsFound"),
+                    L10n.Text("NoSwitchableApps"),
                     ToolTipIcon.Info);
                 return;
             }

@@ -99,6 +99,20 @@ selection highlight, search border, empty-state text, and footer hints where
 relevant. Capture the overlay without unrelated private content. A screenshot
 shows one state; it does not prove keyboard delivery or later behavior.
 
+## File Explorer subtitles (Windows)
+
+Open a disposable folder in File Explorer. Check that the **Open** row shows
+its folder path under its title. Pin the folder, then close it and check that
+its path remains visible in **Pinned** and **Recent**. Check **Desktops** with
+a folder on another virtual desktop if one is available. If Windows does not
+provide a folder path, the row keeps its usual subtitle.
+
+## Language changes (Windows and macOS)
+
+- Use an isolated profile for tests that persist language settings. Verify **System** follows a Simplified Chinese preference and falls back to English for an unsupported language. Check that selecting **English** overrides Simplified Chinese and that **简体中文** overrides English. On Windows, verify the next opening of the tray menu and switcher uses the new language and the process ID stays the same. Check even baselines and regular weight for Chinese, version numbers, and shortcut labels in the root tray menu and submenus. On macOS, verify exactly one replacement starts automatically and reads the saved language. Selecting the checked language again must leave the process running on either platform.
+- Inspect the switcher with one fixture window and with no matches, then open shortcut settings. Check the five tab labels, status text, shortcut hints, and accessible names in both languages. Capture Chinese text at the active display scale and confirm that it fits without missing glyphs. An off-screen render can verify layout without taking focus; it does not verify menu interaction or restart behavior.
+- Verify resources in the packaged app, not just the development build: the Windows updater expects a single executable, and the macOS updater accepts only known bundle paths.
+
 ## Search and keyboard flow
 
 Prepare disposable windows with distinct titles. Use a query with at least two
@@ -141,11 +155,19 @@ record that real activation was not tested.
    needed for the change, including keypad digits. They refer to the first
    nine entries in the filtered list, not the first visible row after scroll.
    A missing numbered result must not activate another row. Both search and
-   list focus support these activation shortcuts.
+   list focus support these activation shortcuts. With search focused, confirm
+   the badges show `Ctrl+1`, `Ctrl+2`, etc. and plain digits enter the query.
+   Move focus to the list without clearing the filter and check that the badges
+   revert to `1`, `2`, etc. and plain digits open the corresponding results.
 9. Change tabs with a click, or return to the list and use `Left` or `Right`.
    The query remains and filters each tab without changing its base order.
    Search stays visible after focus returns to the list. Dismiss and invoke
    the overlay again: search is hidden and the query is cleared.
+
+On macOS, repeat the numbered-result check with `⌘1`–`⌘9` while typing and
+plain digits after returning focus to the list. In both focus states, verify
+that the numbering follows the filtered results and the badges fit beside long
+row text.
 
 The Pinned tab includes pinned entries in any state: open, tray, another
 desktop, recent, or not running. Pinning does not remove an entry from its

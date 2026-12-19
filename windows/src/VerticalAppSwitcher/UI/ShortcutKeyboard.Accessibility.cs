@@ -50,9 +50,9 @@ namespace VerticalAppSwitcher
                 public override string Name { get { return Key.Text; } }
                 public override string Description
                 {
-                    get { return Key.Modifier != 0 ? "Toggle modifier" : "Toggle this key for the shortcut"; }
+                    get { return Key.Modifier != 0 ? L10n.Text("ToggleModifier") : L10n.Text("ToggleShortcutKey"); }
                 }
-                public override string DefaultAction { get { return "Toggle"; } }
+                public override string DefaultAction { get { return L10n.Text("Toggle"); } }
                 public override AccessibleObject Parent { get { return keyboard.AccessibilityObject; } }
                 public override Rectangle Bounds { get { return keyboard.RectangleToScreen(Key.Bounds); } }
                 public override AccessibleRole Role

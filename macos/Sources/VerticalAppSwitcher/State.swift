@@ -10,11 +10,11 @@ struct SavedState: Codable {
     var pins: [SavedApp] = []
     var recent: [SavedApp] = []
     var closedWindows: [ClosedWindowIdentity] = []
-    var shortcut: Shortcut = .controlBacktick
+    var shortcut: Shortcut = .optionBacktick
     var appearance: SwitcherAppearance = .system
 
     init(pins: [SavedApp] = [], recent: [SavedApp] = [], closedWindows: [ClosedWindowIdentity] = [],
-         shortcut: Shortcut = .controlBacktick, appearance: SwitcherAppearance = .system) {
+         shortcut: Shortcut = .optionBacktick, appearance: SwitcherAppearance = .system) {
         self.pins = pins
         self.recent = recent
         self.closedWindows = closedWindows.isEmpty ? recent.map { ClosedWindowIdentity(app: $0, title: $0.name) } : closedWindows
@@ -30,7 +30,7 @@ struct SavedState: Codable {
         recent = try values.decodeIfPresent([SavedApp].self, forKey: .recent) ?? []
         closedWindows = try values.decodeIfPresent([ClosedWindowIdentity].self, forKey: .closedWindows)
             ?? recent.map { ClosedWindowIdentity(app: $0, title: $0.name) }
-        shortcut = try values.decodeIfPresent(Shortcut.self, forKey: .shortcut) ?? .controlBacktick
+        shortcut = try values.decodeIfPresent(Shortcut.self, forKey: .shortcut) ?? .optionBacktick
         appearance = try values.decodeIfPresent(SwitcherAppearance.self, forKey: .appearance) ?? .system
     }
 
@@ -57,17 +57,18 @@ struct SavedState: Codable {
 }
 
 enum Shortcut: Codable, Hashable, CaseIterable {
-    case controlBacktick, controlOptionSpace, controlShiftSpace, commandShiftSpace
+    case optionBacktick, controlBacktick, controlOptionSpace, controlShiftSpace, commandShiftSpace
     case custom(keyCode: UInt32, modifiers: UInt32)
     case none
 
-    static let allCases: [Shortcut] = [.controlBacktick, .controlOptionSpace, .controlShiftSpace, .commandShiftSpace]
+    static let allCases: [Shortcut] = [.optionBacktick, .controlBacktick, .controlOptionSpace, .controlShiftSpace, .commandShiftSpace]
 
     private enum CodingKeys: String, CodingKey { case keyCode, modifiers }
 
     init(from decoder: Decoder) throws {
         if let value = try? decoder.singleValueContainer().decode(String.self) {
             switch value {
+            case "optionBacktick": self = .optionBacktick
             case "controlBacktick": self = .controlBacktick
             case "controlOptionSpace": self = .controlOptionSpace
             case "controlShiftSpace": self = .controlShiftSpace
@@ -86,6 +87,7 @@ enum Shortcut: Codable, Hashable, CaseIterable {
     func encode(to encoder: Encoder) throws {
         let value: String
         switch self {
+        case .optionBacktick: value = "optionBacktick"
         case .controlBacktick: value = "controlBacktick"
         case .controlOptionSpace: value = "controlOptionSpace"
         case .controlShiftSpace: value = "controlShiftSpace"

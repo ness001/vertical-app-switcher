@@ -9,7 +9,12 @@ enum UpdateArchive {
     static let appName = "Vertical App Switcher.app"
     static let files: Set<String> = ["Contents/Info.plist", "Contents/MacOS/VerticalAppSwitcher",
         "Contents/Resources/LICENSE", "Contents/Resources/NOTICE", "Contents/_CodeSignature/CodeResources"]
-    static let directories: Set<String> = ["", "Contents/", "Contents/MacOS/", "Contents/Resources/", "Contents/_CodeSignature/"]
+    // Older releases shipped no locale files. Only these exact new paths are optional.
+    private static let localeFiles: Set<String> = [
+        "Contents/Resources/en.lproj/Localizable.strings",
+        "Contents/Resources/zh-Hans.lproj/Localizable.strings"]
+    static let directories: Set<String> = ["", "Contents/", "Contents/MacOS/", "Contents/Resources/", "Contents/_CodeSignature/",
+        "Contents/Resources/en.lproj/", "Contents/Resources/zh-Hans.lproj/"]
 
     static func validate(_ data: Data) throws {
         func fail() -> UpdateError { .invalid("The update ZIP has an unsupported or unsafe layout.") }
@@ -52,7 +57,7 @@ enum UpdateArchive {
                   name.hasPrefix(appName + "/"), seen.insert(name).inserted else { throw fail() }
             let relative = String(name.dropFirst(appName.count + 1))
             let directory = name.hasSuffix("/")
-            guard directory ? directories.contains(relative) : files.contains(relative) else { throw fail() }
+            guard directory ? directories.contains(relative) : (files.contains(relative) || localeFiles.contains(relative)) else { throw fail() }
             let kind = (attributes >> 16) & 0xf000
             guard kind == 0 || kind == (directory ? 0x4000 : 0x8000),
                   !directory || (expanded == 0 && compressed == 0) else { throw fail() }

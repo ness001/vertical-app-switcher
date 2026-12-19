@@ -11,11 +11,12 @@ Starting the desktop app or editing an uncommitted file does not publish code.
 | --- | --- | --- |
 | `ci.yml` — CI | Pull request to `main`, push to `main`, or manual run | Builds both architectures and saves check-build artifacts for 14 days. |
 | `build-packages.yml` — Build packages | Called by CI or Release | Runs update checks on x64, then builds both architecture packages. |
-| `macos.yml` — macOS packages | macOS pull requests/main changes, manual run, or Release call | Runs core/offline updater checks and builds universal macOS ZIP plus checksum. |
+| `macos.yml` — macOS packages | Pull request to `main`, matching push to `main`, manual run, or Release call | Runs core/offline updater checks and builds universal macOS ZIP plus checksum. |
 | `release.yml` — Release | Push to `main`, version-tag push, or manual run | Selects the version, builds and checks packages, then publishes a GitHub Release. |
 
-CI uses `0.0.0-ci.<run-number>` for its check artifacts. Release builds use the
-selected release version. Publication depends on the Release workflow's own
+CI uses the fixture version `0.0.0` so its Windows packages can be checked
+by the real updater. These artifacts are scoped to the CI run. Release builds
+use the selected release version. Publication depends on the Release workflow's own
 successful checks and builds, not the timing of the separate CI run.
 
 Release runs share a queue so version selection and publication cannot overlap.
@@ -23,8 +24,8 @@ Up to 100 pending runs can wait; GitHub cancels additional arrivals beyond that
 limit. Active release runs are not canceled by new pushes.
 
 Only the publication job has `contents: write`. Other jobs have read-only
-repository access. Action versions are pinned to full commit hashes. No custom
-secrets are needed; publication uses `GITHUB_TOKEN`.
+repository access. Release and build workflow action versions are pinned to full
+commit hashes. No custom secrets are needed; publication uses `GITHUB_TOKEN`.
 
 ## Automatic version selection
 

@@ -19,19 +19,29 @@ namespace VerticalAppSwitcher
         private readonly Icon appIcon;
         private readonly ContextMenuStrip trayMenu;
         private readonly ToolStripMenuItem openItem;
+        private readonly (ToolStripMenuItem Item, string Key)[] trayLabels;
+        private readonly ToolStripMenuItem languageMenuItem;
+        private readonly MenuTypography trayTypography;
+        private readonly ToolStripMenuItem themeDarkItem;
+        private readonly ToolStripMenuItem themeLightItem;
+        private readonly ToolStripMenuItem themeSystemItem;
         private readonly ToolStripMenuItem startWithWindowsItem;
         private readonly UpdateController updates;
         private Timer initialShowTimer;
+        private Timer warmUpTimer;
         private ShortcutSetupForm shortcutSetupForm;
         private bool shortcutSetupVisible;
         private bool forceStopConfirmationVisible;
-        private string shortcutRegistrationError;
+        private LocalizedText shortcutRegistrationError;
         private bool disposed;
+        private bool restoreOverlayAfterTrayMenu;
 
         public SwitcherApplicationContext(bool showImmediately)
         {
             shortcutSettingsStore = new ShortcutSettingsStore();
             shortcutSettings = shortcutSettingsStore.Load();
+            L10n.Configure(shortcutSettings.Language);
+            DarkHudTheme.Mode = DarkHudTheme.ParseMode(shortcutSettings.Theme);
             stateStore = new AppStateStore();
             overlay = new SwitcherOverlay();
             overlay.ActivationFailed += OnActivationFailed;
@@ -52,7 +62,7 @@ namespace VerticalAppSwitcher
                     configuredShortcut,
                     out shortcutRegistrationError))
             {
-                DiagnosticLog.Write(shortcutRegistrationError);
+                DiagnosticLog.Write(shortcutRegistrationError.Text);
             }
 
             controllerNavigation = new XInputNavigationService();
@@ -72,19 +82,41 @@ namespace VerticalAppSwitcher
             trayMenu.Items.Add(openItem);
 
             var shortcutSetupItem =
-                new ToolStripMenuItem("Set up shortcut...");
+                new ToolStripMenuItem();
             shortcutSetupItem.Click += delegate { ShowShortcutSetup(null); };
             trayMenu.Items.Add(shortcutSetupItem);
 
-            startWithWindowsItem = new ToolStripMenuItem("Start with Windows");
+            var themeMenuItem = new ToolStripMenuItem();
+            themeDarkItem = new ToolStripMenuItem();
+            themeDarkItem.Click += delegate { ApplyTheme(AppThemeMode.Dark); };
+            themeLightItem = new ToolStripMenuItem();
+            themeLightItem.Click += delegate { ApplyTheme(AppThemeMode.Light); };
+            themeSystemItem = new ToolStripMenuItem();
+            themeSystemItem.Click += delegate { ApplyTheme(AppThemeMode.System); };
+            themeMenuItem.DropDownItems.Add(themeDarkItem);
+            themeMenuItem.DropDownItems.Add(themeLightItem);
+            themeMenuItem.DropDownItems.Add(themeSystemItem);
+            trayMenu.Items.Add(themeMenuItem);
+            UpdateThemeMenuChecks();
+            languageMenuItem = CreateLanguageMenu();
+            trayMenu.Items.Add(languageMenuItem);
+
+            startWithWindowsItem = new ToolStripMenuItem();
             startWithWindowsItem.Click += OnStartWithWindowsClick;
             trayMenu.Items.Add(startWithWindowsItem);
 
             trayMenu.Items.Add(new ToolStripSeparator());
 
-            var exitItem = new ToolStripMenuItem("Exit");
+            var exitItem = new ToolStripMenuItem();
             exitItem.Click += delegate { ExitThread(); };
             trayMenu.Items.Add(exitItem);
+            trayLabels = new[]
+            {
+                (shortcutSetupItem, "SetupShortcut"), (themeMenuItem, "Theme"),
+                (themeDarkItem, "Dark"), (themeLightItem, "Light"), (themeSystemItem, "System"),
+                (languageMenuItem, "Language"), (startWithWindowsItem, "StartWithWindows"),
+                (exitItem, "Exit")
+            };
 
             appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath)
                 ?? (Icon)SystemIcons.Application.Clone();
@@ -95,9 +127,30 @@ namespace VerticalAppSwitcher
                 Visible = true
             };
             trayIcon.DoubleClick += delegate { ShowSwitcher(); };
-            UpdateShortcutText();
+            trayIcon.MouseDown += (_, args) =>
+            {
+                if (args.Button == MouseButtons.Right) overlay.BeginTrayInteraction();
+            };
+            trayIcon.MouseUp += (_, args) =>
+            {
+                // NotifyIcon opens the menu before raising MouseUp.
+                if (args.Button == MouseButtons.Right && !trayMenu.Visible) overlay.EndTrayInteraction(false);
+            };
+            trayMenu.Opening += (_, _) =>
+            {
+                overlay.BeginTrayInteraction();
+                trayTypography.Refresh(Cursor.Position);
+            };
+            trayMenu.Closed += (_, args) =>
+            {
+                bool restore = restoreOverlayAfterTrayMenu || args.CloseReason == ToolStripDropDownCloseReason.Keyboard;
+                restoreOverlayAfterTrayMenu = false;
+                overlay.EndTrayInteraction(restore);
+            };
             updates = new UpdateController(trayMenu, trayIcon, ExitThread,
                 () => !disposed && !shortcutSetupVisible && !forceStopConfirmationVisible);
+            trayTypography = new MenuTypography(trayMenu);
+            RefreshTrayLanguage();
 
             string startupError;
             bool startupEnabled;
@@ -109,23 +162,21 @@ namespace VerticalAppSwitcher
             {
                 startWithWindowsItem.Enabled = false;
                 DiagnosticLog.Write(startupError);
-                ShowNotification("Startup setting unavailable", startupError, ToolTipIcon.Warning);
+                ShowNotification(L10n.Text("StartupUnavailable"), startupError, ToolTipIcon.Warning);
             }
 
-            if (showImmediately && string.IsNullOrEmpty(shortcutRegistrationError))
+            if (showImmediately && shortcutRegistrationError == null)
             {
                 ShowNotification(
-                    "Vertical App Switcher is ready",
-                    "Press "
-                        + hotKey.CurrentShortcut.DisplayText
-                        + " to open the switcher.",
+                    L10n.Text("Ready"),
+                    L10n.Text("PressToOpen", hotKey.CurrentShortcut.DisplayText),
                     ToolTipIcon.Info);
             }
-            else if (!string.IsNullOrEmpty(shortcutRegistrationError))
+            else if (shortcutRegistrationError != null)
             {
                 ShowNotification(
-                    "Shortcut setup required",
-                    shortcutRegistrationError,
+                    L10n.Text("SetupRequired"),
+                    shortcutRegistrationError.Text,
                     ToolTipIcon.Warning);
             }
 
@@ -136,11 +187,15 @@ namespace VerticalAppSwitcher
             // Extract icons and app names and prepare the window once after startup, so the
             // first open does not pay for them. The first open took 340-480 ms; later opens about 70 ms
             // (VAS_PERF_TRACE timing).
-            var warmUpTimer = new Timer { Interval = 2000 };
+            warmUpTimer = new Timer { Interval = 2000 };
             warmUpTimer.Tick += delegate
             {
-                warmUpTimer.Stop();
-                warmUpTimer.Dispose();
+                if (warmUpTimer != null)
+                {
+                    warmUpTimer.Stop();
+                    warmUpTimer.Dispose();
+                    warmUpTimer = null;
+                }
                 if (disposed || overlay.Visible)
                 {
                     return;
@@ -162,9 +217,7 @@ namespace VerticalAppSwitcher
             };
             warmUpTimer.Start();
 
-            if (showImmediately
-                || !shortcutSettings.SetupCompleted
-                || !string.IsNullOrEmpty(shortcutRegistrationError))
+            if (showImmediately || !shortcutSettings.SetupCompleted || shortcutRegistrationError != null)
             {
                 initialShowTimer = new Timer { Interval = 150 };
                 initialShowTimer.Tick += OnInitialShowTimerTick;
@@ -230,12 +283,20 @@ namespace VerticalAppSwitcher
                 initialShowTimer = null;
             }
 
+            if (warmUpTimer != null)
+            {
+                warmUpTimer.Stop();
+                warmUpTimer.Dispose();
+                warmUpTimer = null;
+            }
+
             trayIcon.Visible = false;
             trayIcon.Dispose();
             appIcon.Dispose();
-            trayMenu.Dispose();
+            trayTypography.Dispose();
             overlay.VisibleChanged -= OnOverlayVisibilityChanged;
             overlay.NavigationModeChanged -= OnOverlayNavigationModeChanged;
+            overlay.ActivationFailed -= OnActivationFailed;
             overlay.ActivationSucceeded -= OnActivationSucceeded;
             overlay.PinToggleRequested -= OnPinToggleRequested;
             overlay.CloseRequested -= OnCloseRequested;

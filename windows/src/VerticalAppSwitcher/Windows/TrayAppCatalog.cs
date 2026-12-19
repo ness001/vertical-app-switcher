@@ -210,7 +210,10 @@ namespace VerticalAppSwitcher
                         continue;
                     }
 
-                    if (result.ContainsKey(normalizedPath))
+                    bool hasMainWindow = HasMainWindow(process);
+                    RunningProcess existing;
+                    if (result.TryGetValue(normalizedPath, out existing)
+                        && (existing.HasMainWindow || !hasMainWindow))
                     {
                         continue;
                     }
@@ -218,11 +221,32 @@ namespace VerticalAppSwitcher
                     result[normalizedPath] = new RunningProcess(
                         process.Id,
                         process.ProcessName,
-                        GetApplicationUserModelId(process.Id));
+                        GetApplicationUserModelId(process.Id),
+                        hasMainWindow);
                 }
             }
 
             return result;
+        }
+
+        private static bool HasMainWindow(Process process)
+        {
+            try
+            {
+                return process.MainWindowHandle != IntPtr.Zero;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+            catch (NotSupportedException)
+            {
+                return false;
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                return false;
+            }
         }
 
         private static TrayRegistration FindBestRegistration(
@@ -254,16 +278,19 @@ namespace VerticalAppSwitcher
             public RunningProcess(
                 int processId,
                 string processName,
-                string appUserModelId)
+                string appUserModelId,
+                bool hasMainWindow = false)
             {
                 ProcessId = processId;
                 ProcessName = processName;
                 AppUserModelId = appUserModelId;
+                HasMainWindow = hasMainWindow;
             }
 
             public int ProcessId { get; private set; }
             public string ProcessName { get; private set; }
             public string AppUserModelId { get; private set; }
+            public bool HasMainWindow { get; private set; }
         }
 
         private sealed class TrayRegistration

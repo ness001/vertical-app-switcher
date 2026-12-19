@@ -654,8 +654,10 @@ Stored data:
 - Display title and process name.
 - Recent close timestamp.
 
-Writes use a temporary file followed by `File.Replace` or `File.Move`. Invalid
-JSON is reported as an explicit error; the app does not silently discard it.
+Writes use a temporary file followed by `File.Replace` or `File.Move`. Corrupt
+JSON is preserved beside the original file with a `.corrupt` suffix, logged to
+`switcher.log`, and replaced in memory with default settings/empty state so the
+app still starts cleanly.
 
 Startup registration path:
 
@@ -678,6 +680,10 @@ Startup command:
 - The existing process composes a fresh list and opens its overlay.
 - An internal `--shutdown` launch posts `WM_EXIT_SWITCHER` so the build can
   request a normal exit of the exact running instance.
+- `--show` requests the running instance (or a fresh instance) to open the
+  overlay immediately, `--apply-update <plan.json>` runs the detached update
+  helper, and `--update-ready <token>` signals startup completion after an
+  update.
 - Dispose order disables the tray icon, unregisters input, stops trackers, and
   disposes UI resources.
 
@@ -689,7 +695,7 @@ Log path:
 %LOCALAPPDATA%\VerticalAppSwitcher\switcher.log
 ```
 
-The log records:
+The log rotates to `switcher.log.old` once it reaches 1 MB and records:
 
 - Application start/stop.
 - Global shortcut registration and invocation.
@@ -697,6 +703,10 @@ The log records:
 - Recent-history updates.
 - Optional shortcut conflicts.
 - Input, persistence, activation, and cleanup errors.
+
+Setting `VAS_PERF_TRACE=1` (or passing `--perf-trace`) enables open-latency
+step timings written to `%LOCALAPPDATA%\VerticalAppSwitcher\perf.log` for
+`scripts/perf/audit.py`.
 
 Fatal startup exceptions display a message box and are written to the log.
 Recoverable runtime failures use a tray notification or a confirmation dialog.
@@ -756,8 +766,9 @@ Desktop Runtime; building additionally requires the .NET 10 SDK.
    or a repeat executable launch.
 2. **XInput is shared.** A foreground game can react to the same controller
    input used by the overlay.
-3. **DPI awareness is system-wide.** Moving the overlay between monitors with
-   different scale factors may require Per-Monitor-V2 support.
+3. **DPI awareness is Per-Monitor V2.** The overlay queries the target
+   monitor's effective DPI via `MonitorFromPoint` / `GetDpiForMonitor` when
+   computing bounds and layout scale.
 4. **Shortcut checks are scoped to Windows registration.** They do not detect
    combinations handled only inside another application, and the keyboard
    drawing uses a US layout.
@@ -771,9 +782,10 @@ Desktop Runtime; building additionally requires the .NET 10 SDK.
 8. **Desktop tray apps must support repeat launch** to surface their existing
    UI; otherwise the row can identify and manage the process but may not show a
    window.
-9. **Windows only.** Windows Forms, window discovery, global shortcuts, and
-   XInput depend on Windows. macOS support requires a separate port and is not
-   included in this implementation.
+9. **Windows implementation scope.** This document covers the Windows
+   WinForms + Win32 implementation in `windows/`. A peer native macOS
+   implementation (Swift 5.9 + AppKit/SwiftUI) lives in `macos/`; see
+   `macos/README.md` for macOS-specific details.
 10. **Window permissions apply.** Windows can block close requests to elevated
     or protected windows. The reported Task Manager permission issue is
     unresolved. The app does not elevate itself.

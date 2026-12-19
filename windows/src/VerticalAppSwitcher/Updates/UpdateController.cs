@@ -1,7 +1,9 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -29,7 +31,7 @@ namespace VerticalAppSwitcher
         private UpdatePreferences preferences;
         private UpdateRelease release;
         private string workspace;
-        private string status = "Check GitHub Releases for a newer stable version.";
+        private LocalizedText status = new("UpdateCheckIntro");
         private UpdateForm form;
         private bool busy;
         private bool installing;
@@ -43,9 +45,9 @@ namespace VerticalAppSwitcher
             settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "VerticalAppSwitcher", "updates.json");
             preferences = LoadPreferences();
-            checkItem = new ToolStripMenuItem("Check for updates...");
+            checkItem = new ToolStripMenuItem();
             checkItem.Click += async delegate { await OpenAsync(); };
-            automaticItem = new ToolStripMenuItem("Check for updates automatically") { Checked = preferences.AutomaticChecks };
+            automaticItem = new ToolStripMenuItem() { Checked = preferences.AutomaticChecks };
             automaticItem.Click += delegate
             {
                 preferences.AutomaticChecks = !preferences.AutomaticChecks;
@@ -63,7 +65,7 @@ namespace VerticalAppSwitcher
                 timer.Interval = 12 * 60 * 60 * 1000;
                 if (preferences.AutomaticChecks && DateTimeOffset.UtcNow >= preferences.PostponedUntil)
                 {
-                    await CheckAsync(false);
+                    await CheckAsync();
                 }
             };
             timer.Start();
@@ -93,14 +95,14 @@ namespace VerticalAppSwitcher
             form.FormClosed += delegate { form = null; };
             RefreshForm();
             form.Show();
-            if (!busy) await CheckAsync(true);
+            if (!busy && workspace == null) await CheckAsync();
         }
 
-        private async Task CheckAsync(bool manual)
+        private async Task CheckAsync()
         {
             if (disposed || busy) return;
             busy = true;
-            status = "Checking GitHub Releases...";
+            status = new LocalizedText("CheckingUpdates");
             RefreshForm();
             try
             {
@@ -110,8 +112,7 @@ namespace VerticalAppSwitcher
                 {
                     DeleteDownload();
                     release = null;
-                    checkItem.Text = "Check for updates...";
-                    status = "You have the latest stable version available to this app.";
+                    status = new LocalizedText("LatestVersion");
                     return;
                 }
 
@@ -119,7 +120,7 @@ namespace VerticalAppSwitcher
                 {
                     DeleteDownload();
                     release = available;
-                    status = "Downloading and checking version " + release.Version + "...";
+                    status = new LocalizedText("DownloadingVersion", release.Version);
                     RefreshForm();
                     workspace = await client.DownloadAsync(release, lifetime.Token);
                 }
@@ -128,13 +129,10 @@ namespace VerticalAppSwitcher
                     DeleteDownload();
                     return;
                 }
-                status = "Version " + release.Version + " is ready. The app restarts after the update."
-                    + "\nThe package is checked with SHA-256. The executable is not code-signed.";
-                checkItem.Text = "Update to " + release.Version;
+                status = new LocalizedText("VersionReady", release.Version);
                 if (form == null && canShow() && DateTimeOffset.UtcNow >= preferences.PostponedUntil)
                 {
-                    tray.ShowBalloonTip(5000, "Update available", "Version " + release.Version
-                        + " is ready. Choose Update to " + release.Version + " in the tray menu.", ToolTipIcon.Info);
+                    tray.ShowBalloonTip(5000, L10n.Text("UpdateAvailable"), L10n.Text("VersionReadyTray", release.Version), ToolTipIcon.Info);
                 }
             }
             catch (OperationCanceledException) when (disposed) { }
@@ -142,23 +140,31 @@ namespace VerticalAppSwitcher
             {
                 DeleteDownload();
                 release = null;
-                checkItem.Text = "Check for updates...";
-                status = "Could not prepare an update. " + exception.Message;
+                status = new LocalizedText("UpdatePrepareFailed", ErrorDetail(exception, "OpenAndRetryUpdate"));
                 DiagnosticLog.Write("Update check: " + exception.Message);
             }
             finally
             {
                 busy = false;
-                if (!disposed) RefreshForm();
+                if (!disposed)
+                {
+                    RefreshMenu();
+                    RefreshForm();
+                }
             }
         }
+
+        private static object ErrorDetail(Exception exception, string nextStep) =>
+            exception is HttpRequestException or Win32Exception or UnauthorizedAccessException
+                ? new LocalizedText("UpdateErrorDetail", new LocalizedText(nextStep), exception.Message)
+                : new LocalizedText(nextStep);
 
         private async void Install()
         {
             if (disposed || busy || workspace == null || !canShow()) return;
             busy = true;
             installing = true;
-            status = "Preparing to restart...";
+            status = new LocalizedText("RestartPreparing");
             RefreshForm();
             try
             {
@@ -168,22 +174,34 @@ namespace VerticalAppSwitcher
             catch (Exception exception)
             {
                 installing = false;
-                status = "The update could not start. " + exception.Message + "\nThe current app is still open.";
+                status = new LocalizedText("UpdateStartFailed", ErrorDetail(exception, "CurrentAppStillOpen"));
                 DiagnosticLog.Write("Update install: " + exception.Message);
                 busy = false;
                 if (!disposed) RefreshForm();
                 if (!disposed && form == null)
                 {
-                    tray.ShowBalloonTip(5000, "Update not installed",
-                        "The current app is still open. Details are in the diagnostic log.", ToolTipIcon.Warning);
+                    tray.ShowBalloonTip(5000, L10n.Text("UpdateNotInstalled"),
+                        L10n.Text("CurrentAppStillOpen"), ToolTipIcon.Warning);
                 }
             }
         }
 
-        private void RefreshForm()
+        internal void RefreshLanguage()
         {
-            form?.SetStatus(status, workspace != null && !busy);
+            RefreshMenu();
+            form?.RefreshLanguage();
+            RefreshForm();
         }
+
+        private void RefreshMenu()
+        {
+            checkItem.Text = workspace == null || release == null
+                ? L10n.Text("CheckUpdates")
+                : L10n.Text("UpdateTo", release.Version);
+            automaticItem.Text = L10n.Text("AutomaticUpdates");
+        }
+
+        private void RefreshForm() => form?.SetStatus(status.Text, workspace != null && !busy);
 
         private UpdatePreferences LoadPreferences()
         {
@@ -211,7 +229,7 @@ namespace VerticalAppSwitcher
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
                 DiagnosticLog.Write("Update preferences: " + exception.Message);
-                tray.ShowBalloonTip(4000, "Update setting not saved", "The change applies only until the app exits.", ToolTipIcon.Warning);
+                tray.ShowBalloonTip(4000, L10n.Text("UpdateSettingNotSaved"), L10n.Text("UpdateSettingTemporary"), ToolTipIcon.Warning);
             }
         }
 
@@ -243,47 +261,164 @@ namespace VerticalAppSwitcher
 
     internal sealed class UpdateForm : Form
     {
+        private readonly string version;
+        private readonly Label heading;
+        private readonly Label installedVersion;
+        private readonly LinkLabel releaseLink;
+        private readonly HudButton later;
+        private Font bodyFont;
+        private Font headingFont;
+        private bool chineseFont;
         private readonly Label status;
-        private readonly Button install;
+        private readonly HudButton install;
         public event Action InstallRequested;
         public event Action PostponeRequested;
 
         public UpdateForm(string version, Icon icon)
         {
-            Text = "Vertical App Switcher updates";
-            AccessibleName = Text;
+            this.version = version;
             Icon = icon;
-            Font = SystemFonts.MessageBoxFont;
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(500, 270);
-            MinimumSize = new Size(480, 290);
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            ClientSize = new Size(520, 290);
+            MinimumSize = new Size(460, 270);
+            BackColor = DarkHudTheme.PageBackground;
+            ForeColor = DarkHudTheme.Ink;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20), RowCount = 4, ColumnCount = 1 };
+
+            var footer = new TableLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                BackColor = DarkHudTheme.FooterBackground,
+                Padding = new Padding(24, 12, 24, 12),
+                ColumnCount = 3,
+                RowCount = 1
+            };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            footer.Paint += delegate (object sender, PaintEventArgs paintArgs)
+            {
+                using (var pen = new Pen(DarkHudTheme.Border, 1f))
+                {
+                    paintArgs.Graphics.DrawLine(pen, 0, 0, footer.Width - 1, 0);
+                }
+            };
+
+            later = MakeButton(false);
+            later.DialogResult = DialogResult.Cancel;
+            later.Margin = new Padding(0, 0, 8, 0);
+            later.Click += delegate { PostponeRequested?.Invoke(); Close(); };
+            footer.Controls.Add(later, 1, 0);
+
+            install = MakeButton(true);
+            install.Enabled = false;
+            install.Margin = Padding.Empty;
+            install.Click += delegate { InstallRequested?.Invoke(); };
+            footer.Controls.Add(install, 2, 0);
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = DarkHudTheme.PageBackground,
+                Padding = new Padding(24, 20, 24, 16),
+                RowCount = 4,
+                ColumnCount = 1
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.Controls.Add(new Label { Text = "Installed version: " + version, AutoSize = true, Margin = new Padding(0, 0, 0, 12) });
-            status = new Label { Dock = DockStyle.Fill, AutoSize = true, AccessibleName = "Update status" };
-            layout.Controls.Add(status);
-            var releaseLink = new LinkLabel { Text = "Open GitHub Releases", AutoSize = true, Margin = new Padding(0, 8, 0, 12) };
+
+            heading = new Label
+            {
+                AutoSize = true,
+                ForeColor = DarkHudTheme.Ink,
+                Margin = new Padding(0, 0, 0, 4)
+            };
+            layout.Controls.Add(heading, 0, 0);
+
+            installedVersion = new Label
+            {
+                AutoSize = true,
+                ForeColor = DarkHudTheme.Muted,
+                Margin = new Padding(0, 0, 0, 14)
+            };
+            layout.Controls.Add(installedVersion, 0, 1);
+
+            var statusCard = new HudCardPanel
+            {
+                Dock = DockStyle.Fill,
+                CardFillColor = DarkHudTheme.Surface,
+                CardBorderColor = DarkHudTheme.Border,
+                CornerRadius = 10f,
+                Padding = new Padding(14, 12, 14, 12),
+                Margin = new Padding(0, 0, 0, 12)
+            };
+            status = new Label
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = false,
+                BackColor = DarkHudTheme.Surface,
+                ForeColor = DarkHudTheme.Ink
+            };
+            statusCard.Controls.Add(status);
+            layout.Controls.Add(statusCard, 0, 2);
+
+            releaseLink = new LinkLabel
+            {
+                AutoSize = true,
+                LinkColor = DarkHudTheme.LinkAccent,
+                ActiveLinkColor = DarkHudTheme.PrimaryPressed,
+                VisitedLinkColor = DarkHudTheme.LinkAccent,
+                Margin = Padding.Empty
+            };
             releaseLink.LinkClicked += delegate
             {
                 try { Process.Start(new ProcessStartInfo(UpdateRelease.RepositoryUrl + "/releases") { UseShellExecute = true }); }
                 catch (Exception exception) { MessageBox.Show(this, exception.Message, Text); }
             };
-            layout.Controls.Add(releaseLink);
-            var buttons = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            var later = new Button { Text = "Remind me tomorrow", AutoSize = true, MinimumSize = new Size(90, 32), DialogResult = DialogResult.Cancel };
-            later.Click += delegate { PostponeRequested?.Invoke(); Close(); };
-            install = new Button { Text = "Update", AutoSize = true, MinimumSize = new Size(90, 32), Enabled = false };
-            install.Click += delegate { InstallRequested?.Invoke(); };
-            buttons.Controls.Add(later);
-            buttons.Controls.Add(install);
-            layout.Controls.Add(buttons);
+            layout.Controls.Add(releaseLink, 0, 3);
+
             Controls.Add(layout);
+            Controls.Add(footer);
+            AcceptButton = install;
             CancelButton = later;
+            RefreshLanguage();
+        }
+
+        internal void RefreshLanguage()
+        {
+            SuspendLayout();
+            try
+            {
+                if (bodyFont == null || chineseFont != L10n.IsSimplifiedChinese)
+                {
+                    chineseFont = L10n.IsSimplifiedChinese;
+                    Font previousBody = bodyFont;
+                    Font previousHeading = headingFont;
+                    bodyFont = LocalizedUiFont.Create("Segoe UI", 10f, FontStyle.Regular);
+                    headingFont = LocalizedUiFont.Create("Segoe UI", 16f, FontStyle.Bold);
+                    Font = bodyFont;
+                    heading.Font = headingFont;
+                    previousBody?.Dispose();
+                    previousHeading?.Dispose();
+                }
+
+                Text = L10n.Text("UpdateWindowTitle");
+                AccessibleName = Text;
+                heading.Text = L10n.Text("Updates");
+                installedVersion.Text = L10n.Text("InstalledVersion", version);
+                releaseLink.Text = L10n.Text("OpenReleases");
+                install.Text = L10n.Text("Update");
+                later.Text = L10n.Text("RemindTomorrow");
+            }
+            finally { ResumeLayout(true); }
         }
 
         public void SetStatus(string text, bool canInstall)
@@ -291,6 +426,31 @@ namespace VerticalAppSwitcher
             status.Text = text;
             status.AccessibleName = text;
             install.Enabled = canInstall;
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            DarkHudTheme.ApplyDarkTitleBar(Handle);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing)
+            {
+                bodyFont?.Dispose();
+                headingFont?.Dispose();
+            }
+        }
+
+        private static HudButton MakeButton(bool primary)
+        {
+            return new HudButton
+            {
+                IsPrimary = primary,
+                MinimumSize = new Size(96, 38)
+            };
         }
     }
 }

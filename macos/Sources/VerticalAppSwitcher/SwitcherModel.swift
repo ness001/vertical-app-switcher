@@ -4,7 +4,12 @@ import Combine
 final class SwitcherModel: ObservableObject {
     enum Tab: String, CaseIterable {
         case open = "Open", pinned = "Pinned", recent = "Recent", tray = "Menu Bar", desktops = "Spaces"
+
+        var title: String { L10n.text(rawValue) }
     }
+
+    private static let visiblePollInterval: TimeInterval = 0.4
+    private static let hiddenPollInterval: TimeInterval = 15.0
 
     @Published var tab: Tab = .open
     @Published var query = ""
@@ -13,7 +18,13 @@ final class SwitcherModel: ObservableObject {
     @Published var searchFocused = false
     @Published var overlayWidth: CGFloat = 520
     @Published var overlayHeight: CGFloat = 680
-    @Published var overlayVisible = false
+    @Published var overlayVisible = false {
+        didSet {
+            if oldValue != overlayVisible {
+                scheduleRefreshTimer()
+            }
+        }
+    }
     @Published var confirmingAction = false
     @Published var backgroundApps: [WindowEntry] = []
     @Published var desktopWindows: [WindowEntry] = []
@@ -48,7 +59,7 @@ final class SwitcherModel: ObservableObject {
         do { state = try store.load() }
         catch {
             canPersist = false
-            message = "Saved settings could not be read: \(error.localizedDescription). The existing file will not be overwritten."
+            message = L10n.text("Saved settings could not be read: %@. The existing file will not be overwritten.", error.localizedDescription)
         }
         if demo {
             hasSnapshot = true
@@ -110,15 +121,38 @@ final class SwitcherModel: ObservableObject {
     }
 
     func focusSearch() { searchVisible = true; searchFocused = true }
+    func dismissSearch() { query = ""; searchVisible = false; searchFocused = false }
     func isPinned(_ entry: WindowEntry) -> Bool { state.pins.contains { $0.path == entry.app.path } }
+
+    deinit {
+        timer?.invalidate()
+        observerTimer?.invalidate()
+    }
 
     func start() {
         guard !demo else { return }
         catalog.observeFocusChanges { [weak self] _ in self?.refresh() }
         refresh()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in self?.refresh() }
+        scheduleRefreshTimer()
         observerTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             self?.catalog.synchronizeFocusObservers()
+        }
+    }
+
+    private var stopped = false
+
+    func stop() {
+        stopped = true
+        timer?.invalidate()
+        observerTimer?.invalidate()
+    }
+
+    private func scheduleRefreshTimer() {
+        timer?.invalidate()
+        guard !demo, !stopped else { return }
+        let interval = overlayVisible ? Self.visiblePollInterval : Self.hiddenPollInterval
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            self?.refresh()
         }
     }
 
@@ -134,7 +168,7 @@ final class SwitcherModel: ObservableObject {
     }
 
     func refresh() {
-        guard !scanning, !demo else { return }
+        guard !scanning, !demo, !stopped else { return }
         scanning = true
         let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
         worker.async { [weak self] in
@@ -147,6 +181,7 @@ final class SwitcherModel: ObservableObject {
 
     private func apply(_ snapshot: CatalogSnapshot, focusedID: String?, scannedPID: pid_t?) {
         scanning = false
+        guard !stopped else { return }
         let oldIndex = entries.firstIndex { $0.id == selectedID } ?? 0
         trusted = WindowCatalog.isTrusted
         if let focusedID { sequence += 1; ranks[focusedID] = sequence }
@@ -166,7 +201,7 @@ final class SwitcherModel: ObservableObject {
             if !snapshot.windows.contains(where: { $0.id == id }) {
                 pendingCloses.removeValue(forKey: id)
             } else if Date().timeIntervalSince(requested) >= 3 {
-                message = "The window is still open. The app may need confirmation or may not support closing through Accessibility. Open it and close it there."
+                message = L10n.text("The window is still open. The app may need confirmation or may not support closing through Accessibility. Open it and close it there.")
                 pendingCloses.removeValue(forKey: id)
             }
         }
@@ -244,7 +279,7 @@ final class SwitcherModel: ObservableObject {
     func togglePin(_ entry: WindowEntry? = nil) {
         guard let entry = entry ?? selected else { return }
         guard canPersist || demo else {
-            message = "Pinned apps could not be saved because the settings file could not be read."
+            message = L10n.text("Pinned apps could not be saved because the settings file could not be read.")
             return
         }
         var next = state
@@ -255,7 +290,7 @@ final class SwitcherModel: ObservableObject {
             reconcileSelection()
         } catch {
             DiagnosticLog.shared.write("Pin persistence failed: \(error.localizedDescription)")
-            message = "Pinned apps could not be saved: \(error.localizedDescription)"
+            message = L10n.text("Pinned apps could not be saved: %@", error.localizedDescription)
         }
     }
 
@@ -267,14 +302,14 @@ final class SwitcherModel: ObservableObject {
                 message = error
             } else {
                 pendingCloses[entry.id] = Date()
-                message = "Close requested for \(entry.app.name)."
+                message = L10n.text("Close requested for %@.", entry.app.name)
             }
             refresh()
         } else if state.closedWindows.contains(where: {
             $0.id == ClosedWindowIdentity(app: entry.app, title: entry.title, documentURL: entry.documentURL).id
         }) {
             guard canPersist else {
-                message = "Recent apps could not be saved because the settings file could not be read."
+                message = L10n.text("Recent apps could not be saved because the settings file could not be read.")
                 return
             }
             let identity = ClosedWindowIdentity(app: entry.app, title: entry.title, documentURL: entry.documentURL)
@@ -287,10 +322,10 @@ final class SwitcherModel: ObservableObject {
                 reconcileSelection()
             } catch {
                 DiagnosticLog.shared.write("Recent persistence failed: \(error.localizedDescription)")
-                message = "Recent apps could not be saved: \(error.localizedDescription)"
+                message = L10n.text("Recent apps could not be saved: %@", error.localizedDescription)
             }
         } else {
-            message = "This app has no window to close."
+            message = L10n.text("This app has no window to close.")
         }
     }
 
@@ -299,36 +334,36 @@ final class SwitcherModel: ObservableObject {
         guard let pid = entry.pid, pid != ProcessInfo.processInfo.processIdentifier,
               let app = NSRunningApplication(processIdentifier: pid),
               app.bundleURL?.path == entry.app.path, !app.isTerminated else {
-            message = "This app is not running or can no longer be identified."
+            message = L10n.text("This app is not running or can no longer be identified.")
             return
         }
         if app.terminate() {
-            message = "Quit requested for \(entry.app.name)."
+            message = L10n.text("Quit requested for %@.", entry.app.name)
         } else {
-            message = "macOS did not allow \(entry.app.name) to quit."
+            message = L10n.text("macOS did not allow %@ to quit.", entry.app.name)
         }
         refresh()
     }
 
     func forceStop(_ entry: WindowEntry) {
         guard !demo, !confirmingAction else { return }
-        guard let pid = entry.pid,
+        guard let pid = entry.pid, pid != ProcessInfo.processInfo.processIdentifier,
               let app = NSRunningApplication(processIdentifier: pid),
               app.bundleURL?.path == entry.app.path, !app.isTerminated else {
-            message = "This app is not running or can no longer be identified."
+            message = L10n.text("This app is not running or can no longer be identified.")
             return
         }
         confirmingAction = true
         defer { confirmingAction = false }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Force quit \(entry.app.name)?"
-        alert.informativeText = "Unsaved work in all of this app’s windows may be lost. A normal close is safer."
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Force Quit")
+        alert.messageText = L10n.text("Force quit %@?", entry.app.name)
+        alert.informativeText = L10n.text("Unsaved work in all of this app’s windows may be lost. A normal close is safer.")
+        alert.addButton(withTitle: L10n.text("Cancel"))
+        alert.addButton(withTitle: L10n.text("Force Quit"))
         guard alert.runModal() == .alertSecondButtonReturn else { return }
         guard app.bundleURL?.path == entry.app.path, !app.isTerminated else { return }
-        if !app.forceTerminate() { message = "macOS did not allow this app to be force quit." }
+        if !app.forceTerminate() { message = L10n.text("macOS did not allow this app to be force quit.") }
         DiagnosticLog.shared.write("User-confirmed force quit requested for process \(pid)")
         refresh()
     }
@@ -344,7 +379,7 @@ final class SwitcherModel: ObservableObject {
             return true
         } catch {
             DiagnosticLog.shared.write("Shortcut persistence failed: \(error.localizedDescription)")
-            message = "The shortcut could not be saved: \(error.localizedDescription)"
+            message = L10n.text("The shortcut could not be saved: %@", error.localizedDescription)
             return false
         }
     }
@@ -360,7 +395,7 @@ final class SwitcherModel: ObservableObject {
             return true
         } catch {
             DiagnosticLog.shared.write("Appearance persistence failed: \(error.localizedDescription)")
-            message = "The appearance could not be saved: \(error.localizedDescription)"
+            message = L10n.text("The appearance could not be saved: %@", error.localizedDescription)
             return false
         }
     }
@@ -370,14 +405,15 @@ final class SwitcherModel: ObservableObject {
         do { try store.save(state) }
         catch {
             DiagnosticLog.shared.write("State persistence failed: \(error.localizedDescription)")
-            message = "Settings could not be saved: \(error.localizedDescription)"
+            message = L10n.text("Settings could not be saved: %@", error.localizedDescription)
         }
     }
 
     private func showActionError(_ text: String) {
         if !demo { DiagnosticLog.shared.write("Window activation failed: \(text)") }
         let alert = NSAlert()
-        alert.messageText = "Unable to switch windows"
+        alert.messageText = L10n.text("Unable to switch windows")
+        alert.addButton(withTitle: L10n.text("OK"))
         alert.informativeText = text
         alert.runModal()
     }

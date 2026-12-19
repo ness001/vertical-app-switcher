@@ -41,9 +41,9 @@ jobs:
           [xml]$windows = Get-Content windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj -Raw
           [xml]$macos = Get-Content macos/Info.plist -Raw
           $windowsVersion = [string]$windows.Project.PropertyGroup.Version
-          $versionKey = $macos.plist.dict.SelectNodes('key') | Where-Object { $_.InnerText -eq 'VerticalAppSwitcherReleaseVersion' }
-          $macosVersion = [string]$versionKey.NextSibling.InnerText
-          if ($windowsVersion -cne $macosVersion) {
+          $versionNode = $macos.SelectSingleNode("//dict/key[text()='VerticalAppSwitcherReleaseVersion']/following-sibling::string[1]")
+          $macosVersion = if ($null -ne $versionNode) { [string]$versionNode.InnerText } else { "" }
+          if (-not $macosVersion -or $windowsVersion -cne $macosVersion) {
             throw "Platform versions differ: Windows $windowsVersion, macOS $macosVersion."
           }
 
@@ -71,6 +71,16 @@ jobs:
           ./scripts/Publish-Release.ps1
           -RuntimeIdentifier $env:PACKAGE_RUNTIME
           -Version $env:PACKAGE_VERSION
+
+      - name: Verify real package archive
+        env:
+          PACKAGE_VERSION: ${{ inputs.version }}
+          PACKAGE_RUNTIME: ${{ matrix.runtime }}
+        run: >-
+          dotnet run --project windows/test/UpdateChecksTests/UpdateChecksTests.csproj
+          --configuration Release --
+          "bin/release/VerticalAppSwitcher-$($env:PACKAGE_VERSION)-$($env:PACKAGE_RUNTIME).zip"
+          "$($env:PACKAGE_RUNTIME)"
 
       - name: Upload package and checksum
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

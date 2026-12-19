@@ -186,7 +186,7 @@ namespace VerticalAppSwitcher
 
             if (selectedIndex != index)
             {
-                actionStatus = null;
+                actionMessage = null;
             }
 
             selectedIndex = index;
