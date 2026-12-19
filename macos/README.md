@@ -150,6 +150,7 @@ contain local names/paths. Old core settings migrate without resetting pins.
 ```bash
 swift test --package-path macos
 xcrun swiftc macos/Sources/VerticalAppSwitcher/Updates.swift \
+  macos/Sources/VerticalAppSwitcher/UpdateArchive.swift \
   macos/Sources/VerticalAppSwitcher/UpdatesInstaller.swift \
   macos/Tests/UpdateChecks.swift -o /tmp/update-checks
 /tmp/update-checks

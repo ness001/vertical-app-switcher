@@ -51,7 +51,7 @@ dotnet run --project .\windows\test\UpdateChecksTests\UpdateChecksTests.csproj -
 swift test --package-path macos
 xcrun swiftc macos/Sources/VerticalAppSwitcher/{Appearance,State,GlobalShortcut,WindowCatalog,MacSpaces,MenuBarAppCatalog,ClosedWindowTracker,WindowFocusObserver,DiagnosticLog,SwitcherModel}.swift macos/Tests/SmokeChecks.swift -o "$TMPDIR/model-checks"
 "$TMPDIR/model-checks"
-xcrun swiftc macos/Sources/VerticalAppSwitcher/Updates.swift macos/Sources/VerticalAppSwitcher/UpdatesInstaller.swift macos/Tests/UpdateChecks.swift -o "$TMPDIR/update-checks"
+xcrun swiftc macos/Sources/VerticalAppSwitcher/Updates.swift macos/Sources/VerticalAppSwitcher/UpdateArchive.swift macos/Sources/VerticalAppSwitcher/UpdatesInstaller.swift macos/Tests/UpdateChecks.swift -o "$TMPDIR/update-checks"
 "$TMPDIR/update-checks"
 ```
 
