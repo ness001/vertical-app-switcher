@@ -103,12 +103,48 @@ def build():
         sys.exit(rc)
 
 
+BUDGETS = {
+    "startup_ms": 1500.0,
+    "idle_cpu_pct": 1.0,
+    "open_p95": 150.0,
+    "growth_private_mb": 25.0,
+    "growth_gdi": 50.0,
+    "growth_handles": 100.0,
+}
+
+TRACED_P95_BUDGETS = {
+    "paint": 16.7,
+    "key_row": 30.0,
+    "key_tab": 40.0,
+    "search_filter": 15.0,
+}
+
+
+def check_budgets(results):
+    failures = []
+    for key, limit in BUDGETS.items():
+        raw = results.get(key)
+        if raw is None:
+            continue
+        value = float(raw)
+        if value > limit:
+            failures.append(f"{key}={value:.2f} > {limit:.2f}")
+    traced = results.get("traced") or {}
+    for key, limit in TRACED_P95_BUDGETS.items():
+        entry = traced.get(key) or {}
+        if entry.get("n") and float(entry["p95"]) > limit:
+            failures.append(f"traced.{key}.p95={float(entry['p95']):.2f} > {limit:.2f}")
+    return failures
+
+
 def parse_args():
     parser = argparse.ArgumentParser(
         description="Run the per-path Windows performance audit for Vertical App Switcher.")
     parser.add_argument("tag", nargs="?", default="run", help="Tag for results-<tag>.json")
     parser.add_argument("--build", action="store_true",
                         help="Run UpdateChecksTests and windows/Build.ps1 before measuring")
+    parser.add_argument("--check-budgets", action="store_true",
+                        help="Exit non-zero if any documented performance budget is exceeded")
     return parser.parse_args()
 
 
@@ -155,6 +191,15 @@ def main():
             print(f"{k:24s} n={s['n']:4d} p50={s['p50']:8.2f} p95={s['p95']:8.2f} max={s['max']:8.2f} ms")
         else:
             print(f"{k:24s} n=0")
+
+    if args.check_budgets:
+        failures = check_budgets(results)
+        if failures:
+            print("\nBUDGET FAILURES:")
+            for item in failures:
+                print("  - " + item)
+            sys.exit(1)
+        print("\nAll performance budgets passed.")
 
 
 if __name__ == "__main__":
