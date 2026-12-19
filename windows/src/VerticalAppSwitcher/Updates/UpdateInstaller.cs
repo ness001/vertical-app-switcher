@@ -186,6 +186,7 @@ namespace VerticalAppSwitcher
                     throw new InvalidOperationException("The new app did not start. Restoring the previous files.");
                 }
 
+                PruneOldBackups(directory, backup);
                 return backup;
             }
             catch (UpdateStillRunningException)
@@ -219,6 +220,26 @@ namespace VerticalAppSwitcher
 
                 throw new IOException("The update failed. Previous files were restored. " + failure.Message, failure);
             }
+        }
+
+        internal static void PruneOldBackups(string directory, string keepBackupPath)
+        {
+            try
+            {
+                foreach (string candidate in Directory.GetDirectories(directory, ".update-backup-*"))
+                {
+                    if (string.Equals(candidate, keepBackupPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    try { Directory.Delete(candidate, true); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         private static bool TryRestart(string target)

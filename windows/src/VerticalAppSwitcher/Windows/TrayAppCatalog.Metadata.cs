@@ -142,6 +142,11 @@ namespace VerticalAppSwitcher
             string name;
             if (!DisplayNameCache.TryGetValue(key, out name))
             {
+                if (DisplayNameCache.Count >= 512)
+                {
+                    DisplayNameCache.Clear();
+                }
+
                 name = ReadDisplayName(executablePath, processName, tooltip);
                 DisplayNameCache[key] = name;
             }

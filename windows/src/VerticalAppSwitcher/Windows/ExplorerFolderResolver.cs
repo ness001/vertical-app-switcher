@@ -14,6 +14,8 @@ namespace VerticalAppSwitcher
 {
     internal static class ExplorerFolderResolver
     {
+        private const int MaximumCacheEntries = 256;
+
         private static readonly Dictionary<IntPtr, CachedFolder> Cache =
             new Dictionary<IntPtr, CachedFolder>();
 
@@ -36,6 +38,11 @@ namespace VerticalAppSwitcher
             {
                 lock (Cache)
                 {
+                    if (Cache.Count >= MaximumCacheEntries && !Cache.ContainsKey(handle))
+                    {
+                        Cache.Clear();
+                    }
+
                     Cache[handle] = new CachedFolder(title, path);
                 }
             }

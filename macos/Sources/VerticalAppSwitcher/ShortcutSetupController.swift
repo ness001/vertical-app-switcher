@@ -176,12 +176,12 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
 
     private func showCheck() {
         if let error = shortcut.check(candidate) {
-            feedback.stringValue = error
+            feedback.stringValue = "Unavailable: \(error)"
             feedback.textColor = .systemRed
         } else {
             feedback.stringValue = candidate == .none
-                ? "Saving will disable the shortcut. The menu-bar icon remains available."
-                : "Available now. Availability will be checked again when saving."
+                ? "Disabled: Saving will disable the shortcut. The menu-bar icon remains available."
+                : "Available: Available now. Availability will be checked again when saving."
             feedback.textColor = .secondaryLabelColor
         }
     }
@@ -222,12 +222,12 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
     @objc private func save() {
         stopRecording()
         if let error = shortcut.check(candidate) {
-            feedback.stringValue = error
+            feedback.stringValue = "Unavailable: \(error)"
             feedback.textColor = .systemRed
             return
         }
         guard onSave(candidate) else {
-            feedback.stringValue = "The shortcut could not be saved. The previous shortcut is unchanged."
+            feedback.stringValue = "Error: The shortcut could not be saved. The previous shortcut is unchanged."
             feedback.textColor = .systemRed
             return
         }
