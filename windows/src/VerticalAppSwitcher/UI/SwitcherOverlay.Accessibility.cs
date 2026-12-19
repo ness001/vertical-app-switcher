@@ -281,8 +281,11 @@ namespace VerticalAppSwitcher
 
             public override string KeyboardShortcut
             {
-                get { return index >= 0 && index < 9 && index < overlay.VisibleWindows.Count
-                    ? overlay.GetNumberShortcutLabel(index) : string.Empty; }
+                get
+                {
+                    return index >= 0 && index < 9 && index < overlay.VisibleWindows.Count
+                        ? overlay.GetNumberShortcutLabel(index) : string.Empty;
+                }
             }
 
             public override string DefaultAction

@@ -106,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         stopForExit()
     }
 
+    @MainActor
     private func stopForExit() {
         guard !stoppedForExit else { return }
         stoppedForExit = true
@@ -189,6 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return languageItem
     }
 
+    @MainActor
     @objc private func changeLanguage(_ sender: NSMenuItem) {
         guard !restartingForLanguage, updater?.installing != true,
               let preference = sender.representedObject as? String, preference != L10n.preference else { return }
@@ -203,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         DispatchQueue.main.async { self.restartInBackground() }
     }
 
+    @MainActor
     private func restartInBackground() {
         NSStatusBar.system.removeStatusItem(statusItem)
         shortcutSetup?.close()

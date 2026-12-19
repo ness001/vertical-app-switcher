@@ -18,4 +18,5 @@ jobs:
   build:
     uses: ./.github/workflows/build-packages.yml
     with:
-      version: 0.0.0-ci.${{ github.run_number }}
+      # The real updater validates stable versions; artifacts are scoped to this run.
+      version: '0.0.0'
