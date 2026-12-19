@@ -33,7 +33,7 @@ settings, and `switcher.log` holds diagnostics.
 ## Build and app lifecycle
 
 Run commands from the repository root in Windows PowerShell. The project at
-`src\VerticalAppSwitcher\VerticalAppSwitcher.csproj` uses native Windows Forms,
+`windows\src\VerticalAppSwitcher\VerticalAppSwitcher.csproj` (in `windows\VerticalAppSwitcher.sln`) uses native Windows Forms,
 targets `net10.0-windows`, and needs the .NET 10 SDK to build. The default target
 is Windows x64. Developer builds are framework-dependent and need the matching
 .NET 10 Desktop Runtime.
@@ -41,10 +41,10 @@ is Windows x64. Developer builds are framework-dependent and need the matching
 Build only if the changed code has not already been built:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows\Build.ps1
 ```
 
-`Build.ps1` publishes Release output under `bin\publish\win-x64`, with `LICENSE`
+`windows\Build.ps1` publishes Release output under `bin\publish\win-x64`, with `LICENSE`
 and `NOTICE` beside the single-file executable. It copies the executable to the
 ignored developer folder `bin\dev\win-x64\VerticalAppSwitcher.exe`.
 Before replacement, it finds a running instance by its full executable path,
@@ -194,9 +194,9 @@ Include normal closing or disposal of a test overlay. For a real app exit,
 use only a task-approved normal shutdown and restore the app as needed.
 
 A focused harness must use the current source project at
-`src\VerticalAppSwitcher\VerticalAppSwitcher.csproj`. After the default build,
+`windows\src\VerticalAppSwitcher\VerticalAppSwitcher.csproj`. After the default build,
 the managed assembly is
-`src\VerticalAppSwitcher\bin\Release\net10.0-windows\win-x64\VerticalAppSwitcher.dll`.
+`windows\src\VerticalAppSwitcher\bin\Release\net10.0-windows\win-x64\VerticalAppSwitcher.dll`.
 Use `win-arm64` instead of `win-x64` for an Arm build. Do not use a DLL from an
 old root build or a previous temporary fixture.
 
@@ -216,7 +216,7 @@ second display or scale was used, record that limit.
 Run the dependency-free update check executable on Windows:
 
 ```powershell
-dotnet run --project tests/UpdateChecks/UpdateChecks.csproj --configuration Release
+dotnet run --project windows/test/UpdateChecksTests/UpdateChecksTests.csproj --configuration Release
 ```
 
 It checks version and architecture selection, trusted asset URLs, checksum
@@ -233,7 +233,7 @@ files in its own folder.
 For a freshly published local x64 package, also validate the real archive:
 
 ```powershell
-dotnet run --project tests/UpdateChecks/UpdateChecks.csproj --configuration Release -- `
+dotnet run --project windows/test/UpdateChecksTests/UpdateChecksTests.csproj --configuration Release -- `
     bin/release/VerticalAppSwitcher-0.2.0-win-x64.zip win-x64
 ```
 

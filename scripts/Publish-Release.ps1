@@ -12,8 +12,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root 'src\VerticalAppSwitcher\VerticalAppSwitcher.csproj'
-$icon = Join-Path $root 'src\VerticalAppSwitcher\Assets\AppIcon.ico'
+$project = Join-Path $root 'windows\src\VerticalAppSwitcher\VerticalAppSwitcher.csproj'
+$icon = Join-Path $root 'windows\src\VerticalAppSwitcher\Assets\AppIcon.ico'
 
 foreach ($part in ($Version.Split('-')[0].Split('.'))) {
     if ([long]$part -gt 65534) {

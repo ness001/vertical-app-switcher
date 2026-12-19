@@ -6,6 +6,7 @@ Notable changes to Vertical App Switcher are documented here.
 
 ### Changed
 
+- Organize the Windows and macOS implementations into peer `windows/` and `macos/` directories, add `windows/VerticalAppSwitcher.sln`, and move source-build instructions from `README.md` into `CONTRIBUTING.md`.
 - Move Windows developer builds into the ignored `bin/dev/<runtime>` folder so local release updates do not place generated files in the source root.
 - Align the Windows and macOS source versions with the latest release and verify that both platform versions match in CI.
 - Add contributor instructions, security reporting guidance, issue and pull request templates, and repository formatting defaults.

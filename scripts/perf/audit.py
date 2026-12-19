@@ -4,7 +4,7 @@ Usage: python scripts/perf/audit.py <tag> [--build]
   Restarts the developer app (bin/dev/win-x64/VerticalAppSwitcher.exe), drives every main path with
   synthetic keyboard and mouse input, prints the results, and saves results-<tag>.json. Compare runs
   with compare.py.
-  --build first runs the UpdateChecks tests and Build.ps1.
+  --build first runs the UpdateChecksTests checks and windows/Build.ps1.
   Output folder: %VAS_PERF_DIR%, or %TEMP%\\vas-perf when it is not set.
 
 Needs the opt-in app timing (VAS_PERF_TRACE=1, see SwitcherOverlay.PerfTrace).
@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 PERF = os.environ.get("VAS_PERF_DIR") or os.path.join(os.environ["TEMP"], "vas-perf")
 LOG = os.path.join(os.environ["LOCALAPPDATA"], "VerticalAppSwitcher", "switcher.log")
-OVERLAY = os.path.join(REPO, "src", "VerticalAppSwitcher", "UI", "SwitcherOverlay.cs")
+OVERLAY = os.path.join(REPO, "windows", "src", "VerticalAppSwitcher", "UI", "SwitcherOverlay.cs")
 TAG = next((a for a in sys.argv[1:] if not a.startswith("--")), "run")
 
 
@@ -90,12 +90,12 @@ def parse(lines):
 
 
 def build():
-    rc, out = sh(["dotnet", "run", "--project", "tests/UpdateChecks/UpdateChecks.csproj", "--configuration", "Release"])
+    rc, out = sh(["dotnet", "run", "--project", "windows/test/UpdateChecksTests/UpdateChecksTests.csproj", "--configuration", "Release"])
     print("tests: " + (out.strip().splitlines()[-1] if out.strip() else "") + f" exit={rc}")
     if rc != 0:
         print(out[-3000:])
         sys.exit(rc)
-    rc, out = sh(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "Build.ps1"])
+    rc, out = sh(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "windows/Build.ps1"])
     print("build: " + " | ".join(l for l in out.splitlines() if "error" in l or "warning CS" in l or "Built " in l)
           + f" exit={rc}")
     if rc != 0:
