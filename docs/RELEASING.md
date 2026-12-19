@@ -11,7 +11,7 @@ Starting the desktop app or editing an uncommitted file does not publish code.
 | --- | --- | --- |
 | `ci.yml` — CI | Pull request to `main`, push to `main`, or manual run | Builds both architectures and saves check-build artifacts for 14 days. |
 | `build-packages.yml` — Build packages | Called by CI or Release | Runs update checks on x64, then builds both architecture packages. |
-| `macos.yml` — macOS packages | macOS pull requests/main changes, manual run, or Release call | Runs core/offline updater checks and builds universal macOS ZIP plus checksum. |
+| `macos.yml` — macOS packages | Pull request to `main`, matching push to `main`, manual run, or Release call | Runs core/offline updater checks and builds universal macOS ZIP plus checksum. |
 | `release.yml` — Release | Push to `main`, version-tag push, or manual run | Selects the version, builds and checks packages, then publishes a GitHub Release. |
 
 CI uses `0.0.0-ci.<run-number>` for its check artifacts. Release builds use the

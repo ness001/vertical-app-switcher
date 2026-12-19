@@ -654,8 +654,10 @@ Stored data:
 - Display title and process name.
 - Recent close timestamp.
 
-Writes use a temporary file followed by `File.Replace` or `File.Move`. Invalid
-JSON is reported as an explicit error; the app does not silently discard it.
+Writes use a temporary file followed by `File.Replace` or `File.Move`. Corrupt
+JSON is preserved beside the original file with a `.corrupt` suffix, logged to
+`switcher.log`, and replaced in memory with default settings/empty state so the
+app still starts cleanly.
 
 Startup registration path:
 
@@ -678,6 +680,10 @@ Startup command:
 - The existing process composes a fresh list and opens its overlay.
 - An internal `--shutdown` launch posts `WM_EXIT_SWITCHER` so the build can
   request a normal exit of the exact running instance.
+- `--show` requests the running instance (or a fresh instance) to open the
+  overlay immediately, `--apply-update <plan.json>` runs the detached update
+  helper, and `--update-ready <token>` signals startup completion after an
+  update.
 - Dispose order disables the tray icon, unregisters input, stops trackers, and
   disposes UI resources.
 
@@ -689,7 +695,7 @@ Log path:
 %LOCALAPPDATA%\VerticalAppSwitcher\switcher.log
 ```
 
-The log records:
+The log rotates to `switcher.log.old` once it reaches 1 MB and records:
 
 - Application start/stop.
 - Global shortcut registration and invocation.
@@ -697,6 +703,10 @@ The log records:
 - Recent-history updates.
 - Optional shortcut conflicts.
 - Input, persistence, activation, and cleanup errors.
+
+Setting `VAS_PERF_TRACE=1` (or passing `--perf-trace`) enables open-latency
+step timings written to `%LOCALAPPDATA%\VerticalAppSwitcher\perf.log` for
+`scripts/perf/audit.py`.
 
 Fatal startup exceptions display a message box and are written to the log.
 Recoverable runtime failures use a tray notification or a confirmation dialog.
