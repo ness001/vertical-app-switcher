@@ -17,8 +17,15 @@ private final class AppIconCache {
 }
 
 struct SwitcherView: View {
+    private enum FocusedControl: Hashable {
+        case dismissMessage
+        case clearSearch
+        case tab(SwitcherModel.Tab)
+    }
+
     @ObservedObject var model: SwitcherModel
     @FocusState private var searchFocused: Bool
+    @FocusState private var focusedControl: FocusedControl?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var restoringScroll = false
 
@@ -39,8 +46,13 @@ struct SwitcherView: View {
                         Image(systemName: "xmark")
                             .frame(minWidth: 28, minHeight: 28)
                             .contentShape(Rectangle())
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .strokeBorder(focusedControl == .dismissMessage ? accent : .clear, lineWidth: 2)
+                            )
                     }
                         .buttonStyle(.plain)
+                        .focused($focusedControl, equals: .dismissMessage)
                         .help("Dismiss message")
                         .accessibilityLabel("Dismiss message")
                 }.foregroundStyle(.secondary).padding(12).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
@@ -80,7 +92,12 @@ struct SwitcherView: View {
                                 RoundedRectangle(cornerRadius: 10).fill(.background.opacity(0.8)).shadow(color: .black.opacity(0.07), radius: 3, y: 1)
                             }
                         }
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10)
+                                .strokeBorder(focusedControl == .tab(tab) ? accent : .clear, lineWidth: 2)
+                        )
                 }.buttonStyle(.plain)
+                    .focused($focusedControl, equals: .tab(tab))
                     .accessibilityAddTraits(model.tab == tab ? [.isSelected] : [])
             }
         }.padding(4).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
@@ -104,8 +121,13 @@ struct SwitcherView: View {
                         .foregroundStyle(.secondary)
                         .frame(minWidth: 28, minHeight: 28)
                         .contentShape(Rectangle())
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .strokeBorder(focusedControl == .clearSearch ? accent : .clear, lineWidth: 2)
+                        )
                 }
                     .buttonStyle(.plain)
+                    .focused($focusedControl, equals: .clearSearch)
                     .help("Clear search")
                     .accessibilityLabel("Clear search")
             }

@@ -105,6 +105,7 @@ def build():
 
 BUDGETS = {
     "startup_ms": 1500.0,
+    "startup_post_ms": 1500.0,
     "idle_cpu_pct": 1.0,
     "open_p95": 150.0,
     "growth_private_mb": 25.0,
@@ -125,14 +126,21 @@ def check_budgets(results):
     for key, limit in BUDGETS.items():
         raw = results.get(key)
         if raw is None:
+            failures.append(f"{key}=missing (expected <= {limit:.2f})")
             continue
         value = float(raw)
         if value > limit:
             failures.append(f"{key}={value:.2f} > {limit:.2f}")
-    traced = results.get("traced") or {}
+    traced = results.get("traced")
+    if not isinstance(traced, dict):
+        failures.append("traced=missing")
+        return failures
     for key, limit in TRACED_P95_BUDGETS.items():
-        entry = traced.get(key) or {}
-        if entry.get("n") and float(entry["p95"]) > limit:
+        entry = traced.get(key)
+        if not isinstance(entry, dict) or not entry.get("n"):
+            failures.append(f"traced.{key}=empty (expected n > 0)")
+            continue
+        if float(entry["p95"]) > limit:
             failures.append(f"traced.{key}.p95={float(entry['p95']):.2f} > {limit:.2f}")
     return failures
 
