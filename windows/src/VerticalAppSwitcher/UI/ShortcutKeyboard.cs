@@ -23,7 +23,7 @@ namespace VerticalAppSwitcher
                     | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw
                     | ControlStyles.Selectable, true);
                 TabStop = true;
-                BackColor = Color.FromArgb(234, 239, 247);
+                BackColor = SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(234, 239, 247);
                 Cursor = Cursors.Hand;
                 AddRow(
                     Key("Esc", Keys.Escape), Key("F1", Keys.F1), Key("F2", Keys.F2),
@@ -96,12 +96,13 @@ namespace VerticalAppSwitcher
                 base.OnPaint(eventArgs);
                 Graphics graphics = eventArgs.Graphics;
                 graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var normalBrush = new SolidBrush(Color.White))
+                bool highContrast = SystemInformation.HighContrast;
+                using (var normalBrush = new SolidBrush(highContrast ? SystemColors.ButtonFace : Color.White))
                 using (var selectedBrush = new SolidBrush(Accent))
-                using (var hoverBrush = new SolidBrush(Color.FromArgb(223, 229, 253)))
-                using (var disabledBrush = new SolidBrush(Color.FromArgb(224, 231, 241)))
-                using (var border = new Pen(Color.FromArgb(172, 184, 204)))
-                using (var selectedBorder = new Pen(Accent))
+                using (var hoverBrush = new SolidBrush(highContrast ? SystemColors.ControlLight : Color.FromArgb(223, 229, 253)))
+                using (var disabledBrush = new SolidBrush(highContrast ? SystemColors.Window : Color.FromArgb(224, 231, 241)))
+                using (var border = new Pen(highContrast ? SystemColors.WindowText : Color.FromArgb(172, 184, 204)))
+                using (var selectedBorder = new Pen(highContrast ? SystemColors.HighlightText : Accent))
                 {
                     for (int index = 0; index < keys.Count; index++)
                     {
@@ -116,15 +117,15 @@ namespace VerticalAppSwitcher
                         }
 
                         TextRenderer.DrawText(graphics, key.Text, Font, key.Bounds,
-                            selected ? Color.White : key.Enabled ? Ink : Muted,
+                            selected ? AccentText : key.Enabled ? Ink : Muted,
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter
                                 | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
                         if (Focused && index == focusedIndex)
                         {
                             Rectangle focus = key.Bounds;
                             focus.Inflate(-4, -4);
-                            ControlPaint.DrawFocusRectangle(graphics, focus, selected ? Color.White : Accent,
-                                selected ? Accent : Color.White);
+                            ControlPaint.DrawFocusRectangle(graphics, focus, selected ? AccentText : Accent,
+                                selected ? Accent : Surface);
                         }
                     }
                 }

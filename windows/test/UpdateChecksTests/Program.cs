@@ -71,6 +71,78 @@ internal static class Program
                     "Corrupt settings did not recover to defaults");
                 Assert(File.Exists(settingsPath + ".corrupt"), "Corrupt settings file was not preserved");
             });
+            Check("app state store pin, recent cap, compose, and corrupt recovery", () =>
+            {
+                string statePath = Path.Combine(root, "state.json");
+                var store = new AppStateStore(statePath);
+                string exeA = Path.Combine(root, "app-a.exe");
+                string exeB = Path.Combine(root, "app-b.exe");
+                File.WriteAllText(exeA, string.Empty);
+                File.WriteAllText(exeB, string.Empty);
+
+                using var winA = new AppWindow(IntPtr.Zero, 10, "App A", "app-a", exeA, exeA, null, false);
+                using var winB = new AppWindow(IntPtr.Zero, 20, "App B", "app-b", exeB, exeB, null, false);
+                Assert(store.TogglePin(winA), "First TogglePin should pin");
+                Assert(!store.TogglePin(winA), "Second TogglePin should unpin");
+                Assert(store.TogglePin(winA), "Third TogglePin should re-pin");
+
+                var closed = new List<WindowSnapshot>();
+                for (int i = 0; i < 15; i++)
+                {
+                    string recentExe = Path.Combine(root, "recent-" + i + ".exe");
+                    File.WriteAllText(recentExe, string.Empty);
+                    closed.Add(new WindowSnapshot(IntPtr.Zero, (uint)(100 + i), "Recent " + i, "recent-" + i, recentExe, recentExe, null, false, false, false, null));
+                }
+
+                IList<WindowSnapshot> accepted = store.AddRecentlyClosed(closed);
+                Assert(accepted.Count == 15, "Expected all valid snapshots to be accepted");
+
+                var reopenedStore = new AppStateStore(statePath);
+                using AppWindowCollection composed = reopenedStore.Compose(new AppWindowCollection(new List<AppWindow>
+                {
+                    new AppWindow(new IntPtr(1), 20, "App B", "app-b", exeB, exeB, null, false)
+                }));
+                Assert(composed.Count == 14, "Expected 1 active + 12 recent cap + 1 pinned offline app");
+                Assert(composed.Any(item => item.IdentityKey == winA.IdentityKey && item.IsPinned && !item.IsRecent),
+                    "Pinned offline app missing from composed collection");
+                Assert(composed.Count(item => item.IsRecent) == 12, "Recent apps cap of 12 not enforced");
+
+                File.WriteAllText(statePath, "{ corrupt state");
+                var corruptStore = new AppStateStore(statePath);
+                Assert(File.Exists(statePath + ".corrupt"), "Corrupt state.json was not preserved as .corrupt");
+                using AppWindowCollection emptyComposed = corruptStore.Compose(new AppWindowCollection(new List<AppWindow>()));
+                Assert(emptyComposed.Count == 0, "Corrupt state did not fall back to empty defaults");
+            });
+            Check("switcher overlay accessibility tree exposes chip, tabs, and rows", () =>
+            {
+                using var overlay = new SwitcherOverlay();
+                string exe = Path.Combine(root, "overlay-app.exe");
+                File.WriteAllText(exe, string.Empty);
+                var collection = new AppWindowCollection(new List<AppWindow>
+                {
+                    new AppWindow(new IntPtr(101), 101, "Alpha Editor", "alpha", exe, exe, null, false),
+                    new AppWindow(new IntPtr(102), 102, "Beta Terminal", "beta", exe, exe, null, false)
+                });
+                overlay.ShowWindows(collection, false);
+                try
+                {
+                    AccessibleObject rootAcc = overlay.AccessibilityObject;
+                    Assert(rootAcc.Role == AccessibleRole.Dialog, "Overlay root accessible role should be Dialog");
+                    Assert(rootAcc.GetChildCount() == 1 + 5 + 2, "Expected chip + 5 tabs + 2 visible rows");
+                    AccessibleObject chip = rootAcc.GetChild(0);
+                    Assert(chip != null && chip.Role == AccessibleRole.PushButton, "Child 0 should be shortcut chip button");
+                    AccessibleObject openTab = rootAcc.GetChild(1);
+                    Assert(openTab != null && openTab.Role == AccessibleRole.PageTab && openTab.Name.StartsWith("Open", StringComparison.Ordinal),
+                        "Child 1 should be Open tab");
+                    AccessibleObject firstRow = rootAcc.GetChild(6);
+                    Assert(firstRow != null && firstRow.Role == AccessibleRole.ListItem && firstRow.Name == "Alpha Editor",
+                        "Child 6 should be first visible window row");
+                }
+                finally
+                {
+                    overlay.Hide();
+                }
+            });
             Check("overlay theme palette switches for High Contrast", () =>
             {
                 OverlayThemePalette dark = OverlayThemePalette.ForHighContrast(false);

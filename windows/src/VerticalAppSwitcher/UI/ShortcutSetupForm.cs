@@ -7,9 +7,12 @@ namespace VerticalAppSwitcher
 {
     internal sealed partial class ShortcutSetupForm : Form, IMessageFilter
     {
-        private static readonly Color Ink = Color.FromArgb(26, 34, 53);
-        private static readonly Color Muted = Color.FromArgb(78, 91, 113);
-        private static readonly Color Accent = Color.FromArgb(67, 56, 202);
+        private static Color Ink { get { return SystemInformation.HighContrast ? SystemColors.WindowText : Color.FromArgb(26, 34, 53); } }
+        private static Color Muted { get { return SystemInformation.HighContrast ? SystemColors.GrayText : Color.FromArgb(78, 91, 113); } }
+        private static Color Accent { get { return SystemInformation.HighContrast ? SystemColors.Highlight : Color.FromArgb(67, 56, 202); } }
+        private static Color AccentText { get { return SystemInformation.HighContrast ? SystemColors.HighlightText : Color.White; } }
+        private static Color Surface { get { return SystemInformation.HighContrast ? SystemColors.Window : Color.White; } }
+        private static Color PageBackground { get { return SystemInformation.HighContrast ? SystemColors.Window : Color.FromArgb(247, 249, 252); } }
         private readonly Func<ShortcutDefinition, string> applyShortcut;
         private readonly Func<ShortcutDefinition, string> checkShortcut;
         private readonly List<Font> ownedFonts = new List<Font>();
@@ -49,14 +52,14 @@ namespace VerticalAppSwitcher
             AutoScaleDimensions = new SizeF(96F, 96F);
             Font = CreateFont(10F, FontStyle.Regular);
             ClientSize = new Size(960, 772);
-            BackColor = Color.FromArgb(247, 249, 252);
+            BackColor = PageBackground;
             ForeColor = Ink;
 
             var footer = new TableLayoutPanel
             {
                 Dock = DockStyle.Bottom,
                 Height = 74,
-                BackColor = Color.White,
+                BackColor = Surface,
                 Padding = new Padding(28, 14, 28, 14),
                 ColumnCount = 3,
                 RowCount = 1
@@ -105,7 +108,7 @@ namespace VerticalAppSwitcher
                 Dock = DockStyle.Fill,
                 ColumnCount = 3,
                 RowCount = 2,
-                BackColor = Color.White,
+                BackColor = Surface,
                 Padding = new Padding(18, 12, 18, 12),
                 Margin = new Padding(0, 0, 0, 12)
             };
@@ -307,6 +310,7 @@ namespace VerticalAppSwitcher
 
         private static Button MakeButton(string text, bool primary)
         {
+            bool highContrast = SystemInformation.HighContrast;
             var button = new Button
             {
                 Text = text,
@@ -315,14 +319,20 @@ namespace VerticalAppSwitcher
                 MinimumSize = new Size(104, 42),
                 Padding = new Padding(12, 4, 12, 4),
                 FlatStyle = FlatStyle.Flat,
-                BackColor = primary ? Accent : Color.White,
-                ForeColor = primary ? Color.White : Ink,
+                BackColor = primary ? Accent : Surface,
+                ForeColor = primary ? AccentText : Ink,
                 UseVisualStyleBackColor = false,
                 Cursor = Cursors.Hand
             };
-            button.FlatAppearance.BorderColor = primary ? Accent : Color.FromArgb(172, 183, 202);
-            button.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(54, 44, 173) : Color.FromArgb(238, 242, 251);
-            button.FlatAppearance.MouseDownBackColor = primary ? Color.FromArgb(45, 36, 145) : Color.FromArgb(224, 230, 247);
+            button.FlatAppearance.BorderColor = highContrast
+                ? SystemColors.WindowText
+                : primary ? Accent : Color.FromArgb(172, 183, 202);
+            button.FlatAppearance.MouseOverBackColor = highContrast
+                ? SystemColors.Highlight
+                : primary ? Color.FromArgb(54, 44, 173) : Color.FromArgb(238, 242, 251);
+            button.FlatAppearance.MouseDownBackColor = highContrast
+                ? SystemColors.Highlight
+                : primary ? Color.FromArgb(45, 36, 145) : Color.FromArgb(224, 230, 247);
             return button;
         }
 
