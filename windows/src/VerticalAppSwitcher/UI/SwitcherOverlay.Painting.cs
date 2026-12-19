@@ -1,0 +1,344 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
+using System.Windows.Forms;
+
+namespace VerticalAppSwitcher
+{
+    internal sealed partial class SwitcherOverlay
+    {
+        protected override void OnPaint(PaintEventArgs eventArgs)
+        {
+            base.OnPaint(eventArgs);
+            long perfPaintStart = PerfTrace ? Stopwatch.GetTimestamp() : 0;
+
+            Graphics graphics = eventArgs.Graphics;
+            graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            graphics.ScaleTransform(uiScale, uiScale);
+
+            float logicalWidth = ClientSize.Width / uiScale;
+            float logicalHeight = ClientSize.Height / uiScale;
+
+            // The anti-aliased gradient panel is drawn once per size, not on every paint.
+            // Filling it was about 30% of paint time (dotnet-trace).
+            InterpolationMode panelInterpolation = graphics.InterpolationMode;
+            graphics.ResetTransform();
+            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+            graphics.DrawImage(GetPanelBackground(), new Rectangle(Point.Empty, ClientSize));
+            graphics.InterpolationMode = panelInterpolation;
+            graphics.ScaleTransform(uiScale, uiScale);
+
+            DrawHeader(graphics, logicalWidth);
+            DrawTabs(graphics, logicalWidth);
+            DrawSearch(graphics, logicalWidth);
+            DrawWindows(graphics, logicalWidth);
+            DrawFooter(graphics, logicalWidth, logicalHeight);
+            if (PerfTrace)
+            {
+                LogPaintTiming(perfPaintStart);
+            }
+        }
+
+        private void LogPaintTiming(long paintStart)
+        {
+            long now = Stopwatch.GetTimestamp();
+            string message = "perf paint=" + PerfMs(paintStart, now)
+                + " rows=" + Math.Min(visibleCapacity, VisibleWindows.Count);
+            if (perfKeyTimestamp != 0)
+            {
+                message += " key=" + perfKeyName + " keyToPaint=" + PerfMs(perfKeyTimestamp, now);
+                perfKeyTimestamp = 0;
+            }
+
+            DiagnosticLog.Write(message);
+        }
+
+        private void DrawWindows(Graphics graphics, float width)
+        {
+            if (windows == null)
+            {
+                return;
+            }
+
+            if (VisibleWindows.Count == 0)
+            {
+                using (var titleBrush = new SolidBrush(Color.FromArgb(218, 224, 234)))
+                using (var detailBrush = new SolidBrush(Color.FromArgb(151, 162, 181)))
+                {
+                    DrawCenteredString(
+                        graphics,
+                        string.IsNullOrEmpty(searchBox.Text)
+                            ? tabs[activeTab].EmptyText
+                            : "No matches",
+                        itemTitleFont,
+                        titleBrush,
+                        new RectangleF(16f, HeaderHeight + 10f, width - 32f, 24f));
+                    DrawCenteredString(
+                        graphics,
+                        !string.IsNullOrEmpty(searchBox.Text)
+                            ? "Change or clear the search."
+                            : activeTab == PinnedTab
+                                ? (gamepadInputMode
+                                    ? "Select an app in another tab, then press Y."
+                                    : "Select an app in another tab, then press P or right-click it.")
+                                : string.Empty,
+                        detailFont,
+                        detailBrush,
+                        new RectangleF(16f, HeaderHeight + 36f, width - 32f, 20f));
+                }
+
+                return;
+            }
+
+            int lastIndex = Math.Min(
+                VisibleWindows.Count,
+                firstVisibleIndex + visibleCapacity);
+            for (int index = firstVisibleIndex; index < lastIndex; index++)
+            {
+                int slot = index - firstVisibleIndex;
+                float y = HeaderHeight + slot * ItemHeight;
+                DrawWindow(graphics, VisibleWindows[index], index,
+                    index == selectedIndex && !searchFocused, y, width);
+            }
+
+            if (VisibleWindows.Count > visibleCapacity)
+            {
+                DrawScrollIndicator(graphics, width);
+            }
+        }
+
+        private void DrawWindow(
+            Graphics graphics,
+            AppWindow window,
+            int index,
+            bool selected,
+            float y,
+            float width)
+        {
+            var itemBounds = new RectangleF(10f, y + 5f, width - 20f, ItemHeight - 10f);
+
+            if (selected)
+            {
+                using (GraphicsPath itemPath = CreateRoundedRectangle(itemBounds, 11f))
+                using (var selectedBrush = new LinearGradientBrush(
+                    itemBounds,
+                    Color.FromArgb(60, 78, 103),
+                    Color.FromArgb(39, 50, 69),
+                    LinearGradientMode.Horizontal))
+                using (var selectedBorder = new Pen(Color.FromArgb(92, 127, 166), 1f))
+                using (var accentBrush = new SolidBrush(Color.FromArgb(89, 211, 255)))
+                {
+                    graphics.FillPath(selectedBrush, itemPath);
+                    graphics.DrawPath(selectedBorder, itemPath);
+                    graphics.FillRectangle(
+                        accentBrush,
+                        itemBounds.X,
+                        itemBounds.Y + 11f,
+                        4f,
+                        itemBounds.Height - 22f);
+                }
+            }
+
+            var iconBounds = new RectangleF(25f, y + 16f, 36f, 36f);
+            InterpolationMode interpolation = graphics.InterpolationMode;
+            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+            graphics.DrawImage(GetIconBitmap(window), iconBounds);
+            graphics.InterpolationMode = interpolation;
+
+            string badgeText = window.IsMinimized ? "MINIMIZED" : null;
+
+            float textRight = badgeText == null ? width - 22f : width - 100f;
+            var titleBounds = new RectangleF(
+                76f,
+                y + 11f,
+                Math.Max(20f, textRight - 76f),
+                23f);
+            var detailBounds = new RectangleF(
+                76f,
+                y + 36f,
+                Math.Max(20f, width - (index < 9 ? 130f : 98f)),
+                18f);
+
+            using (var titleBrush = new SolidBrush(
+                selected
+                    ? Color.FromArgb(250, 252, 255)
+                    : Color.FromArgb(218, 224, 234)))
+            using (var detailBrush = new SolidBrush(Color.FromArgb(142, 153, 172)))
+            using (StringFormat titleFormat = CreateEllipsisFormat())
+            using (StringFormat detailFormat = CreateEllipsisFormat())
+            {
+                graphics.DrawString(
+                    window.Title,
+                    itemTitleFont,
+                    titleBrush,
+                    titleBounds,
+                    titleFormat);
+                graphics.DrawString(
+                    GetDetailText(window),
+                    detailFont,
+                    detailBrush,
+                    detailBounds,
+                    detailFormat);
+            }
+
+            if (index < 9)
+            {
+                var numberBounds = new RectangleF(width - 46f, y + 35f, 22f, 20f);
+                using (GraphicsPath numberPath = CreateRoundedRectangle(numberBounds, 4f))
+                using (var numberBackground = new SolidBrush(Color.FromArgb(47, 59, 78)))
+                using (var numberBrush = new SolidBrush(Color.FromArgb(184, 231, 255)))
+                {
+                    graphics.FillPath(numberBackground, numberPath);
+                    DrawCenteredString(
+                        graphics, (index + 1).ToString(), shortcutFont, numberBrush, numberBounds);
+                }
+            }
+
+            if (badgeText != null)
+            {
+                var badgeBounds = new RectangleF(width - 92f, y + 11f, 68f, 20f);
+                using (GraphicsPath badgePath = CreateRoundedRectangle(badgeBounds, 7f))
+                using (var badgeBrush = new SolidBrush(Color.FromArgb(45, 52, 67)))
+                using (var badgeTextBrush = new SolidBrush(Color.FromArgb(160, 171, 190)))
+                {
+                    graphics.FillPath(badgeBrush, badgePath);
+                    DrawCenteredString(
+                        graphics,
+                        badgeText,
+                        badgeFont,
+                        badgeTextBrush,
+                        badgeBounds);
+                }
+            }
+        }
+
+        private void DrawScrollIndicator(Graphics graphics, float width)
+        {
+            float trackTop = HeaderHeight + 10f;
+            float trackHeight = visibleCapacity * ItemHeight - 20f;
+            float thumbHeight = Math.Max(
+                24f,
+                trackHeight * visibleCapacity / VisibleWindows.Count);
+            float progress = VisibleWindows.Count == visibleCapacity
+                ? 0f
+                : (float)firstVisibleIndex / (VisibleWindows.Count - visibleCapacity);
+            float thumbTop = trackTop + (trackHeight - thumbHeight) * progress;
+
+            using (var trackBrush = new SolidBrush(Color.FromArgb(38, 45, 57)))
+            using (var thumbBrush = new SolidBrush(Color.FromArgb(88, 108, 136)))
+            {
+                graphics.FillRectangle(trackBrush, width - 6f, trackTop, 2f, trackHeight);
+                graphics.FillRectangle(thumbBrush, width - 7f, thumbTop, 4f, thumbHeight);
+            }
+        }
+
+        // Row icons are scaled once per executable and reused across opens; windows without
+        // a path keep a per-open bitmap. Icon conversion was about 25% of paint time on each
+        // open before this cache (dotnet-trace).
+        private Bitmap GetIconBitmap(AppWindow window)
+        {
+            int size = Math.Max(1, (int)Math.Round(36f * uiScale));
+            string path = window.ExecutablePath;
+            bool shared = !string.IsNullOrEmpty(path);
+            Bitmap bitmap;
+            if (shared
+                ? pathBitmaps.TryGetValue(path, out bitmap)
+                : iconBitmaps.TryGetValue(window, out bitmap))
+            {
+                if (bitmap.Width == size)
+                {
+                    return bitmap;
+                }
+
+                bitmap.Dispose();
+            }
+
+            bitmap = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
+            using (Bitmap source = window.Icon.ToBitmap())
+            using (Graphics scaled = Graphics.FromImage(bitmap))
+            {
+                scaled.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                scaled.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                scaled.DrawImage(source, 0, 0, size, size);
+            }
+
+            if (shared)
+            {
+                if (pathBitmaps.Count >= 256)
+                {
+                    DisposeBitmaps(pathBitmaps.Values);
+                    pathBitmaps.Clear();
+                }
+
+                pathBitmaps[path] = bitmap;
+            }
+            else
+            {
+                iconBitmaps[window] = bitmap;
+            }
+
+            return bitmap;
+        }
+
+        private static void DisposeBitmaps(IEnumerable<Bitmap> bitmaps)
+        {
+            foreach (Bitmap bitmap in bitmaps)
+            {
+                bitmap.Dispose();
+            }
+        }
+
+        // The anti-aliased panel is drawn once per window size; opening search and a
+        // different row count change the size, so a few sizes are kept.
+        private Bitmap GetPanelBackground()
+        {
+            var size = new Size(Math.Max(1, ClientSize.Width), Math.Max(1, ClientSize.Height));
+            if (panelBackgroundScale != uiScale)
+            {
+                DisposeBitmaps(panelBackgrounds.Values);
+                panelBackgrounds.Clear();
+                panelBackgroundScale = uiScale;
+            }
+
+            Bitmap cached;
+            if (panelBackgrounds.TryGetValue(size, out cached))
+            {
+                return cached;
+            }
+
+            if (panelBackgrounds.Count >= 8)
+            {
+                DisposeBitmaps(panelBackgrounds.Values);
+                panelBackgrounds.Clear();
+            }
+
+            var background = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
+            using (Graphics graphics = Graphics.FromImage(background))
+            {
+                graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                graphics.ScaleTransform(uiScale, uiScale);
+                var bounds = new RectangleF(0f, 0f, size.Width / uiScale, size.Height / uiScale);
+                using (GraphicsPath panelPath = CreateRoundedRectangle(bounds, 16f))
+                using (var panelBrush = new LinearGradientBrush(
+                    bounds,
+                    Color.FromArgb(28, 33, 44),
+                    Color.FromArgb(13, 16, 23),
+                    LinearGradientMode.Vertical))
+                using (var borderPen = new Pen(Color.FromArgb(78, 91, 112), 1f))
+                {
+                    graphics.FillPath(panelBrush, panelPath);
+                    graphics.DrawPath(borderPen, panelPath);
+                }
+            }
+
+            panelBackgrounds[size] = background;
+            return background;
+        }
+    }
+}

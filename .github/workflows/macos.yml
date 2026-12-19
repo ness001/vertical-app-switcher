@@ -38,7 +38,7 @@ jobs:
           "$RUNNER_TEMP/model-checks"
       - name: Run offline updater validation
         run: |
-          xcrun swiftc macos/Sources/VerticalAppSwitcher/Updates.swift macos/Sources/VerticalAppSwitcher/UpdatesInstaller.swift macos/Tests/UpdateChecks.swift -o "$RUNNER_TEMP/update-checks"
+          xcrun swiftc macos/Sources/VerticalAppSwitcher/Updates.swift macos/Sources/VerticalAppSwitcher/UpdateArchive.swift macos/Sources/VerticalAppSwitcher/UpdatesInstaller.swift macos/Tests/UpdateChecks.swift -o "$RUNNER_TEMP/update-checks"
           "$RUNNER_TEMP/update-checks"
       - name: Build versioned universal ZIP and checksum
         env:
