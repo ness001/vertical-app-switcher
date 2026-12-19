@@ -37,8 +37,8 @@ namespace VerticalAppSwitcher
                     draftModifiers = 0;
                     draftKey = 0;
                     RefreshCandidate();
-                    SetStatus("AltGr is used for typing",
-                        "Use left Alt, or choose Ctrl and Alt on the on-screen keyboard.", true, false);
+                    SetStatus(L10n.Text("AltGrTyping"),
+                        L10n.Text("UseLeftAlt"), true, false);
                     return true;
                 }
 
@@ -80,7 +80,7 @@ namespace VerticalAppSwitcher
         private void StartRecording()
         {
             recording = true;
-            recordButton.Text = "Stop recording";
+            recordButton.Text = L10n.Text("StopRecording");
             recordButton.IsActive = true;
             draftModifiers = 0;
             draftKey = 0;
@@ -97,7 +97,7 @@ namespace VerticalAppSwitcher
 
             recording = false;
             Application.RemoveMessageFilter(this);
-            recordButton.Text = "Record keys";
+            recordButton.Text = L10n.Text("RecordKeys");
             recordButton.IsActive = false;
             RefreshCandidate();
         }
@@ -136,23 +136,23 @@ namespace VerticalAppSwitcher
             if (draftKey == 0)
             {
                 saveButton.Enabled = false;
-                SetStatus(recording ? "Listening in this window" : "Choose a combination",
+                SetStatus(recording ? L10n.Text("ListeningInWindow") : L10n.Text("ChooseCombination"),
                     recording
-                        ? "Hold Ctrl, Alt, or Win and press one key. Escape or Tab stops recording."
-                        : "No key is selected yet.",
+                        ? L10n.Text("HoldModifiers")
+                        : L10n.Text("NoKeySelected"),
                     false, false);
                 return;
             }
 
             if (!valid)
             {
-                SetStatus("Choose another combination", error, true, false);
+                SetStatus(L10n.Text("ChooseAnotherCombination"), error, true, false);
                 return;
             }
 
             if (checkShortcut == null)
             {
-                SetStatus("Ready to check", "Save shortcut to check whether Windows can use it.", false, false);
+                SetStatus(L10n.Text("ReadyToCheck"), L10n.Text("SaveToCheck"), false, false);
                 return;
             }
 
@@ -160,11 +160,11 @@ namespace VerticalAppSwitcher
             if (!string.IsNullOrEmpty(error))
             {
                 saveButton.Enabled = false;
-                SetStatus("Shortcut is not available", error + " Choose another combination, or check again.", true, false);
+                SetStatus(L10n.Text("ShortcutNotAvailable"), L10n.Text("CheckAnotherCombination", error), true, false);
                 return;
             }
 
-            SetStatus("Available on this PC", string.Empty, false, true);
+            SetStatus(L10n.Text("AvailableOnPC"), string.Empty, false, true);
         }
 
         private void SetStatus(string title, string detail, bool isError, bool isAvailable)
@@ -218,7 +218,7 @@ namespace VerticalAppSwitcher
             string error = applyShortcut(candidate);
             if (!string.IsNullOrEmpty(error))
             {
-                SetStatus("Shortcut was not saved", error, true, false);
+                SetStatus(L10n.Text("ShortcutNotSaved"), error, true, false);
                 return;
             }
 

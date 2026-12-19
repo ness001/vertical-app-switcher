@@ -29,7 +29,8 @@ namespace VerticalAppSwitcher
                 RegisterNavigationKey(PinKeyId, NativeMethods.VirtualKeyP);
                 RegisterNavigationKey(HomeKeyId, NativeMethods.VirtualKeyHome);
                 RegisterNavigationKey(EndKeyId, NativeMethods.VirtualKeyEnd);
-                RegisterNavigationKey(CloseDKeyId, (uint)Keys.D, NativeMethods.ModNoRepeat);
+                RegisterNavigationKey(CloseCKeyId, (uint)Keys.C, NativeMethods.ModNoRepeat);
+                RegisterNavigationKey(QuitQKeyId, (uint)Keys.Q, NativeMethods.ModNoRepeat);
                 RegisterNavigationKey(SearchKeyId, (uint)Keys.S, NativeMethods.ModNoRepeat);
                 RegisterNavigationKey(LeftKeyId, (uint)Keys.Left);
                 RegisterNavigationKey(RightKeyId, (uint)Keys.Right);
@@ -116,8 +117,11 @@ namespace VerticalAppSwitcher
                     case EndKeyId:
                         navigationPressed(Keys.End);
                         break;
-                    case CloseDKeyId:
-                        navigationPressed(Keys.D);
+                    case CloseCKeyId:
+                        navigationPressed(Keys.C);
+                        break;
+                    case QuitQKeyId:
+                        navigationPressed(Keys.Q);
                         break;
                     case SearchKeyId:
                         navigationPressed(Keys.S);
@@ -241,7 +245,8 @@ namespace VerticalAppSwitcher
             UnregisterNavigationKey(PinKeyId);
             UnregisterNavigationKey(HomeKeyId);
             UnregisterNavigationKey(EndKeyId);
-            UnregisterNavigationKey(CloseDKeyId);
+            UnregisterNavigationKey(CloseCKeyId);
+            UnregisterNavigationKey(QuitQKeyId);
             UnregisterNavigationKey(SearchKeyId);
             UnregisterNavigationKey(LeftKeyId);
             UnregisterNavigationKey(RightKeyId);

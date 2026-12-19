@@ -88,8 +88,8 @@ namespace VerticalAppSwitcher
                 }
             };
 
-            var clearButton = MakeButton("Clear", false);
-            clearButton.AccessibleName = "Clear selection";
+            var clearButton = MakeButton(L10n.Text("Clear"), false);
+            clearButton.AccessibleName = L10n.Text("ClearSelection");
             clearButton.MinimumSize = new Size(80, 38);
             clearButton.Anchor = AnchorStyles.Left;
             clearButton.Margin = Padding.Empty;
@@ -102,13 +102,13 @@ namespace VerticalAppSwitcher
             };
             footer.Controls.Add(clearButton, 0, 0);
 
-            var cancelButton = MakeButton("Cancel", false);
+            var cancelButton = MakeButton(L10n.Text("Cancel"), false);
             cancelButton.MinimumSize = new Size(92, 38);
             cancelButton.Anchor = AnchorStyles.Right;
             cancelButton.DialogResult = DialogResult.Cancel;
             cancelButton.Margin = new Padding(8, 0, 8, 0);
             footer.Controls.Add(cancelButton, 2, 0);
-            saveButton = MakeButton("Save shortcut", true);
+            saveButton = MakeButton(L10n.Text("SaveShortcut"), true);
             saveButton.MinimumSize = new Size(124, 38);
             saveButton.Anchor = AnchorStyles.Right;
             saveButton.Margin = Padding.Empty;
@@ -143,7 +143,7 @@ namespace VerticalAppSwitcher
             header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            heading = MakeLabel("Shortcut", 18F, FontStyle.Bold, DarkHudTheme.Ink);
+            heading = MakeLabel(L10n.Text("Shortcut"), 18F, FontStyle.Bold, DarkHudTheme.Ink);
             heading.Anchor = AnchorStyles.Left;
             heading.Margin = Padding.Empty;
             header.Controls.Add(heading, 0, 0);
@@ -159,9 +159,9 @@ namespace VerticalAppSwitcher
                 Margin = new Padding(12, 0, 0, 0),
                 Padding = Padding.Empty
             };
-            darkThemeButton = MakeThemeButton("Dark", AppThemeMode.Dark);
-            lightThemeButton = MakeThemeButton("Light", AppThemeMode.Light);
-            systemThemeButton = MakeThemeButton("System", AppThemeMode.System);
+            darkThemeButton = MakeThemeButton(L10n.Text("Dark"), AppThemeMode.Dark);
+            lightThemeButton = MakeThemeButton(L10n.Text("Light"), AppThemeMode.Light);
+            systemThemeButton = MakeThemeButton(L10n.Text("System"), AppThemeMode.System);
             systemThemeButton.Margin = Padding.Empty;
             themeStrip.Controls.Add(darkThemeButton);
             themeStrip.Controls.Add(lightThemeButton);
@@ -203,9 +203,9 @@ namespace VerticalAppSwitcher
             };
             composer.Controls.Add(chordReadout, 0, 0);
 
-            recordButton = MakeButton("Record keys", false);
+            recordButton = MakeButton(L10n.Text("RecordKeys"), false);
             recordButton.MinimumSize = new Size(118, 38);
-            recordButton.AccessibleDescription = "Record keys in this window only. Escape or Tab stops recording.";
+            recordButton.AccessibleDescription = L10n.Text("RecordDescription");
             recordButton.Anchor = AnchorStyles.Right;
             recordButton.Margin = new Padding(12, 0, 0, 0);
             recordButton.Click += delegate
@@ -261,7 +261,7 @@ namespace VerticalAppSwitcher
             statusDetail.Margin = Padding.Empty;
             statusLayout.Controls.Add(statusLabel, 0, 0);
             statusLayout.Controls.Add(statusDetail, 0, 1);
-            checkButton = MakeButton("Check again", false);
+            checkButton = MakeButton(L10n.Text("CheckAgain"), false);
             checkButton.MinimumSize = new Size(100, 32);
             checkButton.Anchor = AnchorStyles.Right;
             checkButton.Margin = new Padding(12, 0, 0, 0);
@@ -276,8 +276,8 @@ namespace VerticalAppSwitcher
                 Dock = DockStyle.Fill,
                 Margin = Padding.Empty,
                 Font = CreateFont(9F, FontStyle.Regular),
-                AccessibleName = "Shortcut keyboard",
-                AccessibleDescription = "Choose modifiers and one key. Arrow keys move. Space or Enter toggles a key. Tab leaves the keyboard."
+                AccessibleName = L10n.Text("ShortcutKeyboard"),
+                AccessibleDescription = L10n.Text("ShortcutKeyboardDescription")
             };
             keyboard.KeyChosen += OnKeyboardKeyChosen;
             content.Controls.Add(keyboard, 0, 3);
@@ -290,7 +290,7 @@ namespace VerticalAppSwitcher
             SetDraft(selectedShortcut);
             if (checkShortcut == null && !string.IsNullOrEmpty(initialStatus))
             {
-                SetStatus("Check this shortcut", initialStatus + " Save to check again.", true, false);
+                SetStatus(L10n.Text("CheckThisShortcut"), L10n.Text("SaveToCheckAgain", initialStatus), true, false);
             }
         }
 
@@ -323,7 +323,7 @@ namespace VerticalAppSwitcher
             var button = new HudButton
             {
                 Text = text,
-                AccessibleName = text + " theme",
+                AccessibleName = L10n.Text("ThemeAccessible", text),
                 Font = CreateFont(9F, FontStyle.Regular),
                 CornerRadius = 6f,
                 MinimumSize = new Size(64, 30),
@@ -398,7 +398,7 @@ namespace VerticalAppSwitcher
 
         private Font CreateFont(float size, FontStyle style)
         {
-            var font = new Font("Segoe UI", size, style);
+            var font = LocalizedUiFont.Create("Segoe UI", size, style);
             ownedFonts.Add(font);
             return font;
         }
@@ -430,7 +430,7 @@ namespace VerticalAppSwitcher
         {
             public void SetStatus(string title, string detail)
             {
-                string description = string.IsNullOrEmpty(detail) ? title : title + ". " + detail;
+                string description = string.IsNullOrEmpty(detail) ? title : L10n.Text("AccessibleLabelPair", title, detail);
                 if (AccessibleName == description)
                 {
                     return;

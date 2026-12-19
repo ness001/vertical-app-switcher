@@ -19,5 +19,8 @@ namespace VerticalAppSwitcher
 
         [DataMember(Name = "theme")]
         public string Theme { get; set; }
+
+        [DataMember(Name = "language", EmitDefaultValue = false)]
+        public string Language { get; set; }
     }
 }

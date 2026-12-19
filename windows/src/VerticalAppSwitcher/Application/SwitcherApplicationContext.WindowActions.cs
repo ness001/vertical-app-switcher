@@ -12,7 +12,7 @@ namespace VerticalAppSwitcher
         private void OnActivationFailed(string message)
         {
             DiagnosticLog.Write("Window activation failed.");
-            ShowNotification("Could not switch apps", message, ToolTipIcon.Warning);
+            ShowNotification(L10n.Text("SwitchFailed"), message, ToolTipIcon.Warning);
         }
 
         private void OnActivationSucceeded(AppWindow window)
@@ -28,7 +28,7 @@ namespace VerticalAppSwitcher
             }
             catch (Exception exception) when (IsStateError(exception))
             {
-                ShowStateError("Recently closed app could not be updated", exception);
+                ShowStateError(L10n.Text("RecentUpdateFailed"), exception);
             }
         }
 
@@ -41,11 +41,11 @@ namespace VerticalAppSwitcher
             }
             catch (InvalidOperationException exception)
             {
-                ShowStateError("This app cannot be pinned", exception);
+                ShowStateError(L10n.Text("PinFailed"), exception);
             }
             catch (Exception exception) when (IsStateError(exception))
             {
-                ShowStateError("Pinned apps could not be saved", exception);
+                ShowStateError(L10n.Text("SavePinnedFailed"), exception);
             }
         }
 
@@ -53,7 +53,7 @@ namespace VerticalAppSwitcher
             AppWindow window,
             CloseRequestSource source)
         {
-            if ((source == CloseRequestSource.KeyboardD
+            if ((source == CloseRequestSource.KeyboardC
                     || source == CloseRequestSource.KeyboardDelete)
                 && !overlay.CanUseBrowsingHotKeys)
             {
@@ -74,38 +74,39 @@ namespace VerticalAppSwitcher
                     {
                         stateStore.RemoveRecent(window);
                         overlay.RemoveEntry(window);
-                        overlay.SetActionStatus("Removed from Recent.");
+                        overlay.SetActionStatus(new LocalizedText("RemovedRecent"));
                     }
                     catch (Exception exception) when (IsStateError(exception))
                     {
-                        ShowStateError("Recently closed app could not be removed", exception);
+                        ShowStateError(L10n.Text("RecentRemoveFailed"), exception);
                     }
                 }
                 else
                 {
-                    overlay.SetActionStatus("This pinned app is not currently running.");
+                    overlay.SetActionStatus(new LocalizedText("PinnedNotRunningStatus"));
                 }
 
                 return;
             }
 
             closedAppTracker.ObserveWindow(window);
-            string error;
-            if (!window.RequestClose(out error))
+            if (!window.TryRequestClose(out LocalizedText error))
             {
                 DiagnosticLog.Write("Window close request failed.");
                 overlay.SetActionStatus(error);
                 return;
             }
 
-            overlay.SetActionStatus("Window close requested.");
+            overlay.SetActionStatus(new LocalizedText(window.IsTray && window.Handle == IntPtr.Zero
+                ? "CloseRequestedForceQuitHint"
+                : "WindowCloseRequested"));
         }
 
         private void OnForceStopRequested(AppWindow window)
         {
             if (!window.IsOpen)
             {
-                overlay.SetActionStatus("This app is not currently running.");
+                overlay.SetActionStatus(new LocalizedText("AppNotRunning"));
                 return;
             }
 
@@ -115,17 +116,19 @@ namespace VerticalAppSwitcher
             OnOverlayVisibilityChanged(overlay, EventArgs.Empty);
             try
             {
-                var forceStopButton = new TaskDialogButton("Force stop");
+                var forceQuitButton = new TaskDialogButton(L10n.Text("ForceQuit"));
+                var cancelButton = new TaskDialogButton(L10n.Text("Cancel"));
                 var page = new TaskDialogPage
                 {
                     Caption = "Vertical App Switcher",
-                    Heading = "Force-stop \"" + window.Title + "\"?",
-                    Text = "Other windows in this process may also close. Unsaved work may be lost.",
+                    Heading = L10n.Text("ForceQuitHeading", window.Title),
+                    Text = L10n.Text("ForceQuitWarning"),
                     Icon = TaskDialogIcon.Warning,
-                    Buttons = { forceStopButton, TaskDialogButton.Cancel },
-                    DefaultButton = TaskDialogButton.Cancel
+                    AllowCancel = true,
+                    Buttons = { forceQuitButton, cancelButton },
+                    DefaultButton = cancelButton
                 };
-                confirmed = TaskDialog.ShowDialog(overlay, page) == forceStopButton;
+                confirmed = TaskDialog.ShowDialog(overlay, page) == forceQuitButton;
             }
             finally
             {
@@ -146,18 +149,18 @@ namespace VerticalAppSwitcher
             string error;
             if (!window.ForceStop(out error))
             {
-                ShowNotification("Could not force-stop app", error, ToolTipIcon.Warning);
+                ShowNotification(L10n.Text("ForceQuitFailed"), error, ToolTipIcon.Warning);
                 return;
             }
 
-            overlay.SetActionStatus("Application force-stopped.");
+            overlay.SetActionStatus(new LocalizedText("ForceQuitComplete"));
         }
 
         private void OnClosedAppTrackerError(string message)
         {
             DiagnosticLog.Write(message);
             ShowNotification(
-                "Recently closed apps unavailable",
+                L10n.Text("RecentUnavailable"),
                 message,
                 ToolTipIcon.Warning);
         }

@@ -169,9 +169,15 @@ namespace VerticalAppSwitcher
                 return true;
             }
 
-            if (keyCode == Keys.D)
+            if (keyCode == Keys.C)
             {
-                RequestCloseSelection(CloseRequestSource.KeyboardD);
+                RequestCloseSelection(CloseRequestSource.KeyboardC);
+                return true;
+            }
+
+            if (keyCode == Keys.Q)
+            {
+                RequestForceStopSelection(fromKeyboard: true);
                 return true;
             }
 
@@ -233,6 +239,11 @@ namespace VerticalAppSwitcher
             NotifyNavigationModeChanged();
         }
 
+        private string GetNumberShortcutLabel(int index)
+        {
+            return searchFocused ? $"Ctrl+{index + 1}" : (index + 1).ToString();
+        }
+
         private void OnSearchKeyDown(object sender, KeyEventArgs eventArgs)
         {
             SetInputMode(false);
@@ -255,7 +266,7 @@ namespace VerticalAppSwitcher
                 DiagnosticLog.Write("perf search=" + PerfMs(perfStart, Stopwatch.GetTimestamp()));
             }
 
-            actionStatus = null;
+            actionMessage = null;
             UpdateAccessibleDescription();
             Invalidate();
         }
@@ -310,7 +321,7 @@ namespace VerticalAppSwitcher
             Keys keyCode = keyData & Keys.KeyCode;
             bool isKeyRepeat = (message.Msg == 0x0100 || message.Msg == 0x0104)
                 && (message.LParam.ToInt64() & (1L << 30)) != 0;
-            if (isKeyRepeat && (keyCode == Keys.Escape || (!searchFocused && keyCode == Keys.D)))
+            if (isKeyRepeat && (keyCode == Keys.Escape || (!searchFocused && (keyCode == Keys.C || keyCode == Keys.Q))))
             {
                 return true;
             }

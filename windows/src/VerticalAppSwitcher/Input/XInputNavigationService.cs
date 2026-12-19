@@ -127,13 +127,13 @@ namespace VerticalAppSwitcher
             {
                 pollTimer.Stop();
                 failed = true;
-                RaiseError("XInput is unavailable: " + exception.Message);
+                RaiseError(L10n.Text("XInputUnavailable", exception.Message));
             }
             catch (EntryPointNotFoundException exception)
             {
                 pollTimer.Stop();
                 failed = true;
-                RaiseError("This Windows XInput version is unsupported: " + exception.Message);
+                RaiseError(L10n.Text("XInputUnsupported", exception.Message));
             }
         }
 

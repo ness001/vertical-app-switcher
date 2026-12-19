@@ -102,10 +102,7 @@ namespace VerticalAppSwitcher
                 SelectIndex(Math.Max(0, Math.Min(previousSelectedIndex, VisibleWindows.Count - 1)));
             }
 
-            actionStatus = recentChanged
-                ? "Closed. Open the Recent tab to reopen."
-                : "Application closed.";
-            Invalidate();
+            SetActionStatus(new LocalizedText(recentChanged ? "ClosedReopen" : "ApplicationClosed"));
         }
 
         private AppWindow FindSnapshotEntry(WindowSnapshot snapshot)

@@ -400,7 +400,7 @@ namespace VerticalAppSwitcher
             return new IntPtr(unchecked((int)value.ToUInt32()));
         }
 
-        private static bool IsExplorer(string processName, string executablePath)
+        internal static bool IsExplorer(string processName, string executablePath)
         {
             return string.Equals(
                     processName,

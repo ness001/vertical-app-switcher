@@ -1,8 +1,49 @@
+import AppKit
+import Carbon
 import Foundation
 import XCTest
 @testable import VerticalAppSwitcher
 
 final class StateTests: XCTestCase {
+    func testLocalizedResources() {
+        XCTAssertEqual(L10n.text("Open", in: "zh-Hans"), "打开")
+        XCTAssertEqual(L10n.text("Open", in: "en"), "Open")
+        XCTAssertEqual(L10n.text("Open", in: "fr"), "Open")
+        XCTAssertEqual(L10n.text("Unknown test label", in: "zh-Hans"), "Unknown test label")
+        XCTAssertEqual(L10n.text("C Close", in: "zh-Hans"), "C 关闭")
+        XCTAssertEqual(L10n.text("C Remove", in: "zh-Hans"), "C 移除")
+        XCTAssertEqual(L10n.text("Q Force quit…", in: "zh-Hans"), "Q 强制退出…")
+        XCTAssertEqual(L10n.text("F2 Shortcut setup", in: "zh-Hans"), "F2 快捷键设置")
+    }
+
+    func testBrowsingShortcutsIgnoreEditingModifiersAndRepeat() {
+        typealias ShortcutAction = AppDelegate.BrowsingShortcut
+        let shortcuts: [(Int, String, ShortcutAction)] = [
+            (kVK_ANSI_C, "c", .closeOrRemove),
+            (kVK_ANSI_Q, "q", .forceQuit),
+            (kVK_Delete, "", .removeRecent),
+            (kVK_ForwardDelete, "", .removeRecent),
+            (kVK_F2, "", .shortcutSetup)
+        ]
+        for (code, character, action) in shortcuts {
+            func match(_ flags: NSEvent.ModifierFlags = [], editing: Bool = false,
+                       repeated: Bool = false) -> ShortcutAction? {
+                ShortcutAction.match(keyCode: code, character: character, modifiers: flags,
+                                     isEditing: editing, isRepeat: repeated)
+            }
+            XCTAssertEqual(match(), action)
+            XCTAssertEqual(match(.capsLock), action)
+            XCTAssertEqual(match(repeated: true), .suppressRepeat)
+            XCTAssertNil(match(editing: true))
+            let modifiers: [NSEvent.ModifierFlags] = [.command, .control, .option, .shift]
+            for flag in modifiers {
+                XCTAssertNil(match(flag))
+            }
+        }
+        XCTAssertNil(ShortcutAction.match(keyCode: kVK_ANSI_D, character: "d", modifiers: [],
+                                          isEditing: false, isRepeat: false))
+    }
+
     private let first = SavedApp(path: "/Applications/First.app", name: "First")
     private let second = SavedApp(path: "/Applications/Second.app", name: "Second")
 
@@ -73,7 +114,7 @@ final class StateTests: XCTestCase {
         let plain = WindowEntry(id: "first", app: first, pid: nil, title: "First", window: nil, minimized: false, hidden: false)
         let minimized = WindowEntry(id: "minimized", app: first, pid: nil, title: "First", window: nil, minimized: true, hidden: false)
         XCTAssertEqual(plain.subtitle, "")
-        XCTAssertEqual(minimized.subtitle, "Minimized")
+        XCTAssertEqual(minimized.subtitle, L10n.text("Minimized"))
     }
 
     func testModelFilteringAndMissingNumberDoNotActivateAnotherEntry() {

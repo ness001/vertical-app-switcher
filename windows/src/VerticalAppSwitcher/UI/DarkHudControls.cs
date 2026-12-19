@@ -530,7 +530,7 @@ namespace VerticalAppSwitcher
             {
                 isPlaceholder = true;
                 isPending = recording;
-                Text = recording ? "Press keys…" : "Choose keys";
+                Text = recording ? L10n.Text("PressKeys") : L10n.Text("ChooseKeys");
             }
             else
             {
@@ -539,7 +539,7 @@ namespace VerticalAppSwitcher
                 Text = chord + (virtualKey == 0 ? " + …" : string.Empty);
             }
 
-            AccessibleName = "Selected shortcut: " + Text;
+            AccessibleName = L10n.Text("SelectedShortcut", Text);
             Invalidate();
         }
 

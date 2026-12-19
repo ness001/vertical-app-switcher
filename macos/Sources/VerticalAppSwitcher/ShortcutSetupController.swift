@@ -28,7 +28,7 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
     private var candidate: Shortcut
     private let valueLabel = NSTextField(labelWithString: "")
     private let feedback = NSTextField(wrappingLabelWithString: "")
-    private let recordButton = ShortcutRecordButton(title: "Record shortcut…", target: nil, action: nil)
+    private let recordButton = ShortcutRecordButton(title: L10n.text("Record shortcut…"), target: nil, action: nil)
     private let presets = NSPopUpButton(frame: .zero, pullsDown: false)
     private var modifierButtons: [NSButton] = []
     private var selectedKey: UInt32 = UInt32(kVK_Space)
@@ -39,7 +39,7 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
         self.onSave = onSave
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 640, height: 600),
             styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        panel.title = "Global Shortcut"
+        panel.title = L10n.text("Global Shortcut")
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         super.init(window: panel)
@@ -59,13 +59,13 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
     private func buildContents() {
         guard let content = window?.contentView else { return }
         let detail = NSTextField(wrappingLabelWithString:
-            "Use Control, Option, or Command with a key. Checks include enabled macOS shortcuts and registered app hotkeys; not every app shortcut can be detected.")
+            L10n.text("Use Control, Option, or Command with a key. Checks include enabled macOS shortcuts and registered app hotkeys; not every app shortcut can be detected."))
         detail.textColor = .secondaryLabelColor
-        let chordCaption = NSTextField(labelWithString: "Selected shortcut")
+        let chordCaption = NSTextField(labelWithString: L10n.text("Selected shortcut"))
         chordCaption.font = .systemFont(ofSize: 11, weight: .medium)
         chordCaption.textColor = .secondaryLabelColor
         valueLabel.font = .systemFont(ofSize: 22, weight: .semibold)
-        valueLabel.setAccessibilityLabel("Selected shortcut")
+        valueLabel.setAccessibilityLabel(L10n.text("Selected shortcut"))
         let chordStack = NSStackView(views: [chordCaption, valueLabel])
         chordStack.orientation = .vertical
         chordStack.alignment = .leading
@@ -75,7 +75,7 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
             fillColor: .controlBackgroundColor,
             insets: NSEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
         )
-        presets.addItem(withTitle: "Choose a preset…")
+        presets.addItem(withTitle: L10n.text("Choose a preset…"))
         for value in Shortcut.allCases { presets.addItem(withTitle: value.title) }
         presets.target = self
         presets.action = #selector(selectPreset)
@@ -87,18 +87,18 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
         }
         recordButton.onCancel = { [weak self] in
             self?.stopRecording()
-            self?.feedback.stringValue = "Recording canceled. The selection is unchanged."
+            self?.feedback.stringValue = L10n.text("Recording canceled. The selection is unchanged.")
             self?.feedback.textColor = .secondaryLabelColor
         }
-        let clear = NSButton(title: "Clear", target: self, action: #selector(clearShortcut))
-        let check = NSButton(title: "Check availability", target: self, action: #selector(checkAvailability))
-        let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancel))
+        let clear = NSButton(title: L10n.text("Clear"), target: self, action: #selector(clearShortcut))
+        let check = NSButton(title: L10n.text("Check availability"), target: self, action: #selector(checkAvailability))
+        let cancel = NSButton(title: L10n.text("Cancel"), target: self, action: #selector(cancel))
         cancel.keyEquivalent = "\u{1b}"
-        let save = NSButton(title: "Save", target: self, action: #selector(save))
+        let save = NSButton(title: L10n.text("Save"), target: self, action: #selector(save))
         save.keyEquivalent = "\r"
         save.bezelColor = .controlAccentColor
         feedback.font = .systemFont(ofSize: 12)
-        feedback.setAccessibilityLabel("Shortcut availability")
+        feedback.setAccessibilityLabel(L10n.text("Shortcut availability"))
         let guideBox = keyboardGuide()
         let controls = NSStackView(views: [recordButton, clear, check])
         controls.orientation = .horizontal
@@ -180,7 +180,7 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
             modifiers.addArrangedSubview(button)
         }
         guide.addArrangedSubview(modifiers)
-        let hint = NSTextField(labelWithString: "US-layout guide · choose modifiers and a key, or record any supported key.")
+        let hint = NSTextField(labelWithString: L10n.text("US-layout guide · choose modifiers and a key, or record any supported key."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         guide.addArrangedSubview(hint)
@@ -219,12 +219,12 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
 
     private func showCheck() {
         if let error = shortcut.check(candidate) {
-            feedback.stringValue = "Unavailable: \(error)"
+            feedback.stringValue = L10n.text("Unavailable: %@", error)
             feedback.textColor = .systemRed
         } else {
             feedback.stringValue = candidate == .none
-                ? "Disabled: Saving will disable the shortcut. The menu-bar icon remains available."
-                : "Available: Available now. Availability will be checked again when saving."
+                ? L10n.text("Disabled: Saving will disable the shortcut. The menu-bar icon remains available.")
+                : L10n.text("Available: Available now. Availability will be checked again when saving.")
             feedback.textColor = .secondaryLabelColor
         }
     }
@@ -235,19 +235,19 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
     private func stopRecording() {
         shortcut.onRecordCurrent = nil
         recordButton.isRecording = false
-        recordButton.title = "Record shortcut…"
+        recordButton.title = L10n.text("Record shortcut…")
     }
 
     @objc private func beginRecording() {
         recordButton.isRecording = true
-        recordButton.title = "Press shortcut…"
+        recordButton.title = L10n.text("Press shortcut…")
         window?.makeFirstResponder(recordButton)
         shortcut.onRecordCurrent = { [weak self] value in
             guard let self else { return }
             self.stopRecording()
             self.select(value)
         }
-        feedback.stringValue = "Press the shortcut now. Press Escape to cancel recording."
+        feedback.stringValue = L10n.text("Press the shortcut now. Press Escape to cancel recording.")
         feedback.textColor = .secondaryLabelColor
     }
 
@@ -265,12 +265,12 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
     @objc private func save() {
         stopRecording()
         if let error = shortcut.check(candidate) {
-            feedback.stringValue = "Unavailable: \(error)"
+            feedback.stringValue = L10n.text("Unavailable: %@", error)
             feedback.textColor = .systemRed
             return
         }
         guard onSave(candidate) else {
-            feedback.stringValue = "Error: The shortcut could not be saved. The previous shortcut is unchanged."
+            feedback.stringValue = L10n.text("Error: The shortcut could not be saved. The previous shortcut is unchanged.")
             feedback.textColor = .systemRed
             return
         }

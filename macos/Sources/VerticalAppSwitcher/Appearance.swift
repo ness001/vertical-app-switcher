@@ -11,10 +11,10 @@ enum SwitcherAppearance: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .system: return "System"
-        case .light: return "Light"
-        case .dark: return "Dark"
-        case .midnight: return "Midnight"
+        case .system: return L10n.text("System")
+        case .light: return L10n.text("Light")
+        case .dark: return L10n.text("Dark")
+        case .midnight: return L10n.text("Midnight")
         }
     }
 

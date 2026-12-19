@@ -23,7 +23,7 @@ the app. A checksum verifies integrity, not publisher identity.
 
 ![Actual macOS switcher with four synthetic app windows and keyboard controls.](../docs/assets/macos-switcher.png)
 
-*Captured from the real app in isolated demo mode with sample entries.*
+*Earlier UI preview, captured in isolated demo mode with sample entries. See the controls below for current shortcuts.*
 
 ## Build from source
 
@@ -106,18 +106,20 @@ apps that open and disappear entirely between checks cannot be recovered.
   shortcut…** allow a clickable keyboard guide, recording a custom modified chord, clearing, checking, and
   saving with another availability check. Reserved/system conflicts are rejected;
   application-local shortcuts cannot all be detected. No global key recording.
-- Arrow keys navigate; Left/Right change tabs. Enter/Space/click switches or
-  launches. `1…9` (or `Command–1…9` while searching) selects the first nine filtered results.
+- Up/Down navigate; Left/Right change tabs. Tab and Shift–Tab move keyboard
+  focus between controls. Enter, Space, or a click opens the selection.
+  `1…9` opens a numbered result while browsing; `Command–1…9` also works while
+  searching. Control–number can be assigned to Spaces in macOS settings.
 - **S** or **Command–F** reveals/focuses search. Letters are text while editing;
   Up/Down returns to the current selection without skipping. Search persists
   across tabs but clears/hides when reopening. Counts reflect matching results.
-- **P** pins/unpins; **D** requests a normal window close, or removes a closed
-  Recent entry. **Q** requests normal quit of the selected running app, not the
-  switcher; save/confirmation prompts remain under that app’s control. Delete
-  only removes closed Recent entries. Repeated keys never force quit. Escape
-  dismisses. Mouse wheel changes the selected row.
-- Right-click offers switching, pinning, normal close and a separate **Force
-  quit app…** action. Force quit affects all app windows, warns of unsaved work,
+- **P** pins or unpins. **C** closes a window or removes a closed Recent entry.
+  Delete and Forward Delete only remove closed Recent entries. **Q** opens the
+  force-quit confirmation for the selected app. **F2** opens shortcut setup while
+  browsing; use Fn–F2 if your keyboard uses F2 for a system function. Escape
+  closes search before dismissing the switcher. Scrolling changes the selected row.
+- Right-click a row to open its menu, including **Quit app** for normal quit and
+  **Force quit app…**. Force quit affects all app windows, warns of unsaved work,
   and defaults to Cancel. App-only rows cannot receive window close.
 
 The panel follows the pointer's screen, scales with available vertical space,
@@ -149,7 +151,7 @@ contain local names/paths. Old core settings migrate without resetting pins.
 
 ```bash
 swift test --package-path macos
-xcrun swiftc macos/Sources/VerticalAppSwitcher/Updates.swift \
+xcrun swiftc macos/Sources/VerticalAppSwitcher/L10n.swift macos/Sources/VerticalAppSwitcher/Updates.swift \
   macos/Sources/VerticalAppSwitcher/UpdateArchive.swift \
   macos/Sources/VerticalAppSwitcher/UpdatesInstaller.swift \
   macos/Tests/UpdateChecks.swift -o /tmp/update-checks
@@ -160,7 +162,7 @@ With working swiftc but broken SwiftPM/XCTest, standalone state/model checks:
 
 ```bash
 xcrun swiftc -sdk "$SDKROOT" -target "$(uname -m)-apple-macosx13.0" \
-  macos/Sources/VerticalAppSwitcher/{Appearance,State,GlobalShortcut,WindowCatalog,MacSpaces,MenuBarAppCatalog,ClosedWindowTracker,WindowFocusObserver,DiagnosticLog,SwitcherModel}.swift \
+  macos/Sources/VerticalAppSwitcher/{L10n,Appearance,State,GlobalShortcut,WindowCatalog,MacSpaces,MenuBarAppCatalog,ClosedWindowTracker,WindowFocusObserver,DiagnosticLog,SwitcherModel}.swift \
   macos/Tests/SmokeChecks.swift -o /tmp/vertical-switcher-smoke
 /tmp/vertical-switcher-smoke
 ```

@@ -192,12 +192,12 @@ final class UpdatesController: NSObject {
     private let canShow: () -> Bool
     private let requestExit: () -> Void
     private let log: (String) -> Void
-    private let checkItem = NSMenuItem(title: "Check for Updates…", action: nil, keyEquivalent: "")
-    private let automaticItem = NSMenuItem(title: "Automatically Check for Updates", action: nil, keyEquivalent: "")
+    private let checkItem = NSMenuItem(title: L10n.text("Check for Updates…"), action: nil, keyEquivalent: "")
+    private let automaticItem = NSMenuItem(title: L10n.text("Automatically Check for Updates"), action: nil, keyEquivalent: "")
     private let defaults = UserDefaults.standard
     private var timer: Timer?
     private var busy = false
-    private var installing = false
+    private(set) var installing = false
     private var stopped = false
     private var release: UpdateRelease?
     private var workspace: URL?
@@ -207,7 +207,7 @@ final class UpdatesController: NSObject {
     private var postponedUntil: Date { defaults.object(forKey: "UpdatePostponedUntil") as? Date ?? .distantPast }
     private var installedVersion: String { UpdateRelease.installedVersion(in: .main) }
 
-    init(menu: NSMenu, canShow: @escaping () -> Bool, requestExit: @escaping () -> Void, log: @escaping (String) -> Void = { NSLog("Update check: %@", $0) }) {
+    init(menu: NSMenu, before aboutItem: NSMenuItem, canShow: @escaping () -> Bool, requestExit: @escaping () -> Void, log: @escaping (String) -> Void = { NSLog("Update check: %@", $0) }) {
         self.canShow = canShow
         self.requestExit = requestExit
         self.log = log
@@ -217,7 +217,7 @@ final class UpdatesController: NSObject {
         automaticItem.target = self
         automaticItem.action = #selector(toggleAutomatic)
         automaticItem.state = automatic ? .on : .off
-        let index = max(0, menu.items.firstIndex(where: { $0.title.hasPrefix("About") }) ?? menu.items.count)
+        let index = menu.items.firstIndex(where: { $0 === aboutItem }) ?? menu.items.count
         menu.insertItem(checkItem, at: index)
         menu.insertItem(automaticItem, at: index + 1)
         menu.insertItem(.separator(), at: index + 2)
@@ -256,20 +256,20 @@ final class UpdatesController: NSObject {
         guard !busy, !installing, !stopped, manual || (automatic && Date() >= postponedUntil) else { return }
         busy = true
         checkItem.isEnabled = false
-        checkItem.title = "Checking for updates…"
+        checkItem.title = L10n.text("Checking for updates…")
         defer {
             busy = false
             checkItem.isEnabled = !installing
-            checkItem.title = installing ? "Starting update…" : release.map { "Update to \($0.version)…" } ?? "Check for Updates…"
+            checkItem.title = installing ? L10n.text("Starting update…") : release.map { L10n.text("Update to %@…", $0.version.description) } ?? L10n.text("Check for Updates…")
         }
         do {
             guard let data = try await UpdateRequest(url: UpdateRelease.api, limit: 1024 * 1024).fetch(),
                   let available = try UpdateRelease.parse(data, installed: installedVersion) else {
-                if manual, !stopped { showMessage("No update available", "Installed version: \(installedVersion).") }
+                if manual, !stopped { showMessage(L10n.text("No update available"), L10n.text("Installed version: %@.", installedVersion)) }
                 return
             }
             if release?.version != available.version || workspace == nil {
-                checkItem.title = "Downloading and verifying update…"
+                checkItem.title = L10n.text("Downloading and verifying update…")
                 guard let archive = try await UpdateRequest(url: available.packageURL, limit: UpdateArchive.maximumDownload).fetch(),
                       let checksum = try await UpdateRequest(url: available.checksumURL, limit: 4096).fetch() else {
                     throw UpdateError.invalid("The update package is unavailable.")
@@ -286,26 +286,29 @@ final class UpdatesController: NSObject {
                 workspace = nil
                 return
             }
-            status = "Version \(available.version) is downloaded and SHA-256 verified.\n\nThe bundle uses a local ad-hoc signature, not a verified publisher signature. macOS may require Accessibility approval again after an update."
+            status = L10n.text("Version %@ is downloaded and SHA-256 verified.\n\nThe bundle uses a local ad-hoc signature, not a verified publisher signature. macOS may require Accessibility approval again after an update.", available.version.description)
             if manual || (canShow() && Date() >= postponedUntil) { offerUpdate() }
         } catch {
-            if manual, !stopped { showMessage("Could not prepare an update", "\(error.localizedDescription)\n\nThe current app has not changed. Check for updates to retry.") }
             log("Update check failed: \(error.localizedDescription)")
+            if manual, !stopped {
+                showMessage(L10n.text("Could not prepare an update"),
+                            errorDetail(error, summary: L10n.text("The current app has not changed. Check for updates to retry, or download the release from GitHub Releases. Details are in the diagnostic log.")))
+            }
         }
     }
 
     private func offerUpdate() {
         guard let workspace, let release, !installing, !stopped, canShow() else { return }
         let alert = NSAlert()
-        alert.messageText = "Update Vertical App Switcher"
+        alert.messageText = L10n.text("Update Vertical App Switcher")
         alert.informativeText = status
-        alert.addButton(withTitle: "Update and restart")
-        alert.addButton(withTitle: "Later")
+        alert.addButton(withTitle: L10n.text("Update and restart"))
+        alert.addButton(withTitle: L10n.text("Later"))
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn {
             installing = true
             checkItem.isEnabled = false
-            checkItem.title = "Starting update…"
+            checkItem.title = L10n.text("Starting update…")
             Task {
                 do {
                     let target = Bundle.main.bundleURL
@@ -315,11 +318,18 @@ final class UpdatesController: NSObject {
                 } catch {
                     installing = false
                     checkItem.isEnabled = true
-                    checkItem.title = "Update to \(release.version)…"
-                    showMessage("The update could not start", "\(error.localizedDescription)\n\nThe current app is still open.")
+                    checkItem.title = L10n.text("Update to %@…", release.version.description)
+                    log("Update installation could not start: \(error.localizedDescription)")
+                    showMessage(L10n.text("The update could not start"),
+                                errorDetail(error, summary: L10n.text("The current app is still open. Details are in the diagnostic log.")))
                 }
             }
         } else { defaults.set(Date().addingTimeInterval(24 * 60 * 60), forKey: "UpdatePostponedUntil") }
+    }
+
+    private func errorDetail(_ error: Error, summary: String) -> String {
+        if error is UpdateError { return summary }
+        return summary + "\n\n" + error.localizedDescription
     }
 
     private func showMessage(_ title: String, _ message: String) {
@@ -327,7 +337,7 @@ final class UpdatesController: NSObject {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = message
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: L10n.text("OK"))
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
     }

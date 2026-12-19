@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -14,9 +17,274 @@ using VerticalAppSwitcher;
 
 internal static class Program
 {
+    private static void CheckLocalization(string root)
+    {
+        var store = new ShortcutSettingsStore(Path.Combine(root, "language.json"));
+        ShortcutSettingsData defaults = store.Load();
+        Assert(defaults.Language == L10n.SystemLanguage, "Missing preference must follow the OS");
+        Assert(!store.SaveLanguage(defaults, L10n.SystemLanguage), "Selecting the current language changed the preference");
+        Assert(!File.Exists(Path.Combine(root, "language.json")), "Selecting the current language wrote settings");
+        Assert(store.SaveLanguage(defaults, L10n.SimplifiedChinese), "Saving a different language did not report the change");
+        Assert(store.Load().Language == L10n.SimplifiedChinese, "Simplified Chinese preference did not persist");
+
+        string blockedPath = Path.Combine(root, "blocked-language");
+        File.WriteAllText(blockedPath, "Blocks directory creation");
+        var blockedStore = new ShortcutSettingsStore(Path.Combine(blockedPath, "settings.json"));
+        try
+        {
+            blockedStore.SaveLanguage(defaults, L10n.English);
+            throw new InvalidOperationException("Saving into a blocked directory unexpectedly succeeded");
+        }
+        catch (IOException)
+        {
+            Assert(defaults.Language == L10n.SimplifiedChinese, "A failed save changed the active preference");
+        }
+
+        defaults.Language = "invalid";
+        store.Save(defaults);
+        Assert(store.Load().Language == L10n.SystemLanguage, "Unknown preference must follow the OS");
+
+        Assert(L10n.ResolveCulture("system", CultureInfo.GetCultureInfo("zh-CN")).Name == "zh-Hans", "Simplified Chinese OS ignored");
+        Assert(L10n.ResolveCulture("system", CultureInfo.GetCultureInfo("zh-TW")).Name == "en", "Traditional Chinese fell back to Simplified Chinese");
+        Assert(L10n.ResolveCulture("system", CultureInfo.GetCultureInfo("fr-FR")).Name == "en", "Unsupported OS did not fall back to English");
+        Assert(L10n.ResolveCulture("en", CultureInfo.GetCultureInfo("zh-CN")).Name == "en", "Explicit English lost to OS");
+        Assert(L10n.ResolveCulture("zh-Hans", CultureInfo.GetCultureInfo("en-US")).Name == "zh-Hans", "Explicit Chinese lost to OS");
+        Assert(L10n.Text("Open") == "Open", "Neutral English resource missing");
+        try
+        {
+            L10n.Configure(L10n.SimplifiedChinese);
+            Assert(L10n.Text("Open") == "打开", "Simplified Chinese satellite resource missing");
+            Assert(L10n.Text("PressToOpen", "Alt + `") == "按 Alt + ` 打开切换器。", "Chinese shortcut formatting failed");
+            Assert(ShortcutDefinition.Default.Id == "alt-backtick" && ShortcutDefinition.Default.DisplayText == "Alt + `",
+                "Localization changed a shortcut identifier or key label");
+        }
+        finally { L10n.Configure(L10n.English); }
+    }
+
+    private static void CheckLiveMenuTypography()
+    {
+        using Font systemMenuFont = SystemFonts.MenuFont;
+        Assert(MenuTypography.SelectChineseFamily(_ => true, "System") == "Noto Sans SC", "Noto did not take priority");
+        Assert(MenuTypography.SelectChineseFamily(name => name != "Noto Sans SC", "System") == "Microsoft YaHei UI",
+            "YaHei UI did not replace missing Noto");
+        Assert(MenuTypography.SelectChineseFamily(name => name == "Microsoft YaHei", "System") == "Microsoft YaHei",
+            "YaHei did not replace missing UI fonts");
+        Assert(MenuTypography.SelectChineseFamily(_ => false, "System") == "System", "Missing CJK fonts did not fall back to the system");
+
+        using var root = new ContextMenuStrip();
+        ToolStripRenderer nativeRenderer = root.Renderer;
+        var theme = new ToolStripMenuItem("主题");
+        var language = new ToolStripMenuItem("语言");
+        var system = new MenuPaintFixture("系统") { Checked = true };
+        var chinese = new ToolStripMenuItem("简体中文");
+        theme.DropDownItems.Add(system);
+        language.DropDownItems.Add(chinese);
+        root.Items.AddRange(new ToolStripItem[] { theme, language, new ToolStripSeparator() });
+        using var typography = new MenuTypography(root);
+        L10n.Configure(L10n.SimplifiedChinese);
+        try
+        {
+            typography.Refresh(1f);
+            var update = new MenuPaintFixture(L10n.Text("UpdateTo", "1.2.3"));
+            root.Items.Insert(2, update);
+            using var noto = new Font("Noto Sans SC", 9f, FontStyle.Regular);
+            using var yaHei = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular);
+            if (noto.Name == "Noto Sans SC") Assert(root.Font.Name == noto.Name, "Installed Noto was not selected");
+            else if (yaHei.Name == "Microsoft YaHei UI") Assert(root.Font.Name == yaHei.Name, "Installed YaHei UI was not selected");
+            Assert(root.Renderer != nativeRenderer, "The Chinese menu still uses stock text painting");
+            var menus = new[] { root, (ToolStripDropDownMenu)theme.DropDown, (ToolStripDropDownMenu)language.DropDown };
+            foreach (ToolStripDropDownMenu menu in menus)
+            {
+                Assert(menu.Font.Equals(root.Font) && menu.Font.Style == FontStyle.Regular, "Menu font weight or metrics differ by level");
+                Assert(menu.ShowCheckMargin && !menu.ShowImageMargin, "Menu lacks the shared checkmark gutter");
+                Assert(menu.Renderer == root.Renderer, "Submenu did not inherit Chinese text painting");
+                foreach (ToolStripMenuItem item in menu.Items.OfType<ToolStripMenuItem>())
+                    Assert(item.Font.Equals(root.Font), "Menu item did not inherit common font: " + item.Text);
+            }
+            Assert(update.Text == "更新到 1.2.3" && system.Checked, "Mixed-script text or the native check state changed");
+            CheckMenuPixels(root, update, nativeRenderer);
+            float originalSize = root.Font.Size;
+            typography.Refresh(1.5f);
+            Assert(root.Font.Size > originalSize && chinese.Font.Equals(root.Font), "Monitor scale did not propagate to the submenu");
+            CheckMenuPixels(root, update, nativeRenderer);
+            CheckMenuPixels(menus[1], system, nativeRenderer);
+            L10n.Configure(L10n.English);
+            typography.Refresh(1f);
+            Assert(root.Font.Name == systemMenuFont.Name && update.Font.Equals(root.Font) && system.Checked,
+                "Returning to English did not restore the system menu font and keep checks");
+            Assert(menus.All(menu => menu.Renderer == nativeRenderer), "Returning to English did not restore all stock renderers");
+            L10n.Configure(L10n.SimplifiedChinese);
+            typography.Refresh(1f);
+            Assert(menus.All(menu => menu.Renderer == root.Renderer && menu.Renderer != nativeRenderer),
+                "Switching back to Chinese did not restore custom text painting");
+        }
+        finally { L10n.Configure(L10n.English); }
+    }
+
+    private static void CheckMenuPixels(ToolStripDropDownMenu menu, MenuPaintFixture item, ToolStripRenderer nativeRenderer)
+    {
+        menu.PerformLayout();
+        ToolStripRenderer customRenderer = menu.Renderer;
+        using var bitmap = new Bitmap(item.Width, item.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        Rectangle textBounds = Rectangle.Empty;
+        void CaptureTextBounds(object sender, ToolStripItemTextRenderEventArgs args)
+        {
+            if (args.Text == item.Text) textBounds = args.TextRectangle;
+        }
+        customRenderer.RenderItemText += CaptureTextBounds;
+        try { item.PaintOffscreen(graphics); }
+        finally { customRenderer.RenderItemText -= CaptureTextBounds; }
+        Assert(textBounds.Left > 0 && textBounds.Right < item.Width && textBounds.Height <= item.Height,
+            $"WinForms did not reserve the menu gutters: {textBounds} in {item.Size}");
+
+        using var baseline = new Bitmap(bitmap.Width, bitmap.Height);
+        using Graphics baselineGraphics = Graphics.FromImage(baseline);
+        // Auto-generated submenus use the root renderer even if their own Renderer is set.
+        ToolStrip rendererOwner = menu is ContextMenuStrip ? menu : menu.OwnerItem.Owner;
+        rendererOwner.Renderer = nativeRenderer;
+        try { item.PaintOffscreen(baselineGraphics); }
+        finally { rendererOwner.Renderer = customRenderer; }
+        int changedPixels = 0;
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                if (bitmap.GetPixel(x, y) == baseline.GetPixel(x, y)) continue;
+                Assert(textBounds.Contains(x, y), "Custom paint changed pixels outside the text column");
+                changedPixels++;
+            }
+        }
+        if (!SystemInformation.HighContrast)
+            Assert(changedPixels > textBounds.Height, $"Chinese paint did not meaningfully differ from stock GDI: {changedPixels}px");
+        else
+            Assert(changedPixels == 0, "High contrast did not retain the native text painter");
+    }
+
+    private sealed class MenuPaintFixture(string text) : ToolStripMenuItem(text)
+    {
+        internal void PaintOffscreen(Graphics graphics) => OnPaint(new PaintEventArgs(graphics, new Rectangle(Point.Empty, Size)));
+    }
+
+    private static void CheckLiveOverlayLocalization()
+    {
+        using var overlay = new SwitcherOverlay();
+        // Unlike ShowWindows, this prepares a handle and draws without taking user focus.
+        overlay.PrepareForFirstShow(new AppWindowCollection(new List<AppWindow>()));
+        using var desktop = new UpdateForm("1.2.3", null);
+        var updateStatus = new LocalizedText("VersionReady", "2.0.0");
+        desktop.SetStatus(updateStatus.Text, true);
+        var search = overlay.Controls.OfType<TextBox>().Single();
+        search.Text = "beta";
+        search.Select(1, 2);
+        try
+        {
+            L10n.Configure(L10n.SimplifiedChinese);
+            overlay.RefreshLanguage();
+            desktop.RefreshLanguage();
+            desktop.SetStatus(updateStatus.Text, true);
+            Assert(search.PlaceholderText == "标题或进程名称" && search.AccessibleName == L10n.Text("SearchCurrentTab"),
+                "Persistent overlay search metadata was not localized");
+            Assert(search.Text == "beta" && search.SelectionStart == 1 && search.SelectionLength == 2,
+                "Language refresh reset the overlay query or caret selection");
+            Assert(overlay.AccessibilityObject.GetChild(2).Name.StartsWith(L10n.Text("Pinned"), StringComparison.Ordinal),
+                "Persistent overlay tab metadata was not localized");
+            Assert(desktop.Text == "Vertical App Switcher 更新" && desktop.AccessibleName == desktop.Text,
+                "Open update form lost its localized title or accessible name");
+            Assert(desktop.AcceptButton is Button install && install.Enabled && install.Text == L10n.Text("Update"),
+                "Relabeling changed install readiness");
+            Assert(updateStatus.Text.Contains("版本 2.0.0 已准备就绪", StringComparison.Ordinal),
+                "Pending version label dropped the version or stayed in English");
+
+            L10n.Configure(L10n.English);
+            overlay.RefreshLanguage();
+            Assert(overlay.AccessibilityObject.GetChild(2).Name.StartsWith("Pinned", StringComparison.Ordinal),
+                "Persistent overlay tab did not return to English");
+        }
+        finally
+        {
+            L10n.Configure(L10n.English);
+        }
+    }
+
+    private static void CheckNumberShortcutLabels()
+    {
+        using var overlay = new SwitcherOverlay();
+        const System.Reflection.BindingFlags InstancePrivate =
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var entries = new List<AppWindow>
+        {
+            new(new IntPtr(101), 101, "Alpha Editor", "alpha", null, null, null, false),
+            new(new IntPtr(102), 102, "Beta Terminal", "beta", null, null, null, false)
+        };
+        // Populate the real rows without ShowWindows taking foreground focus.
+        typeof(SwitcherOverlay).GetField("windows", InstancePrivate)
+            .SetValue(overlay, new AppWindowCollection(entries));
+        typeof(SwitcherOverlay).GetMethod("RebuildTabs", InstancePrivate).Invoke(overlay, null);
+        var root = overlay.AccessibilityObject;
+        int first = overlay.GetRowAccessibleChildIndex(0);
+        Assert(root.GetChild(first).KeyboardShortcut == "1" && root.GetChild(first + 1).KeyboardShortcut == "2",
+            "Browsing did not expose plain numbered shortcuts");
+
+        TextBox search = overlay.Controls.OfType<TextBox>().Single();
+        typeof(SwitcherOverlay).GetMethod("OnSearchEntered", InstancePrivate).Invoke(overlay, new object[] { search, EventArgs.Empty });
+        search.Text = "beta";
+        Assert(root.GetChild(first)?.Name == "Beta Terminal" && root.GetChild(first)?.KeyboardShortcut == "Ctrl+1"
+            && root.GetChild(first + 1) == null, "Search did not renumber the filtered results with Ctrl shortcuts");
+
+        overlay.SetInputMode(true); // Returning to list focus preserves the search query.
+        Assert(search.Text == "beta" && root.GetChild(first)?.KeyboardShortcut == "1",
+            "Returning to list focus did not restore plain shortcuts for filtered results");
+    }
+
+    private static void CheckExplorerRowPaths()
+    {
+        using var overlay = new SwitcherOverlay();
+        const System.Reflection.BindingFlags InstancePrivate =
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        const string openPath = @"C:\Work\OpenFolder";
+        const string pinnedPath = @"C:\Work\PinnedFolder";
+        const string recentPath = @"C:\Work\RecentFolder";
+        const string desktopPath = @"C:\Work\DesktopFolder";
+        const string trayPath = @"C:\Work\TrayFolder";
+        var entries = new List<AppWindow>
+        {
+            new(new IntPtr(101), 101, "OpenFolder", "explorer", null, openPath, null, false),
+            new(IntPtr.Zero, 0, "PinnedFolder", "explorer", null, pinnedPath, null, false) { IsPinned = true },
+            new(IntPtr.Zero, 0, "RecentFolder", "explorer", null, recentPath, null, false) { IsRecent = true },
+            new(new IntPtr(102), 102, "DesktopFolder", "explorer", null, desktopPath, null, false) { IsOnAnotherDesktop = true },
+            new(IntPtr.Zero, 0, "TrayFolder", "explorer", null, trayPath, null, false) { IsTray = true },
+            new(new IntPtr(103), 103, "Home", "explorer", null, null, null, false),
+            new(new IntPtr(104), 104, "Editor", "editor", null, @"C:\Work\Editor.exe", null, false)
+        };
+        Type overlayType = typeof(SwitcherOverlay);
+        overlayType.GetField("windows", InstancePrivate).SetValue(overlay, new AppWindowCollection(entries));
+        overlayType.GetMethod("RebuildTabs", InstancePrivate).Invoke(overlay, null);
+        var root = overlay.AccessibilityObject;
+        int first = overlay.GetRowAccessibleChildIndex(0);
+        string ReadSubtitle(string name) => Enumerable.Range(first, root.GetChildCount() - first)
+            .Select(root.GetChild).FirstOrDefault(row => row?.Name == name)?.Description;
+
+        Assert(ReadSubtitle("OpenFolder") == openPath, "Open Explorer row did not show its folder path");
+        Assert(ReadSubtitle("Home") == "explorer", "An unresolved Explorer folder did not keep its fallback");
+        Assert(ReadSubtitle("Editor") == "editor", "An unrelated open app displayed its launch target");
+        var selectTab = overlayType.GetMethod("SelectTab", InstancePrivate);
+        foreach (var (index, name, path) in new[]
+        {
+            (1, "PinnedFolder", pinnedPath), (2, "RecentFolder", recentPath),
+            (3, "TrayFolder", trayPath), (4, "DesktopFolder", desktopPath)
+        })
+        {
+            selectTab.Invoke(overlay, new object[] { index });
+            Assert(ReadSubtitle(name)?.Contains(path, StringComparison.Ordinal) == true,
+                $"Explorer row in tab {index} did not show its folder path");
+        }
+    }
+
     [STAThread]
     private static int Main(string[] arguments)
     {
+        L10n.Configure(L10n.English); // Existing assertions verify English detail independently of the host UI language.
         if (arguments.Length == 2 && arguments[0] == "--apply-update")
             return UpdateInstaller.Run(arguments[1]);
         if (arguments.Length == 2 && arguments[0] == "--update-ready")
@@ -29,6 +297,21 @@ internal static class Program
         }
         if (arguments.Length == 1 && arguments[0] == "--installer-fixture")
             return RunInstallerFixture();
+        if (arguments.Length == 2 && arguments[0] == "--tray-quit-fixture")
+            return RunTrayQuitFixture(arguments[1]);
+        if (arguments.Length == 1 && arguments[0] == "--number-shortcuts")
+        {
+            CheckNumberShortcutLabels();
+            Console.WriteLine("PASS numbered row shortcuts follow search focus and filtering");
+            return 0;
+        }
+
+        if (arguments.Length == 1 && arguments[0] == "--explorer-row-paths")
+        {
+            CheckExplorerRowPaths();
+            Console.WriteLine("PASS Explorer row subtitles show folder paths across tabs");
+            return 0;
+        }
 
         string root = Path.Combine(Path.GetTempPath(), "vertical-update-checks-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -42,6 +325,13 @@ internal static class Program
 
         try
         {
+            Check("language selection, persistence, and resources", () => CheckLocalization(root));
+            Check("native tray menu typography across nested menus, locales, and scales", CheckLiveMenuTypography);
+            Check("in-place overlay and update dialog localization", CheckLiveOverlayLocalization);
+            if (arguments.Length == 1 && arguments[0] == "--localization") return 0;
+
+            Check("numbered row shortcuts follow search focus and filtering", CheckNumberShortcutLabels);
+            Check("Explorer row subtitles show folder paths across tabs", CheckExplorerRowPaths);
             Check("default and saved shortcuts", () =>
             {
                 ShortcutDefinition current = ShortcutDefinition.Default;
@@ -122,6 +412,103 @@ internal static class Program
                 Assert(File.Exists(statePath + ".corrupt"), "Corrupt state.json was not preserved as .corrupt");
                 using AppWindowCollection emptyComposed = corruptStore.Compose(new AppWindowCollection(new List<AppWindow>()));
                 Assert(emptyComposed.Count == 0, "Corrupt state did not fall back to empty defaults");
+            });
+            Check("tray app quit helpers and safety guards", () =>
+            {
+                string shutdownArgs;
+                Assert(AppWindow.TryGetKnownShutdownArguments(@"C:\Users\Test\AppData\Local\Microsoft\OneDrive\OneDrive.exe", out shutdownArgs)
+                    && shutdownArgs == "/shutdown",
+                    "OneDrive.exe should map to /shutdown");
+                Assert(AppWindow.TryGetKnownShutdownArguments(@"C:\Apps\onedrive.EXE", out shutdownArgs)
+                    && shutdownArgs == "/shutdown",
+                    "OneDrive.exe match should be case-insensitive");
+                Assert(!AppWindow.TryGetKnownShutdownArguments(@"C:\Apps\notepad.exe", out shutdownArgs),
+                    "Unrelated executable should not have known shutdown arguments");
+                Assert(!AppWindow.TryGetKnownShutdownArguments(null, out shutdownArgs),
+                    "Null executable path should not have known shutdown arguments");
+
+                Assert(AppWindow.IsIgnoredCloseWindowClass("IME"), "IME class should be ignored");
+                Assert(AppWindow.IsIgnoredCloseWindowClass("MSCTFIME UI"), "MSCTFIME UI class should be ignored");
+                Assert(AppWindow.IsIgnoredCloseWindowClass("GDI+ Hook Window Class"), "GDI+ Hook Window Class should be ignored");
+                Assert(AppWindow.IsIgnoredCloseWindowClass("tooltips_class32"), "tooltips_class32 class should be ignored");
+                Assert(!AppWindow.IsIgnoredCloseWindowClass("Chrome_WidgetWin_1"), "Normal app window class should not be ignored");
+                Assert(!AppWindow.IsIgnoredCloseWindowClass("WindowsForms10.Window.8.app.0"), "WinForms window class should not be ignored");
+
+                Assert(AppWindow.PathsMatch(@"C:\Apps\Flow\Wispr Flow.exe", @"c:\apps\flow\wispr flow.exe"),
+                    "PathsMatch should compare paths case-insensitively");
+                Assert(AppWindow.PathsMatch(@"C:\Apps\Flow\..\Flow\Wispr Flow.exe", "\"C:\\Apps\\Flow\\Wispr Flow.exe\""),
+                    "PathsMatch should normalize relative segments and quotes");
+                Assert(!AppWindow.PathsMatch(@"C:\Apps\Flow\Wispr Flow.exe", @"C:\Apps\Other\Wispr Flow.exe"),
+                    "PathsMatch should reject different directories");
+                Assert(!AppWindow.PathsMatch(null, @"C:\Apps\Flow\Wispr Flow.exe"),
+                    "PathsMatch should reject null paths");
+                Assert(!AppWindow.PathsMatch(@"C:\Apps\Flow\Wispr Flow.exe", "   "),
+                    "PathsMatch should reject whitespace paths");
+
+                string error;
+                using var closedWindow = new AppWindow(IntPtr.Zero, 0, "Closed App", "closed", null, null, null, false);
+                Assert(!closedWindow.RequestQuit(out error) && error.Contains("not currently open", StringComparison.Ordinal),
+                    "Closed AppWindow should be rejected by RequestQuit");
+                Assert(!closedWindow.RequestClose(out error) && error.Contains("not currently open", StringComparison.Ordinal),
+                    "Closed AppWindow should be rejected by RequestClose");
+
+                using var selfWindow = new AppWindow(IntPtr.Zero, (uint)Environment.ProcessId, "Self Tray", "self", null, null, null, false)
+                {
+                    IsTray = true
+                };
+                selfWindow.CaptureProcessIdentity();
+                Assert(!selfWindow.RequestQuit(out error) && error.Contains("unavailable", StringComparison.Ordinal),
+                    "Current process should be rejected by RequestQuit");
+
+                using var unverifiedWindow = new AppWindow(IntPtr.Zero, (uint)Environment.ProcessId, "Unverified", "self", null, null, null, false)
+                {
+                    IsTray = true
+                };
+                Assert(!unverifiedWindow.RequestQuit(out error),
+                    "Unverified process should be rejected by RequestQuit");
+            });
+            Check("tray app RequestQuit closes hidden top-level window process cleanly", () =>
+            {
+                string readyEventName = "Local\\VerticalAppSwitcherTrayQuitReady-" + Guid.NewGuid().ToString("N");
+                using var readyEvent = new EventWaitHandle(false, EventResetMode.ManualReset, readyEventName);
+                using var child = Process.Start(new ProcessStartInfo
+                {
+                    FileName = Environment.ProcessPath,
+                    Arguments = "--tray-quit-fixture " + readyEventName,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+                Assert(child != null, "Failed to start tray quit fixture process");
+                try
+                {
+                    Assert(readyEvent.WaitOne(TimeSpan.FromSeconds(10)), "Tray quit fixture did not signal ready");
+                    using var trayApp = new AppWindow(
+                        IntPtr.Zero,
+                        (uint)child.Id,
+                        "Tray Fixture",
+                        "UpdateChecksTests",
+                        Environment.ProcessPath,
+                        null,
+                        null,
+                        false)
+                    {
+                        IsTray = true
+                    };
+                    trayApp.CaptureProcessIdentity();
+                    Assert(trayApp.IsOpen, "Tray fixture should report IsOpen=true");
+
+                    string error;
+                    Assert(trayApp.RequestClose(out error), "RequestClose on tray app should delegate to RequestQuit: " + error);
+                    Assert(child.WaitForExit(5000), "Tray fixture process did not exit after WM_CLOSE");
+                    Assert(child.ExitCode == 0, "Tray fixture exited with unexpected code: " + child.ExitCode);
+                }
+                finally
+                {
+                    if (!child.HasExited)
+                    {
+                        try { child.Kill(); } catch { }
+                    }
+                }
             });
             Check("switcher overlay accessibility tree exposes chip, tabs, and rows", () =>
             {
@@ -508,6 +895,75 @@ internal static class Program
             return 1;
         }
         finally { Directory.Delete(root, true); }
+    }
+
+    private sealed class TrayQuitFixtureWindow : NativeWindow
+    {
+        private readonly Action closed;
+
+        public TrayQuitFixtureWindow(Action closed)
+        {
+            this.closed = closed;
+            CreateHandle(new CreateParams
+            {
+                Caption = "Tray Quit Fixture",
+                X = -32000,
+                Y = -32000,
+                Width = 120,
+                Height = 80
+            });
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            const int wmClose = 0x0010;
+            if (m.Msg == wmClose)
+            {
+                DestroyHandle();
+                closed();
+                return;
+            }
+
+            base.WndProc(ref m);
+        }
+    }
+
+    private static int RunTrayQuitFixture(string readyEventName)
+    {
+        try
+        {
+            int exitCode = 0;
+            using var timeoutTimer = new System.Windows.Forms.Timer { Interval = 15000 };
+            var window = new TrayQuitFixtureWindow(() =>
+            {
+                timeoutTimer.Stop();
+                Application.ExitThread();
+            });
+            using (EventWaitHandle ready = EventWaitHandle.OpenExisting(readyEventName))
+            {
+                ready.Set();
+            }
+
+            timeoutTimer.Tick += delegate
+            {
+                exitCode = 2;
+                timeoutTimer.Stop();
+                if (window.Handle != IntPtr.Zero)
+                {
+                    window.DestroyHandle();
+                }
+
+                Application.ExitThread();
+            };
+            timeoutTimer.Start();
+            Application.Run();
+            return exitCode;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            return 1;
+        }
     }
 
     private static int RunInstallerFixture()

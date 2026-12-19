@@ -43,7 +43,7 @@ namespace VerticalAppSwitcher
             }
 
             RebuildTabs();
-            SetActionStatus(pinned ? "Pinned." : "Unpinned.");
+            SetActionStatus(new LocalizedText(pinned ? "PinnedStatus" : "UnpinnedStatus"));
         }
 
         public void RemoveEntry(AppWindow window)
@@ -218,7 +218,7 @@ namespace VerticalAppSwitcher
                 EnsureSelectionVisible();
             }
 
-            actionStatus = null;
+            actionMessage = null;
             SaveTabSelection();
             UpdateAccessibleDescription();
             Invalidate();
@@ -226,16 +226,20 @@ namespace VerticalAppSwitcher
 
         private sealed class TabView
         {
-            public TabView(string title, string description, string emptyText)
+            private readonly string titleKey;
+            private readonly string descriptionKey;
+            private readonly string emptyTextKey;
+
+            public TabView(string titleKey, string descriptionKey, string emptyTextKey)
             {
-                Title = title;
-                Description = description;
-                EmptyText = emptyText;
+                this.titleKey = titleKey;
+                this.descriptionKey = descriptionKey;
+                this.emptyTextKey = emptyTextKey;
             }
 
-            public readonly string Title;
-            public readonly string Description;
-            public readonly string EmptyText;
+            public string Title => L10n.Text(titleKey);
+            public string Description => descriptionKey == null ? string.Empty : L10n.Text(descriptionKey);
+            public string EmptyText => L10n.Text(emptyTextKey);
             public readonly List<AppWindow> Windows = new List<AppWindow>();
             public readonly List<AppWindow> FilteredWindows = new List<AppWindow>();
             public AppWindow SelectedWindow;

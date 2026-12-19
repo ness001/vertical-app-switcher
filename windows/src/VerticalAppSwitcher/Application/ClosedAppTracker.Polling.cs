@@ -62,25 +62,25 @@ namespace VerticalAppSwitcher
                     catch (IOException exception)
                     {
                         pollTimer.Stop();
-                        RaiseError("Recently closed apps could not be saved: " + exception.Message);
+                        RaiseError(L10n.Text("SaveClosedAppsFailed", exception.Message));
                         break;
                     }
                     catch (UnauthorizedAccessException exception)
                     {
                         pollTimer.Stop();
-                        RaiseError("Windows denied access to recently closed apps: " + exception.Message);
+                        RaiseError(L10n.Text("ClosedAppsAccessDenied", exception.Message));
                         break;
                     }
                     catch (SecurityException exception)
                     {
                         pollTimer.Stop();
-                        RaiseError("Windows blocked recently closed app storage: " + exception.Message);
+                        RaiseError(L10n.Text("ClosedAppsAccessBlocked", exception.Message));
                         break;
                     }
                     catch (SerializationException exception)
                     {
                         pollTimer.Stop();
-                        RaiseError("Recently closed app data could not be serialized: " + exception.Message);
+                        RaiseError(L10n.Text("ClosedAppsSerializationFailed", exception.Message));
                         break;
                     }
                     catch (Exception exception)
