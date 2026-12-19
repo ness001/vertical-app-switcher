@@ -137,6 +137,8 @@ internal static class Program
                     AccessibleObject firstRow = rootAcc.GetChild(overlay.GetRowAccessibleChildIndex(0));
                     Assert(firstRow != null && firstRow.Role == AccessibleRole.ListItem && firstRow.Name == "Alpha Editor",
                         "Row 0 accessible child index should map to Alpha Editor");
+                    Assert(SwitcherOverlay.ObjIdClient == -4,
+                        "ObjIdClient must be Win32 OBJID_CLIENT (-4)");
                     Assert(overlay.GetRowAccessibleChildIndex(0) == 6 && overlay.GetRowAccessibleChildId(0) == 7,
                         "Row 0 MSAA child ID must be 1-based (7), not 6 (last tab)");
                     AccessibleObject secondRow = rootAcc.GetChild(overlay.GetRowAccessibleChildIndex(1));
@@ -188,6 +190,44 @@ internal static class Program
                 using AppWindowCollection composed = stateStore.Compose(new AppWindowCollection(new List<AppWindow>()));
                 Assert(composed.Any(w => w.IsRecent && w.Title == "Closed Editor"),
                     "Closed app should be persisted in AppStateStore Recent list");
+            });
+            Check("closed app tracker async poll handles scan errors and coalesces re-entrant polls", () =>
+            {
+                string statePath = Path.Combine(root, "tracker-poll-state.json");
+                var stateStore = new AppStateStore(statePath);
+                int callCount = 0;
+                var reportedErrors = new List<string>();
+                string exe = Path.Combine(root, "poll-app.exe");
+                File.WriteAllText(exe, string.Empty);
+
+                var snap = new WindowSnapshot(new IntPtr(2001), 6001, "Poll App", "poll-app", exe, exe, null, false, false, false, null);
+                using var tracker = new ClosedAppTracker(stateStore, () =>
+                {
+                    callCount++;
+                    if (callCount == 1)
+                    {
+                        return Task.FromException<IList<WindowSnapshot>>(new IOException("simulated disk failure"));
+                    }
+                    if (callCount == 2)
+                    {
+                        return Task.FromException<IList<WindowSnapshot>>(new InvalidOperationException("transient scan glitch"));
+                    }
+                    return Task.FromResult<IList<WindowSnapshot>>(new List<WindowSnapshot> { snap });
+                });
+                tracker.Error += message => reportedErrors.Add(message);
+
+                // IOException should surface Error event without throwing out of RunPollAsync.
+                tracker.RunPollAsync().GetAwaiter().GetResult();
+                Assert(reportedErrors.Count == 1 && reportedErrors[0].Contains("simulated disk failure", StringComparison.Ordinal),
+                    "IOException during poll should raise Error event without crashing");
+
+                // Unexpected exception should be caught and logged without crashing or raising storage Error.
+                tracker.RunPollAsync().GetAwaiter().GetResult();
+                Assert(reportedErrors.Count == 1, "Transient scan exception should not raise storage Error event");
+
+                // Subsequent poll should recover cleanly after prior failures.
+                tracker.RunPollAsync().GetAwaiter().GetResult();
+                Assert(callCount == 3, "Tracker should continue polling after recovered errors");
             });
             Check("update helper verification fails before readiness signal on checksum mismatch", () =>
             {

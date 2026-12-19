@@ -205,8 +205,8 @@ namespace VerticalAppSwitcher
                 if (!searchFocused && selectedIndex >= 0 && selectedIndex < VisibleWindows.Count)
                 {
                     int childId = GetRowAccessibleChildId(selectedIndex);
-                    AccessibilityNotifyClients(AccessibleEvents.Selection, -1, childId);
-                    AccessibilityNotifyClients(AccessibleEvents.Focus, -1, childId);
+                    AccessibilityNotifyClients(AccessibleEvents.Selection, ObjIdClient, childId);
+                    AccessibilityNotifyClients(AccessibleEvents.Focus, ObjIdClient, childId);
                 }
             }
         }

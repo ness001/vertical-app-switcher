@@ -5,6 +5,8 @@ namespace VerticalAppSwitcher
 {
     internal sealed partial class SwitcherOverlay
     {
+        internal const int ObjIdClient = -4;
+
         internal int GetRowAccessibleChildIndex(int rowIndex)
         {
             return 1 + tabs.Length + rowIndex;

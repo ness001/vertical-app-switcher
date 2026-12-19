@@ -26,7 +26,7 @@ namespace VerticalAppSwitcher
             _ = RunPollAsync();
         }
 
-        private async Task RunPollAsync()
+        internal async Task RunPollAsync()
         {
             if (pollInFlight)
             {
@@ -44,7 +44,7 @@ namespace VerticalAppSwitcher
                     try
                     {
                         long perfStart = Stopwatch.GetTimestamp();
-                        IList<WindowSnapshot> snapshots = await CaptureSnapshotsAsync();
+                        IList<WindowSnapshot> snapshots = await captureSnapshotsAsync();
                         long perfCaptured = Stopwatch.GetTimestamp();
                         // A row observed during the scan can be missing from it; the next poll handles it.
                         if (!disposed && generation == observeGeneration)
