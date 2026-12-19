@@ -4,6 +4,7 @@ import Carbon
 extension Shortcut {
     var combination: (keyCode: UInt32, modifiers: UInt32)? {
         switch self {
+        case .optionBacktick: return (UInt32(kVK_ANSI_Grave), UInt32(optionKey))
         case .controlBacktick: return (UInt32(kVK_ANSI_Grave), UInt32(controlKey))
         case .controlOptionSpace: return (UInt32(kVK_Space), UInt32(controlKey | optionKey))
         case .controlShiftSpace: return (UInt32(kVK_Space), UInt32(controlKey | shiftKey))

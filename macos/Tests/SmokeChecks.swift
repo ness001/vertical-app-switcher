@@ -11,10 +11,10 @@ struct SmokeChecks {
         let app = SavedApp(path: "/Applications/Test.app", name: "Test")
         var state = try store.load()
         precondition(state.pins.isEmpty)
-        precondition(state.shortcut == .controlBacktick)
-        precondition(state.shortcut.title == "⌃`")
+        precondition(state.shortcut == .optionBacktick)
+        precondition(state.shortcut.title == "⌥`")
         let defaultShortcut = try JSONDecoder().decode(Shortcut.self, from: JSONEncoder().encode(state.shortcut))
-        precondition(defaultShortcut == .controlBacktick)
+        precondition(defaultShortcut == .optionBacktick)
         state.togglePin(app)
         for index in 0..<15 { state.recordClosed(SavedApp(path: "/\(index).app", name: "\(index)")) }
         precondition(state.recent.count == 12)

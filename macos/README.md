@@ -15,7 +15,7 @@ The universal ZIP runs on Apple Silicon and Intel without developer tools.
 2. Extract it and move **Vertical App Switcher.app** to **Applications**.
 3. Open the app and enable that bundle in **System Settings → Privacy &
    Security → Accessibility**.
-4. Choose and save a shortcut. The default is **Control–Backtick (`)**.
+4. Choose and save a shortcut. The default is **Option (Alt)–Backtick (`)**.
 
 Screen Recording and Input Monitoring are not required. Packages are not
 notarized; follow your organization's security policy if macOS blocks opening
@@ -102,7 +102,7 @@ apps that open and disappear entirely between checks cannot be recovered.
 
 ## Keyboard and mouse
 
-- Default global shortcut: **Control–Backtick (`)**. Presets or **Set up
+- Default global shortcut: **Option (Alt)–Backtick (`)**. Presets or **Set up
   shortcut…** allow a clickable keyboard guide, recording a custom modified chord, clearing, checking, and
   saving with another availability check. Reserved/system conflicts are rejected;
   application-local shortcuts cannot all be detected. No global key recording.
