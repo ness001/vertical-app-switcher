@@ -1,6 +1,21 @@
 import AppKit
 import SwiftUI
 
+private final class AppIconCache {
+    static let shared = AppIconCache()
+    private let cache = NSCache<NSString, NSImage>()
+
+    func icon(for path: String) -> NSImage {
+        let key = path as NSString
+        if let cached = cache.object(forKey: key) {
+            return cached
+        }
+        let image = NSWorkspace.shared.icon(forFile: path)
+        cache.setObject(image, forKey: key)
+        return image
+    }
+}
+
 struct SwitcherView: View {
     @ObservedObject var model: SwitcherModel
     @FocusState private var searchFocused: Bool
@@ -67,7 +82,7 @@ struct SwitcherView: View {
 
     private var search: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.tertiary)
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Find a window or app", text: $model.query)
                 .textFieldStyle(.plain).font(.system(size: 13))
                 .focused($searchFocused).onSubmit { model.activate() }
@@ -76,9 +91,9 @@ struct SwitcherView: View {
                 }
                 .accessibilityLabel("Search current tab")
             if model.query.isEmpty {
-                Text("⌘F").font(.system(size: 11)).foregroundStyle(.tertiary)
+                Text("⌘F").font(.system(size: 11)).foregroundStyle(.secondary)
             } else {
-                Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
+                Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                     .buttonStyle(.plain).accessibilityLabel("Clear search")
             }
         }.padding(12).background(.background.opacity(0.5), in: RoundedRectangle(cornerRadius: 11))
@@ -88,7 +103,7 @@ struct SwitcherView: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(sectionTitle).font(.system(size: 10, weight: .semibold)).tracking(1.3)
-                .foregroundStyle(.tertiary).padding(.horizontal, 28)
+                .foregroundStyle(.secondary).padding(.horizontal, 28)
             if !model.hasSnapshot {
                 Spacer()
                 ProgressView("Finding windows…").frame(maxWidth: .infinity)
@@ -132,7 +147,7 @@ struct SwitcherView: View {
         let action = entry.window != nil ? "Open window" : entry.documentURL != nil ? "Open document or folder" : "Open app"
         return Button { model.selectedID = entry.id; model.activate(entry) } label: {
             HStack(spacing: 13) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: entry.app.path))
+                Image(nsImage: AppIconCache.shared.icon(for: entry.app.path))
                     .resizable().interpolation(.high).frame(width: 38, height: 38)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(entry.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
@@ -146,7 +161,7 @@ struct SwitcherView: View {
                 }
                 if index < 9 {
                     Text("⌘\(index + 1)").font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(selected ? accent : Color.secondary.opacity(0.65))
+                        .foregroundStyle(selected ? accent : Color.secondary)
                 }
             }.padding(.horizontal, 14).padding(.vertical, 13)
                 .frame(maxWidth: .infinity, alignment: .leading)

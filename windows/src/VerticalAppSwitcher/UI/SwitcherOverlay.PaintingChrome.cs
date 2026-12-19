@@ -28,11 +28,15 @@ namespace VerticalAppSwitcher
                     titleBrush,
                     new PointF(20f, 15f));
 
-                graphics.DrawString(
-                    tabs[activeTab].Description,
-                    subtitleFont,
-                    subtitleBrush,
-                    new PointF(21f, 48f));
+                using (StringFormat subtitleFormat = CreateEllipsisFormat())
+                {
+                    graphics.DrawString(
+                        tabs[activeTab].Description,
+                        subtitleFont,
+                        subtitleBrush,
+                        new RectangleF(21f, 48f, Math.Max(0f, width - 42f), 20f),
+                        subtitleFormat);
+                }
 
                 string chipText = invocationShortcut;
                 float maximumChipWidth = width - 174f;

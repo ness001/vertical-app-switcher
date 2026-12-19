@@ -14,22 +14,38 @@ namespace VerticalAppSwitcher
 {
     internal static class DiagnosticLog
     {
+        internal const long MaximumLogBytes = 1024 * 1024;
         private static readonly object SyncRoot = new object();
 
         public static void Write(string message)
+        {
+            string directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "VerticalAppSwitcher");
+            WriteToPath(Path.Combine(directory, "switcher.log"), message, MaximumLogBytes);
+        }
+
+        internal static void WriteToPath(string logPath, string message, long maxBytes)
         {
             string line = DateTimeOffset.Now.ToString("o") + " " + message + Environment.NewLine;
 
             try
             {
-                string directory = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "VerticalAppSwitcher");
-                Directory.CreateDirectory(directory);
+                string directory = Path.GetDirectoryName(logPath);
+                if (!string.IsNullOrEmpty(directory))
+                {
+                    Directory.CreateDirectory(directory);
+                }
 
                 lock (SyncRoot)
                 {
-                    File.AppendAllText(Path.Combine(directory, "switcher.log"), line);
+                    if (File.Exists(logPath) && new FileInfo(logPath).Length >= maxBytes)
+                    {
+                        string backupPath = logPath + ".1";
+                        File.Move(logPath, backupPath, true);
+                    }
+
+                    File.AppendAllText(logPath, line);
                 }
             }
             catch (UnauthorizedAccessException exception)

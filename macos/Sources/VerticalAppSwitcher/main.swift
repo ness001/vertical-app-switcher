@@ -148,7 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }, requestExit: { [weak self] in
                 self?.hide()
                 NSApp.terminate(nil)
-            })
+            }, log: { DiagnosticLog.shared.write($0) })
         }
     }
 

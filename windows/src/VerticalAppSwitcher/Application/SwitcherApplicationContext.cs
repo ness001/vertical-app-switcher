@@ -22,6 +22,7 @@ namespace VerticalAppSwitcher
         private readonly ToolStripMenuItem startWithWindowsItem;
         private readonly UpdateController updates;
         private Timer initialShowTimer;
+        private Timer warmUpTimer;
         private ShortcutSetupForm shortcutSetupForm;
         private bool shortcutSetupVisible;
         private bool forceStopConfirmationVisible;
@@ -136,11 +137,15 @@ namespace VerticalAppSwitcher
             // Extract icons and app names and prepare the window once after startup, so the
             // first open does not pay for them. The first open took 340-480 ms; later opens about 70 ms
             // (VAS_PERF_TRACE timing).
-            var warmUpTimer = new Timer { Interval = 2000 };
+            warmUpTimer = new Timer { Interval = 2000 };
             warmUpTimer.Tick += delegate
             {
-                warmUpTimer.Stop();
-                warmUpTimer.Dispose();
+                if (warmUpTimer != null)
+                {
+                    warmUpTimer.Stop();
+                    warmUpTimer.Dispose();
+                    warmUpTimer = null;
+                }
                 if (disposed || overlay.Visible)
                 {
                     return;
@@ -230,12 +235,20 @@ namespace VerticalAppSwitcher
                 initialShowTimer = null;
             }
 
+            if (warmUpTimer != null)
+            {
+                warmUpTimer.Stop();
+                warmUpTimer.Dispose();
+                warmUpTimer = null;
+            }
+
             trayIcon.Visible = false;
             trayIcon.Dispose();
             appIcon.Dispose();
             trayMenu.Dispose();
             overlay.VisibleChanged -= OnOverlayVisibilityChanged;
             overlay.NavigationModeChanged -= OnOverlayNavigationModeChanged;
+            overlay.ActivationFailed -= OnActivationFailed;
             overlay.ActivationSucceeded -= OnActivationSucceeded;
             overlay.PinToggleRequested -= OnPinToggleRequested;
             overlay.CloseRequested -= OnCloseRequested;
