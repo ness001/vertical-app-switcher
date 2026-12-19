@@ -23,7 +23,7 @@ the app. A checksum verifies integrity, not publisher identity.
 
 ![Actual macOS switcher with four synthetic app windows and keyboard controls.](../docs/assets/macos-switcher.png)
 
-*Earlier UI preview, captured in isolated demo mode with sample entries. See the controls below for current shortcuts.*
+*Captured in isolated demo mode with sample entries.*
 
 ## Build from source
 

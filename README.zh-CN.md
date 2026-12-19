@@ -22,11 +22,11 @@
   <tr>
     <td align="center" width="50%">
       <img src="docs/assets/windows-switcher.png" alt="Windows 切换器列出了 Visual Studio Code、Windows Terminal、Obsidian、Microsoft Edge 和文件资源管理器。" width="360"><br>
-      <sub><b>Windows 10 / 11</b> · 早期界面预览</sub>
+      <sub><b>Windows 10 / 11</b></sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/assets/macos-switcher.png" alt="macOS 切换器分别列出了终端、Safari 和访达窗口。" width="360"><br>
-      <sub><b>macOS 13+</b> · 早期界面预览</sub>
+      <sub><b>macOS 13+</b></sub>
     </td>
   </tr>
 </table>
@@ -57,7 +57,7 @@
 
 ## 使用方法
 
-以下操作以当前源码为准。请参阅已安装版本的[发布说明](https://github.com/ness001/vertical-app-switcher/releases/latest)；上方截图展示的是早期界面和快捷键。
+以下操作以当前源码为准。请参阅已安装版本的[发布说明](https://github.com/ness001/vertical-app-switcher/releases/latest)。
 
 当前默认快捷键是 **Alt + 反引号键**（Windows）或 **Option (Alt) + 反引号键**（macOS），可打开或关闭切换器。已保存的快捷键优先。打开托盘或菜单栏菜单，可以更改快捷键、切换主题，或设置登录时启动。
 
