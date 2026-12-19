@@ -34,7 +34,7 @@ function Assert($Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
 }
 
-[xml]$project = Get-Content (Join-Path $PSScriptRoot '../src/VerticalAppSwitcher/VerticalAppSwitcher.csproj') -Raw
+[xml]$project = Get-Content (Join-Path $PSScriptRoot '../windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj') -Raw
 $baseVersion = [version][string]$project.Project.PropertyGroup.Version
 $first = & $versionScript -Ref refs/heads/main -OutputPath ''
 Assert ($first.Version -eq $baseVersion.ToString()) 'Project version was not used for the first release.'

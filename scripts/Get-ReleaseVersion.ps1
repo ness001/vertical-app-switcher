@@ -25,7 +25,7 @@ try {
         $version = $Matches[1]
     }
     elseif ($Ref -eq 'refs/heads/main') {
-        [xml]$project = Get-Content -LiteralPath (Join-Path $root 'src/VerticalAppSwitcher/VerticalAppSwitcher.csproj') -Raw
+        [xml]$project = Get-Content -LiteralPath (Join-Path $root 'windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj') -Raw
         $baseVersion = [string]$project.Project.PropertyGroup.Version
         if ("v$baseVersion" -cnotmatch $stablePattern) {
             throw 'The project Version must be a stable three-part version.'
