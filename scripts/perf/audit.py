@@ -10,6 +10,7 @@ Usage: python scripts/perf/audit.py <tag> [--build]
 Needs the opt-in app timing (VAS_PERF_TRACE=1, see SwitcherOverlay.PerfTrace).
 The run sends global key presses for about two minutes; do not type while it runs.
 """
+import argparse
 import json
 import os
 import re
@@ -21,7 +22,6 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 PERF = os.environ.get("VAS_PERF_DIR") or os.path.join(os.environ["TEMP"], "vas-perf")
 LOG = os.path.join(os.environ["LOCALAPPDATA"], "VerticalAppSwitcher", "switcher.log")
 OVERLAY = os.path.join(REPO, "windows", "src", "VerticalAppSwitcher", "UI", "SwitcherOverlay.cs")
-TAG = next((a for a in sys.argv[1:] if not a.startswith("--")), "run")
 
 
 def sh(args):
@@ -103,11 +103,74 @@ def build():
         sys.exit(rc)
 
 
+BUDGETS = {
+    "startup_ms": 1500.0,
+    "startup_post_ms": 1500.0,
+    "idle_cpu_pct": 1.0,
+    "open_p95": 150.0,
+    "growth_private_mb": 25.0,
+    "growth_gdi": 50.0,
+    "growth_handles": 100.0,
+}
+
+TRACED_P95_BUDGETS = {
+    "paint": 16.7,
+    "key_row": 30.0,
+    "key_tab": 40.0,
+    "search_filter": 15.0,
+}
+
+
+def check_budgets(results):
+    failures = []
+    for key, limit in BUDGETS.items():
+        raw = results.get(key)
+        if raw is None:
+            failures.append(f"{key}=missing (expected <= {limit:.2f})")
+            continue
+        value = float(raw)
+        if value > limit:
+            failures.append(f"{key}={value:.2f} > {limit:.2f}")
+    traced = results.get("traced")
+    if not isinstance(traced, dict):
+        failures.append("traced=missing")
+        return failures
+    for key, limit in TRACED_P95_BUDGETS.items():
+        entry = traced.get(key)
+        if not isinstance(entry, dict) or not entry.get("n"):
+            failures.append(f"traced.{key}=empty (expected n > 0)")
+            continue
+        if float(entry["p95"]) > limit:
+            failures.append(f"traced.{key}.p95={float(entry['p95']):.2f} > {limit:.2f}")
+    return failures
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Run the per-path Windows performance audit for Vertical App Switcher.")
+    parser.add_argument("tag", nargs="?", default="run", help="Tag for results-<tag>.json")
+    parser.add_argument("--build", action="store_true",
+                        help="Run UpdateChecksTests and windows/Build.ps1 before measuring")
+    parser.add_argument("--check-budgets", action="store_true",
+                        help="Exit non-zero if any documented performance budget is exceeded")
+    return parser.parse_args()
+
+
+def read_log_lines():
+    if not os.path.exists(LOG):
+        return []
+    with open(LOG, encoding="utf-8", errors="replace") as handle:
+        return handle.readlines()
+
+
 def main():
+    args = parse_args()
+    tag = args.tag
     os.makedirs(PERF, exist_ok=True)
-    if "PerfTrace" not in open(OVERLAY, encoding="utf-8").read():
-        sys.exit("SwitcherOverlay.cs has no PerfTrace timing, so the traced results would be empty.")
-    if "--build" in sys.argv:
+    with open(OVERLAY, encoding="utf-8") as handle:
+        if "PerfTrace" not in handle.read():
+            sys.exit("SwitcherOverlay.cs has no PerfTrace timing, so the traced results would be empty.")
+    if args.build:
         build()
 
     results = {}
@@ -115,18 +178,19 @@ def main():
     results.update(workload("idle", Seconds=20))
     results.update(workload("open", Count=20))
     results.update(workload("growth", Count=60))
-    offset = len(open(LOG, encoding="utf-8", errors="replace").readlines())
+    offset = len(read_log_lines())
     results["startup_traced_ms"] = workload("restart-trace").get("startup_ms")
     workload("interact")
     results.update(workload("search"))
     ps("searchtype.ps1")
-    traced = open(LOG, encoding="utf-8", errors="replace").readlines()[offset:]
+    traced = read_log_lines()[offset:]
     results["traced"] = parse(traced)
-    results["startup_ms"] = workload("restart-normal").get("startup_ms")
-    out = os.path.join(PERF, f"results-{TAG}.json")
-    json.dump(results, open(out, "w"), indent=1)
+    results["startup_post_ms"] = workload("restart-normal").get("startup_ms")
+    out = os.path.join(PERF, f"results-{tag}.json")
+    with open(out, "w", encoding="utf-8") as handle:
+        json.dump(results, handle, indent=1)
 
-    print(f"\n===== {TAG} ({out}) =====")
+    print(f"\n===== {tag} ({out}) =====")
     for k in ("startup_ms", "idle_cpu_pct", "open_p50", "open_p95", "open_max", "open_cpu_ms_per_open",
               "growth_opens", "growth_private_mb", "growth_handles", "growth_gdi", "growth_user", "private_mb"):
         print(f"{k:24s} {results.get(k)}")
@@ -135,6 +199,15 @@ def main():
             print(f"{k:24s} n={s['n']:4d} p50={s['p50']:8.2f} p95={s['p95']:8.2f} max={s['max']:8.2f} ms")
         else:
             print(f"{k:24s} n=0")
+
+    if args.check_budgets:
+        failures = check_budgets(results)
+        if failures:
+            print("\nBUDGET FAILURES:")
+            for item in failures:
+                print("  - " + item)
+            sys.exit(1)
+        print("\nAll performance budgets passed.")
 
 
 if __name__ == "__main__":

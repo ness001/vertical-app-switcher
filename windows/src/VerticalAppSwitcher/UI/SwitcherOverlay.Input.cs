@@ -40,23 +40,21 @@ namespace VerticalAppSwitcher
 
             Keys keyCode = keyData & Keys.KeyCode;
             Keys modifiers = keyData & Keys.Modifiers;
-            if (modifiers == Keys.Control)
+            int numberIndex = keyCode >= Keys.D1 && keyCode <= Keys.D9
+                ? (int)keyCode - (int)Keys.D1
+                : keyCode >= Keys.NumPad1 && keyCode <= Keys.NumPad9
+                    ? (int)keyCode - (int)Keys.NumPad1
+                    : -1;
+            if (numberIndex >= 0
+                && (modifiers == Keys.Control || (!searchFocused && modifiers == Keys.None)))
             {
-                int index = keyCode >= Keys.D1 && keyCode <= Keys.D9
-                    ? (int)keyCode - (int)Keys.D1
-                    : keyCode >= Keys.NumPad1 && keyCode <= Keys.NumPad9
-                        ? (int)keyCode - (int)Keys.NumPad1
-                        : -1;
-                if (index >= 0)
+                if (numberIndex < VisibleWindows.Count)
                 {
-                    if (index < VisibleWindows.Count)
-                    {
-                        SelectIndex(index);
-                        ActivateSelection();
-                    }
-
-                    return true;
+                    SelectIndex(numberIndex);
+                    ActivateSelection();
                 }
+
+                return true;
             }
 
             if (keyCode == Keys.Tab
@@ -81,7 +79,7 @@ namespace VerticalAppSwitcher
                 return true;
             }
 
-            if (modifiers == Keys.None && keyCode == Keys.F2)
+            if (!searchFocused && modifiers == Keys.None && keyCode == Keys.F2)
             {
                 ShortcutSetupRequested?.Invoke();
                 return true;
@@ -94,7 +92,15 @@ namespace VerticalAppSwitcher
 
             if (keyCode == Keys.Escape)
             {
-                HideSwitcher();
+                if (searchExpanded)
+                {
+                    CloseSearch();
+                }
+                else
+                {
+                    HideSwitcher();
+                }
+
                 return true;
             }
 
@@ -163,9 +169,15 @@ namespace VerticalAppSwitcher
                 return true;
             }
 
-            if (keyCode == Keys.D)
+            if (keyCode == Keys.C)
             {
-                RequestCloseSelection(CloseRequestSource.KeyboardD);
+                RequestCloseSelection(CloseRequestSource.KeyboardC);
+                return true;
+            }
+
+            if (keyCode == Keys.Q)
+            {
+                RequestForceStopSelection(fromKeyboard: true);
                 return true;
             }
 
@@ -208,11 +220,28 @@ namespace VerticalAppSwitcher
             searchBox.Focus();
         }
 
+        private void CloseSearch()
+        {
+            searchBox.Clear();
+            searchExpanded = false;
+            searchBox.Visible = false;
+            FocusBrowsingList();
+            ConfigureBounds();
+            EnsureSelectionVisible();
+            UpdateAccessibleDescription();
+            Invalidate();
+        }
+
         private void OnSearchEntered(object sender, EventArgs eventArgs)
         {
             searchFocused = true;
             SetInputMode(false);
             NotifyNavigationModeChanged();
+        }
+
+        private string GetNumberShortcutLabel(int index)
+        {
+            return searchFocused ? $"Ctrl+{index + 1}" : (index + 1).ToString();
         }
 
         private void OnSearchKeyDown(object sender, KeyEventArgs eventArgs)
@@ -237,7 +266,7 @@ namespace VerticalAppSwitcher
                 DiagnosticLog.Write("perf search=" + PerfMs(perfStart, Stopwatch.GetTimestamp()));
             }
 
-            actionStatus = null;
+            actionMessage = null;
             UpdateAccessibleDescription();
             Invalidate();
         }
@@ -290,9 +319,9 @@ namespace VerticalAppSwitcher
         {
             SetInputMode(false);
             Keys keyCode = keyData & Keys.KeyCode;
-            if (!searchFocused && keyCode == Keys.D
-                && (message.Msg == 0x0100 || message.Msg == 0x0104)
-                && (message.LParam.ToInt64() & (1L << 30)) != 0)
+            bool isKeyRepeat = (message.Msg == 0x0100 || message.Msg == 0x0104)
+                && (message.LParam.ToInt64() & (1L << 30)) != 0;
+            if (isKeyRepeat && (keyCode == Keys.Escape || (!searchFocused && (keyCode == Keys.C || keyCode == Keys.Q))))
             {
                 return true;
             }

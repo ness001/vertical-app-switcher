@@ -209,9 +209,29 @@ namespace VerticalAppSwitcher
             }
             catch (SerializationException exception)
             {
-                throw new InvalidDataException(
-                    "The switcher state file is invalid: " + statePath,
-                    exception);
+                DiagnosticLog.Write(
+                    "Invalid switcher state file preserved; using defaults: "
+                    + exception.Message);
+                PreserveCorruptFile(statePath);
+                return new SwitcherStateData();
+            }
+        }
+
+        private static void PreserveCorruptFile(string path)
+        {
+            try
+            {
+                string backupPath = path + ".corrupt";
+                if (File.Exists(path))
+                {
+                    File.Move(path, backupPath, true);
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
             }
         }
 

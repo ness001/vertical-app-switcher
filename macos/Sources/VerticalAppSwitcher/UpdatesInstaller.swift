@@ -207,6 +207,7 @@ enum UpdatesInstaller {
             let result = try restart(plan.target, workspace: workspace, token: plan.token)
             switch result {
             case .ready:
+                pruneOldBackups(in: plan.target.deletingLastPathComponent(), keeping: backup)
                 try Data("Installed \(version). Previous app retained at \(backup.path).".utf8).write(to: workspace.appendingPathComponent("update.log"), options: .atomic)
             case .stillRunning:
                 throw RestartUncertain(backup: backup)
@@ -230,6 +231,14 @@ enum UpdatesInstaller {
                 _ = try? restart(plan.target, workspace: workspace, token: UUID().uuidString)
             }
             throw error
+        }
+    }
+
+    private static func pruneOldBackups(in directory: URL, keeping current: URL) {
+        guard let entries = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
+        for entry in entries where entry.lastPathComponent.hasPrefix(".VerticalAppSwitcher-backup-") && entry.lastPathComponent.hasSuffix(".app") {
+            if entry.standardizedFileURL == current.standardizedFileURL { continue }
+            try? manager.removeItem(at: entry)
         }
     }
 
@@ -281,7 +290,7 @@ enum UpdatesInstaller {
     }
 
     @discardableResult
-    private static func command(_ executable: String, _ arguments: [String]) throws -> String {
+    private static func command(_ executable: String, _ arguments: [String], timeout: TimeInterval = 60) throws -> String {
         let output = manager.temporaryDirectory.appendingPathComponent("vertical-update-command-\(UUID().uuidString)")
         guard manager.createFile(atPath: output.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
             throw UpdateError.invalid("Could not create update verification output.")
@@ -294,8 +303,17 @@ enum UpdatesInstaller {
         process.arguments = arguments
         process.standardOutput = handle
         process.standardError = handle
+        let finished = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in finished.signal() }
         try process.run()
-        process.waitUntilExit()
+        if finished.wait(timeout: .now() + timeout) == .timedOut {
+            process.terminate()
+            if finished.wait(timeout: .now() + 2) == .timedOut {
+                kill(process.processIdentifier, SIGKILL)
+                _ = finished.wait(timeout: .now() + 2)
+            }
+            throw UpdateError.invalid("Update verification timed out running \(URL(fileURLWithPath: executable).lastPathComponent).")
+        }
         let text = String(data: (try Data(contentsOf: output)).prefix(8192), encoding: .utf8) ?? ""
         guard process.terminationStatus == 0 else { throw UpdateError.invalid("Update verification failed: \(text)") }
         return text

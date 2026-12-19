@@ -23,7 +23,7 @@ namespace VerticalAppSwitcher
                     | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw
                     | ControlStyles.Selectable, true);
                 TabStop = true;
-                BackColor = Color.FromArgb(234, 239, 247);
+                BackColor = DarkHudTheme.PageBackground;
                 Cursor = Cursors.Hand;
                 AddRow(
                     Key("Esc", Keys.Escape), Key("F1", Keys.F1), Key("F2", Keys.F2),
@@ -93,38 +93,91 @@ namespace VerticalAppSwitcher
 
             protected override void OnPaint(PaintEventArgs eventArgs)
             {
-                base.OnPaint(eventArgs);
                 Graphics graphics = eventArgs.Graphics;
                 graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var normalBrush = new SolidBrush(Color.White))
-                using (var selectedBrush = new SolidBrush(Accent))
-                using (var hoverBrush = new SolidBrush(Color.FromArgb(223, 229, 253)))
-                using (var disabledBrush = new SolidBrush(Color.FromArgb(224, 231, 241)))
-                using (var border = new Pen(Color.FromArgb(172, 184, 204)))
-                using (var selectedBorder = new Pen(Accent))
+                bool highContrast = DarkHudTheme.IsHighContrast;
+                float scale = DeviceDpi / 96f;
+                float trayRadius = 10f * scale;
+                float keyRadius = Math.Max(4f, 6f * scale);
+
+                Color parentBack = Parent != null ? Parent.BackColor : DarkHudTheme.PageBackground;
+                using (var parentBrush = new SolidBrush(parentBack))
                 {
+                    graphics.FillRectangle(parentBrush, ClientRectangle);
+                }
+
+                var trayRect = new RectangleF(0.5f, 0.5f, Math.Max(1f, Width - 1.5f), Math.Max(1f, Height - 1.5f));
+                using (GraphicsPath trayPath = DarkHudTheme.CreateRoundedPath(trayRect, trayRadius))
+                using (var trayFill = new SolidBrush(DarkHudTheme.Recessed))
+                using (var trayBorder = new Pen(DarkHudTheme.Border, 1f))
+                using (var normalBrush = new SolidBrush(DarkHudTheme.KeyCapFill))
+                using (var selectedBrush = new SolidBrush(DarkHudTheme.KeyCapSelectedFill))
+                using (var hoverBrush = new SolidBrush(DarkHudTheme.KeyCapHoverFill))
+                using (var disabledBrush = new SolidBrush(DarkHudTheme.KeyCapDisabledFill))
+                using (var border = new Pen(DarkHudTheme.KeyCapBorder, 1f))
+                using (var lipPen = new Pen(DarkHudTheme.KeyCapLip, 1f))
+                using (var hoverBorder = new Pen(DarkHudTheme.KeyCapHoverBorder, 1f))
+                using (var selectedBorder = new Pen(DarkHudTheme.KeyCapSelectedBorder, 1f))
+                using (var disabledBorder = new Pen(DarkHudTheme.KeyCapDisabledBorder, 1f))
+                {
+                    graphics.FillPath(trayFill, trayPath);
+                    graphics.DrawPath(trayBorder, trayPath);
+
                     for (int index = 0; index < keys.Count; index++)
                     {
                         KeyCap key = keys[index];
                         bool selected = IsSelected(key);
+                        bool hovered = index == hoveredIndex && key.Enabled;
                         Brush fill = !key.Enabled ? disabledBrush : selected ? selectedBrush
-                            : index == hoveredIndex ? hoverBrush : normalBrush;
-                        using (GraphicsPath path = RoundedRectangle(key.Bounds, Math.Max(3, DeviceDpi / 24)))
+                            : hovered ? hoverBrush : normalBrush;
+                        Pen keyBorder = !key.Enabled ? disabledBorder
+                            : selected ? selectedBorder
+                            : hovered ? hoverBorder : border;
+
+                        var keyRect = new RectangleF(key.Bounds.Left, key.Bounds.Top, key.Bounds.Width, key.Bounds.Height);
+                        if (!highContrast && key.Enabled && !selected)
                         {
-                            graphics.FillPath(fill, path);
-                            graphics.DrawPath(selected ? selectedBorder : border, path);
+                            var lipRect = new RectangleF(keyRect.Left, keyRect.Top + 1f, keyRect.Width, keyRect.Height);
+                            using (GraphicsPath lipPath = DarkHudTheme.CreateRoundedPath(lipRect, keyRadius))
+                            {
+                                graphics.DrawPath(lipPen, lipPath);
+                            }
                         }
 
+                        using (GraphicsPath path = DarkHudTheme.CreateRoundedPath(keyRect, keyRadius))
+                        {
+                            graphics.FillPath(fill, path);
+                            graphics.DrawPath(keyBorder, path);
+                        }
+
+                        Color textColor = !key.Enabled ? DarkHudTheme.KeyCapDisabledText
+                            : selected ? DarkHudTheme.KeyCapSelectedText
+                            : DarkHudTheme.KeyCapText;
                         TextRenderer.DrawText(graphics, key.Text, Font, key.Bounds,
-                            selected ? Color.White : key.Enabled ? Ink : Muted,
+                            textColor,
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter
                                 | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+
                         if (Focused && index == focusedIndex)
                         {
-                            Rectangle focus = key.Bounds;
-                            focus.Inflate(-4, -4);
-                            ControlPaint.DrawFocusRectangle(graphics, focus, selected ? Color.White : Accent,
-                                selected ? Accent : Color.White);
+                            if (highContrast)
+                            {
+                                Rectangle focus = key.Bounds;
+                                focus.Inflate(-4, -4);
+                                ControlPaint.DrawFocusRectangle(graphics, focus,
+                                    selected ? DarkHudTheme.KeyCapSelectedText : DarkHudTheme.KeyCapSelectedFill,
+                                    selected ? DarkHudTheme.KeyCapSelectedFill : DarkHudTheme.KeyCapFill);
+                            }
+                            else
+                            {
+                                var focusRect = RectangleF.Inflate(keyRect, -2.5f, -2.5f);
+                                Color ringColor = selected ? Color.White : DarkHudTheme.FocusRing;
+                                using (GraphicsPath focusPath = DarkHudTheme.CreateRoundedPath(focusRect, Math.Max(2f, keyRadius - 2f)))
+                                using (var focusPen = new Pen(ringColor, 1.5f))
+                                {
+                                    graphics.DrawPath(focusPen, focusPath);
+                                }
+                            }
                         }
                     }
                 }
@@ -328,18 +381,6 @@ namespace VerticalAppSwitcher
             private static KeyCap Modifier(string text, uint modifier, float units)
             {
                 return new KeyCap { Text = text, Modifier = modifier, Units = units };
-            }
-
-            private static GraphicsPath RoundedRectangle(Rectangle bounds, int radius)
-            {
-                int diameter = Math.Min(Math.Min(bounds.Width, bounds.Height), radius * 2);
-                var path = new GraphicsPath();
-                path.AddArc(bounds.Left, bounds.Top, diameter, diameter, 180, 90);
-                path.AddArc(bounds.Right - diameter, bounds.Top, diameter, diameter, 270, 90);
-                path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
-                path.AddArc(bounds.Left, bounds.Bottom - diameter, diameter, diameter, 90, 90);
-                path.CloseFigure();
-                return path;
             }
 
             private sealed class KeyCap

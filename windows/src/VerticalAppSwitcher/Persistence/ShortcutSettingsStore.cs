@@ -13,11 +13,16 @@ namespace VerticalAppSwitcher
         private readonly string settingsPath;
 
         public ShortcutSettingsStore()
-        {
-            string directory = Path.Combine(
+            : this(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "VerticalAppSwitcher");
-            settingsPath = Path.Combine(directory, "settings.json");
+                "VerticalAppSwitcher",
+                "settings.json"))
+        {
+        }
+
+        internal ShortcutSettingsStore(string settingsPath)
+        {
+            this.settingsPath = settingsPath;
         }
 
         public ShortcutSettingsData Load()
@@ -27,7 +32,9 @@ namespace VerticalAppSwitcher
                 return new ShortcutSettingsData
                 {
                     ShortcutId = ShortcutDefinition.Default.Id,
-                    SetupCompleted = false
+                    SetupCompleted = false,
+                    Theme = DarkHudTheme.ToSettingValue(AppThemeMode.Dark),
+                    Language = L10n.SystemLanguage
                 };
             }
 
@@ -55,14 +62,61 @@ namespace VerticalAppSwitcher
                             "The shortcut settings file contains an unknown shortcut.");
                     }
 
+                    settings.Theme = DarkHudTheme.NormalizeThemeName(settings.Theme);
+                    settings.Language = L10n.Normalize(settings.Language);
                     return settings;
                 }
             }
             catch (SerializationException exception)
             {
-                throw new InvalidDataException(
-                    "The shortcut settings file is invalid: " + settingsPath,
-                    exception);
+                DiagnosticLog.Write(
+                    "Invalid shortcut settings file preserved; using defaults: "
+                    + exception.Message);
+                PreserveCorruptFile(settingsPath);
+                return new ShortcutSettingsData
+                {
+                    ShortcutId = ShortcutDefinition.Default.Id,
+                    SetupCompleted = false,
+                    Theme = DarkHudTheme.ToSettingValue(AppThemeMode.Dark),
+                    Language = L10n.SystemLanguage
+                };
+            }
+        }
+
+        private static void PreserveCorruptFile(string path)
+        {
+            try
+            {
+                string backupPath = path + ".corrupt";
+                if (File.Exists(path))
+                {
+                    File.Move(path, backupPath, true);
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        internal bool SaveLanguage(ShortcutSettingsData settings, string preference)
+        {
+            preference = L10n.Normalize(preference);
+            string previous = settings.Language;
+            if (previous == preference) return false;
+
+            settings.Language = preference;
+            try
+            {
+                Save(settings);
+                return true;
+            }
+            catch
+            {
+                settings.Language = previous;
+                throw;
             }
         }
 
@@ -78,6 +132,9 @@ namespace VerticalAppSwitcher
                 throw new InvalidOperationException(
                     "The selected shortcut cannot be saved.");
             }
+
+            settings.Theme = DarkHudTheme.NormalizeThemeName(settings.Theme);
+            settings.Language = L10n.Normalize(settings.Language);
 
             string directory = Path.GetDirectoryName(settingsPath);
             Directory.CreateDirectory(directory);

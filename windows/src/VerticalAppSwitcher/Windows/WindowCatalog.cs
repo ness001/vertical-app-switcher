@@ -101,6 +101,8 @@ namespace VerticalAppSwitcher
             return snapshots;
         }
 
+        private const int MaximumIconCacheEntries = 256;
+
         private static readonly Dictionary<string, Icon> IconCache =
             new Dictionary<string, Icon>(StringComparer.OrdinalIgnoreCase);
 
@@ -146,6 +148,19 @@ namespace VerticalAppSwitcher
                     catch (UnauthorizedAccessException)
                     {
                     }
+                }
+
+                if (IconCache.Count >= MaximumIconCacheEntries)
+                {
+                    foreach (Icon existing in IconCache.Values)
+                    {
+                        if (existing != null)
+                        {
+                            SharedIcons.Remove(existing);
+                        }
+                    }
+
+                    IconCache.Clear();
                 }
 
                 IconCache[executablePath] = cached;
@@ -385,7 +400,7 @@ namespace VerticalAppSwitcher
             return new IntPtr(unchecked((int)value.ToUInt32()));
         }
 
-        private static bool IsExplorer(string processName, string executablePath)
+        internal static bool IsExplorer(string processName, string executablePath)
         {
             return string.Equals(
                     processName,

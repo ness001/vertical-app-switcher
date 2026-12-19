@@ -21,6 +21,23 @@ The app writes the `perf paint=…`, `perf show=…` and `perf poll=…` lines t
 `%LOCALAPPDATA%\VerticalAppSwitcher\switcher.log` only when it starts with `VAS_PERF_TRACE=1`
 (`SwitcherOverlay.PerfTrace`). `audit.py` sets this for its traced part.
 
+## Performance budgets
+
+Target budgets checked by `python scripts/perf/audit.py <tag> --check-budgets`:
+
+| Metric | Budget |
+|---|---:|
+| `startup_ms` | <= 1500 ms |
+| `idle_cpu_pct` | <= 1.0 % |
+| `open_p95` | <= 150 ms |
+| `growth_private_mb` (60 opens) | <= 25 MB |
+| `growth_gdi` (60 opens) | <= 50 |
+| `growth_handles` (60 opens) | <= 100 |
+| `traced.paint.p95` | <= 16.7 ms |
+| `traced.key_row.p95` | <= 30 ms |
+| `traced.key_tab.p95` | <= 40 ms |
+| `traced.search_filter.p95` | <= 15 ms |
+
 Typical loop:
 
 

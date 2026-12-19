@@ -1,14 +1,6 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Drawing;
-using System.IO;
-using System.Runtime.Serialization;
-using System.Security;
 using System.Threading;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
 namespace VerticalAppSwitcher
 {
@@ -30,10 +22,9 @@ namespace VerticalAppSwitcher
             {
                 return;
             }
-            bool createdNew;
-            using (var mutex = new Mutex(true, @"Local\VerticalAppSwitcher", out createdNew))
+            using (var mutex = new Mutex(false, @"Local\VerticalAppSwitcher"))
             {
-                if (!createdNew)
+                if (!TryAcquireInstance(mutex))
                 {
                     if (shutdownRequested)
                     {
@@ -48,7 +39,7 @@ namespace VerticalAppSwitcher
                     if (!GlobalHotKey.RequestShowExistingInstance())
                     {
                         MessageBox.Show(
-                            "Vertical App Switcher is already running, but its window could not be opened.",
+                            L10n.Text("AlreadyRunning"),
                             "Vertical App Switcher",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Warning);
@@ -57,19 +48,18 @@ namespace VerticalAppSwitcher
                     return;
                 }
 
-                if (shutdownRequested || (updateReady == null && UpdateInstaller.IsUpdateInProgress()))
-                {
-                    return;
-                }
-
-                NativeMethods.SetProcessDPIAware();
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-
                 try
                 {
-                    bool showImmediately =
-                        !HasArgument(arguments, "--background");
+                    if (shutdownRequested || (updateReady == null && UpdateInstaller.IsUpdateInProgress()))
+                    {
+                        return;
+                    }
+
+                    Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+
+                    bool showImmediately = !HasArgument(arguments, "--background");
 
                     DiagnosticLog.Write("Application started.");
                     using var context = new SwitcherApplicationContext(showImmediately);
@@ -98,12 +88,22 @@ namespace VerticalAppSwitcher
                     DiagnosticLog.Write("Fatal error: " + exception);
                     if (updateReady != null) return;
                     MessageBox.Show(
-                        exception.Message,
-                        "Vertical App Switcher failed",
+                        L10n.Text("StartupFatalDetail"),
+                        L10n.Text("AppFailed"),
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                 }
+                finally
+                {
+                    mutex.ReleaseMutex();
+                }
             }
+        }
+
+        private static bool TryAcquireInstance(Mutex mutex)
+        {
+            try { return mutex.WaitOne(0); }
+            catch (AbandonedMutexException) { return true; }
         }
 
         private static bool HasArgument(string[] arguments, string expected)
