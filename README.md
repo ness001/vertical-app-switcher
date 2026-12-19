@@ -22,11 +22,11 @@ A native window switcher for Windows (WinForms + Win32) and macOS (SwiftUI + App
   <tr>
     <td align="center" width="50%">
       <img src="docs/assets/windows-switcher.png" alt="Windows switcher showing Visual Studio Code, Windows Terminal, Obsidian, Microsoft Edge, and File Explorer." width="360"><br>
-      <sub><b>Windows 10 / 11</b> · Earlier UI preview</sub>
+      <sub><b>Windows 10 / 11</b></sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/assets/macos-switcher.png" alt="macOS switcher showing separate rows for Terminal, Safari, and Finder." width="360"><br>
-      <sub><b>macOS 13+</b> · Earlier UI preview</sub>
+      <sub><b>macOS 13+</b></sub>
     </td>
   </tr>
 </table>
@@ -54,7 +54,7 @@ Filter the current tab by window title or app/process name, jump directly to any
 
 ## How to use
 
-The controls below describe the current source. Check the [release notes](https://github.com/ness001/vertical-app-switcher/releases/latest) for your installed version; the previews above show earlier layouts and shortcuts.
+The controls below describe the current source. Check the [release notes](https://github.com/ness001/vertical-app-switcher/releases/latest) for your installed version.
 
 With the current defaults, press **Alt + Backtick** (Windows) or **Option (Alt) + Backtick** (macOS) to open or close the switcher. A saved shortcut takes precedence. Open the tray or menu-bar menu to change the shortcut, switch themes, or toggle launch at login.
 

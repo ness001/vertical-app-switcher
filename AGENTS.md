@@ -6,7 +6,7 @@
 - Windows uses the `.NET` layout under `windows/`: `windows/VerticalAppSwitcher.sln`, `windows/Build.ps1`, `windows/src/VerticalAppSwitcher/`, and `windows/test/UpdateChecksTests/`. Keep root `src/` absent unless genuinely cross-platform code is introduced.
 - Keep `docs/UI-VOCABULARY.md` synchronized with every user-visible UI change across Windows and macOS. Recheck the affected UI source, update the vocabulary and its `Last verified: YYYY-MM-DD` date in the same change, and preserve platform-specific labels.
 
-- When changing a default shortcut or tab label, check the text baked into the README and Pages screenshots. Recapture from fixtures, or label the screenshot as an earlier UI preview.
+- Check the shortcuts and tab labels shown in README and Pages screenshots. Refresh outdated screenshots with fixtures when possible. Otherwise leave captions focused on the workflow and report stale visuals in the audit.
 
 ## Tooling and CI gotchas
 
