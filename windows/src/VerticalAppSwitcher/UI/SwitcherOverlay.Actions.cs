@@ -296,12 +296,11 @@ namespace VerticalAppSwitcher
 
         private void ConfigureBounds()
         {
-            uiScale = GetUiScale();
-
             IntPtr foregroundWindow = NativeMethods.GetForegroundWindow();
             Screen screen = foregroundWindow == IntPtr.Zero
                 ? Screen.FromPoint(Cursor.Position)
                 : Screen.FromHandle(foregroundWindow);
+            uiScale = GetUiScale(screen);
             Rectangle workArea = screen.WorkingArea;
             Rectangle screenBounds = screen.Bounds;
             uiScale = Math.Min(uiScale, Math.Min(
@@ -359,8 +358,37 @@ namespace VerticalAppSwitcher
                 searchBox.PreferredHeight);
         }
 
-        private static float GetUiScale()
+        private static float GetUiScale(Screen screen)
         {
+            try
+            {
+                if (screen != null)
+                {
+                    var center = new Point(
+                        screen.Bounds.Left + screen.Bounds.Width / 2,
+                        screen.Bounds.Top + screen.Bounds.Height / 2);
+                    IntPtr monitor = NativeMethods.MonitorFromPoint(
+                        center,
+                        NativeMethods.MonitorDefaultToNearest);
+                    if (monitor != IntPtr.Zero
+                        && NativeMethods.GetDpiForMonitor(
+                            monitor,
+                            NativeMethods.MdtEffectiveDpi,
+                            out uint monitorDpiX,
+                            out _) == 0
+                        && monitorDpiX != 0)
+                    {
+                        return monitorDpiX / 96f;
+                    }
+                }
+            }
+            catch (DllNotFoundException)
+            {
+            }
+            catch (EntryPointNotFoundException)
+            {
+            }
+
             try
             {
                 uint dpi = NativeMethods.GetDpiForSystem();

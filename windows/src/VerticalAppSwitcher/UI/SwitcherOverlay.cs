@@ -90,6 +90,8 @@ namespace VerticalAppSwitcher
         private readonly Dictionary<Size, Bitmap> panelBackgrounds =
             new Dictionary<Size, Bitmap>();
         private float panelBackgroundScale;
+        private bool panelBackgroundHighContrast;
+        private OverlayThemePalette theme = OverlayThemePalette.Current();
         private readonly Dictionary<AppWindow, Bitmap> iconBitmaps =
             new Dictionary<AppWindow, Bitmap>();
         private readonly Dictionary<string, Bitmap> pathBitmaps =
@@ -112,7 +114,7 @@ namespace VerticalAppSwitcher
             TopMost = true;
             KeyPreview = true;
             AutoScaleMode = AutoScaleMode.None;
-            BackColor = Color.FromArgb(15, 18, 25);
+            BackColor = theme.FormBackground;
             Opacity = 1d;
             DoubleBuffered = true;
 
@@ -124,8 +126,8 @@ namespace VerticalAppSwitcher
                 true);
 
             searchBox.BorderStyle = BorderStyle.None;
-            searchBox.BackColor = Color.FromArgb(32, 39, 52);
-            searchBox.ForeColor = Color.FromArgb(240, 249, 255);
+            searchBox.BackColor = theme.SearchBackground;
+            searchBox.ForeColor = theme.SearchForeground;
             searchBox.Font = itemTitleFont;
             searchBox.PlaceholderText = "Title or process name";
             searchBox.AccessibleName = "Search current tab";
@@ -196,6 +198,7 @@ namespace VerticalAppSwitcher
             bool protectInitialVisibility)
         {
             SuppressHoverSelection();
+            RefreshThemePalette();
             IntPtr foregroundWindow = NativeMethods.GetForegroundWindow();
             DisposeWindows();
             FocusBrowsingList();

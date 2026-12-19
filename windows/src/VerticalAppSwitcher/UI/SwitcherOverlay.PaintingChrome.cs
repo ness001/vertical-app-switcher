@@ -9,16 +9,18 @@ namespace VerticalAppSwitcher
     {
         private void DrawHeader(Graphics graphics, float width)
         {
-            using (var titleBrush = new SolidBrush(Color.FromArgb(244, 247, 252)))
-            using (var subtitleBrush = new SolidBrush(Color.FromArgb(151, 162, 181)))
+            using (var titleBrush = new SolidBrush(theme.HeaderTitle))
+            using (var subtitleBrush = new SolidBrush(theme.Subtitle))
             using (var chipBrush = new SolidBrush(shortcutChipHovered
-                ? Color.FromArgb(57, 83, 105)
-                : Color.FromArgb(47, 59, 78)))
+                ? theme.ChipHoverBackground
+                : theme.ChipBackground))
             using (var chipBorder = new Pen(shortcutChipHovered
-                ? Color.FromArgb(103, 213, 255)
-                : Color.FromArgb(83, 103, 133), 1f))
-            using (var accentBrush = new SolidBrush(Color.FromArgb(103, 213, 255)))
-            using (var dividerPen = new Pen(Color.FromArgb(48, 57, 72), 1f))
+                ? theme.ChipHoverBorder
+                : theme.ChipBorder, 1f))
+            using (var accentBrush = new SolidBrush(shortcutChipHovered && theme.IsHighContrast
+                ? theme.TabSelectedForeground
+                : theme.Accent))
+            using (var dividerPen = new Pen(theme.Divider, 1f))
             {
                 graphics.DrawString(
                     "APP SWITCHER",
@@ -90,12 +92,14 @@ namespace VerticalAppSwitcher
                 RectangleF bounds = GetTabBounds(index, width);
                 using (GraphicsPath path = CreateRoundedRectangle(bounds, 7f))
                 using (var background = new SolidBrush(selected
-                    ? Color.FromArgb(42, 68, 89)
-                    : Color.FromArgb(32, 39, 52)))
+                    ? theme.TabSelectedBackground
+                    : theme.TabBackground))
                 using (var foreground = new SolidBrush(selected
-                    ? Color.FromArgb(240, 249, 255)
-                    : Color.FromArgb(180, 191, 210)))
-                using (var accent = new SolidBrush(Color.FromArgb(103, 213, 255)))
+                    ? theme.TabSelectedForeground
+                    : theme.TabForeground))
+                using (var accent = new SolidBrush(selected && theme.IsHighContrast
+                    ? theme.SelectedAccent
+                    : theme.Accent))
                 {
                     graphics.FillPath(background, path);
                     DrawCenteredString(
@@ -148,8 +152,8 @@ namespace VerticalAppSwitcher
 
             using (var background = new SolidBrush(searchBox.BackColor))
             using (var border = new Pen(searchFocused
-                ? Color.FromArgb(103, 213, 255)
-                : Color.FromArgb(83, 103, 133), searchFocused ? 2f : 1f))
+                ? theme.SearchFocusedBorder
+                : theme.SearchBorder, searchFocused ? 2f : 1f))
             using (GraphicsPath path = CreateRoundedRectangle(GetSearchBounds(width), 7f))
             {
                 graphics.FillPath(background, path);
@@ -163,8 +167,8 @@ namespace VerticalAppSwitcher
             bool canClose = selected != null && selected.IsOpen && selected.Handle != IntPtr.Zero;
             bool canRemove = selected != null && selected.IsRecent && !selected.IsOpen;
             float top = height - FooterHeight;
-            using (var dividerPen = new Pen(Color.FromArgb(48, 57, 72), 1f))
-            using (var textBrush = new SolidBrush(Color.FromArgb(163, 175, 194)))
+            using (var dividerPen = new Pen(theme.Divider, 1f))
+            using (var textBrush = new SolidBrush(theme.FooterText))
             {
                 graphics.DrawLine(dividerPen, 12f, top, width - 12f, top);
                 if (gamepadInputMode)
@@ -266,7 +270,7 @@ namespace VerticalAppSwitcher
                 buttonSize,
                 buttonSize);
             using (var buttonBrush = new SolidBrush(color))
-            using (var letterBrush = new SolidBrush(Color.FromArgb(13, 16, 23)))
+            using (var letterBrush = new SolidBrush(theme.GamepadLetter))
             {
                 graphics.FillEllipse(buttonBrush, buttonBounds);
                 DrawCenteredString(

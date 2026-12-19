@@ -11,10 +11,22 @@ namespace VerticalAppSwitcher
 {
     internal sealed partial class SwitcherOverlay
     {
+        private void RefreshThemePalette()
+        {
+            theme = OverlayThemePalette.Current();
+            BackColor = theme.FormBackground;
+            searchBox.BackColor = theme.SearchBackground;
+            searchBox.ForeColor = theme.SearchForeground;
+        }
+
         protected override void OnPaint(PaintEventArgs eventArgs)
         {
             base.OnPaint(eventArgs);
             long perfPaintStart = PerfTrace ? Stopwatch.GetTimestamp() : 0;
+            if (theme.IsHighContrast != SystemInformation.HighContrast)
+            {
+                RefreshThemePalette();
+            }
 
             Graphics graphics = eventArgs.Graphics;
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -68,8 +80,8 @@ namespace VerticalAppSwitcher
 
             if (VisibleWindows.Count == 0)
             {
-                using (var titleBrush = new SolidBrush(Color.FromArgb(218, 224, 234)))
-                using (var detailBrush = new SolidBrush(Color.FromArgb(151, 162, 181)))
+                using (var titleBrush = new SolidBrush(theme.RowTitle))
+                using (var detailBrush = new SolidBrush(theme.Subtitle))
                 {
                     DrawCenteredString(
                         graphics,
@@ -128,11 +140,11 @@ namespace VerticalAppSwitcher
                 using (GraphicsPath itemPath = CreateRoundedRectangle(itemBounds, 11f))
                 using (var selectedBrush = new LinearGradientBrush(
                     itemBounds,
-                    Color.FromArgb(60, 78, 103),
-                    Color.FromArgb(39, 50, 69),
+                    theme.RowSelectedLeft,
+                    theme.RowSelectedRight,
                     LinearGradientMode.Horizontal))
-                using (var selectedBorder = new Pen(Color.FromArgb(92, 127, 166), 1f))
-                using (var accentBrush = new SolidBrush(Color.FromArgb(89, 211, 255)))
+                using (var selectedBorder = new Pen(theme.RowSelectedBorder, 1f))
+                using (var accentBrush = new SolidBrush(theme.SelectedAccent))
                 {
                     graphics.FillPath(selectedBrush, itemPath);
                     graphics.DrawPath(selectedBorder, itemPath);
@@ -167,9 +179,12 @@ namespace VerticalAppSwitcher
 
             using (var titleBrush = new SolidBrush(
                 selected
-                    ? Color.FromArgb(250, 252, 255)
-                    : Color.FromArgb(218, 224, 234)))
-            using (var detailBrush = new SolidBrush(Color.FromArgb(142, 153, 172)))
+                    ? theme.RowSelectedTitle
+                    : theme.RowTitle))
+            using (var detailBrush = new SolidBrush(
+                selected
+                    ? theme.RowSelectedDetail
+                    : theme.RowDetail))
             using (StringFormat titleFormat = CreateEllipsisFormat())
             using (StringFormat detailFormat = CreateEllipsisFormat())
             {
@@ -191,8 +206,8 @@ namespace VerticalAppSwitcher
             {
                 var numberBounds = new RectangleF(width - 46f, y + 35f, 22f, 20f);
                 using (GraphicsPath numberPath = CreateRoundedRectangle(numberBounds, 4f))
-                using (var numberBackground = new SolidBrush(Color.FromArgb(47, 59, 78)))
-                using (var numberBrush = new SolidBrush(Color.FromArgb(184, 231, 255)))
+                using (var numberBackground = new SolidBrush(theme.NumberBackground))
+                using (var numberBrush = new SolidBrush(theme.NumberForeground))
                 {
                     graphics.FillPath(numberBackground, numberPath);
                     DrawCenteredString(
@@ -204,8 +219,8 @@ namespace VerticalAppSwitcher
             {
                 var badgeBounds = new RectangleF(width - 92f, y + 11f, 68f, 20f);
                 using (GraphicsPath badgePath = CreateRoundedRectangle(badgeBounds, 7f))
-                using (var badgeBrush = new SolidBrush(Color.FromArgb(45, 52, 67)))
-                using (var badgeTextBrush = new SolidBrush(Color.FromArgb(160, 171, 190)))
+                using (var badgeBrush = new SolidBrush(theme.BadgeBackground))
+                using (var badgeTextBrush = new SolidBrush(theme.BadgeForeground))
                 {
                     graphics.FillPath(badgeBrush, badgePath);
                     DrawCenteredString(
@@ -230,8 +245,8 @@ namespace VerticalAppSwitcher
                 : (float)firstVisibleIndex / (VisibleWindows.Count - visibleCapacity);
             float thumbTop = trackTop + (trackHeight - thumbHeight) * progress;
 
-            using (var trackBrush = new SolidBrush(Color.FromArgb(38, 45, 57)))
-            using (var thumbBrush = new SolidBrush(Color.FromArgb(88, 108, 136)))
+            using (var trackBrush = new SolidBrush(theme.ScrollTrack))
+            using (var thumbBrush = new SolidBrush(theme.ScrollThumb))
             {
                 graphics.FillRectangle(trackBrush, width - 6f, trackTop, 2f, trackHeight);
                 graphics.FillRectangle(thumbBrush, width - 7f, thumbTop, 4f, thumbHeight);
@@ -299,11 +314,12 @@ namespace VerticalAppSwitcher
         private Bitmap GetPanelBackground()
         {
             var size = new Size(Math.Max(1, ClientSize.Width), Math.Max(1, ClientSize.Height));
-            if (panelBackgroundScale != uiScale)
+            if (panelBackgroundScale != uiScale || panelBackgroundHighContrast != theme.IsHighContrast)
             {
                 DisposeBitmaps(panelBackgrounds.Values);
                 panelBackgrounds.Clear();
                 panelBackgroundScale = uiScale;
+                panelBackgroundHighContrast = theme.IsHighContrast;
             }
 
             Bitmap cached;
@@ -327,10 +343,10 @@ namespace VerticalAppSwitcher
                 using (GraphicsPath panelPath = CreateRoundedRectangle(bounds, 16f))
                 using (var panelBrush = new LinearGradientBrush(
                     bounds,
-                    Color.FromArgb(28, 33, 44),
-                    Color.FromArgb(13, 16, 23),
+                    theme.PanelTop,
+                    theme.PanelBottom,
                     LinearGradientMode.Vertical))
-                using (var borderPen = new Pen(Color.FromArgb(78, 91, 112), 1f))
+                using (var borderPen = new Pen(theme.PanelBorder, 1f))
                 {
                     graphics.FillPath(panelBrush, panelPath);
                     graphics.DrawPath(borderPen, panelPath);

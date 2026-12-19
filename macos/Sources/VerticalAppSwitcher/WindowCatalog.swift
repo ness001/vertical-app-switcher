@@ -48,6 +48,7 @@ final class WindowCatalog {
     private let closedTracker = ClosedWindowTracker()
     private let focusObserver = WindowFocusObserver()
     private let spaces = MacSpaces()
+    private let menuBarCatalog = MenuBarAppCatalog()
 
     static var isTrusted: Bool { AXIsProcessTrusted() }
 
@@ -75,6 +76,7 @@ final class WindowCatalog {
         }
         let runningPIDs = Set(allApplications.filter { !$0.isTerminated }.map(\.processIdentifier))
         let trusted = Self.isTrusted
+        let activeDisplays = trusted ? Self.activeDisplayBounds() : []
         let spaceSnapshot = trusted ? spaces.snapshot() : nil
         let discoveryCandidates = trusted ? spaces.discoveryCandidates(in: spaceSnapshot) : [:]
         var runningPaths = Set<String>()
@@ -114,10 +116,10 @@ final class WindowCatalog {
                     hidden: application.isHidden,
                     otherDesktop: spaces.otherDesktop(for: window, in: spaceSnapshot) ?? false,
                     documentURL: documentURL(window),
-                    frame: frame, displayID: frame.flatMap(Self.displayID)))
+                    frame: frame, displayID: frame.flatMap { Self.displayID($0, in: activeDisplays) }))
             }
         }
-        let menuBarApps = MenuBarAppCatalog().snapshot(applications: allApplications,
+        let menuBarApps = menuBarCatalog.snapshot(applications: allApplications,
             excludingPIDs: Set(entries.compactMap(\.pid)), excludingAppPaths: Set(entries.map { $0.app.path }))
         for entry in menuBarApps {
             entries.append(WindowEntry(id: "app:\(entry.app.path):\(entry.pid)", app: entry.app,
@@ -260,13 +262,17 @@ final class WindowCatalog {
         return CGRect(origin: point, size: dimensions)
     }
 
-    private static func displayID(_ frame: CGRect) -> CGDirectDisplayID? {
+    private static func activeDisplayBounds() -> [(CGDirectDisplayID, CGRect)] {
         var count: UInt32 = 0
-        guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return nil }
+        guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return [] }
         var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
-        guard CGGetActiveDisplayList(count, &displays, &count) == .success else { return nil }
-        return displays.prefix(Int(count)).compactMap { display -> (CGDirectDisplayID, CGFloat)? in
-            let overlap = frame.intersection(CGDisplayBounds(display))
+        guard CGGetActiveDisplayList(count, &displays, &count) == .success else { return [] }
+        return displays.prefix(Int(count)).map { ($0, CGDisplayBounds($0)) }
+    }
+
+    private static func displayID(_ frame: CGRect, in displays: [(CGDirectDisplayID, CGRect)]) -> CGDirectDisplayID? {
+        displays.compactMap { display, bounds -> (CGDirectDisplayID, CGFloat)? in
+            let overlap = frame.intersection(bounds)
             return overlap.isNull || overlap.isEmpty ? nil : (display, overlap.width * overlap.height)
         }.max { $0.1 < $1.1 }?.0
     }

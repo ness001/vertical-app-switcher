@@ -81,6 +81,7 @@ final class ShortcutSetupController: NSWindowController, NSWindowDelegate {
         let clear = NSButton(title: "Clear", target: self, action: #selector(clearShortcut))
         let check = NSButton(title: "Check availability", target: self, action: #selector(checkAvailability))
         let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancel))
+        cancel.keyEquivalent = "\u{1b}"
         let save = NSButton(title: "Save", target: self, action: #selector(save))
         save.keyEquivalent = "\r"
         feedback.font = .systemFont(ofSize: 12)

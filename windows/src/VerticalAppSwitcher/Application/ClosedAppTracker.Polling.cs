@@ -21,7 +21,12 @@ namespace VerticalAppSwitcher
         // The window scan runs on a background STA thread; only the comparison runs on the
         // UI thread. The scan took about 35 ms p95 per poll on the UI thread and delayed
         // key presses (VAS_PERF_TRACE timing).
-        private async void OnPollTimerTick(object sender, EventArgs eventArgs)
+        private void OnPollTimerTick(object sender, EventArgs eventArgs)
+        {
+            _ = RunPollAsync();
+        }
+
+        private async Task RunPollAsync()
         {
             if (pollInFlight)
             {
@@ -30,53 +35,69 @@ namespace VerticalAppSwitcher
             }
 
             pollInFlight = true;
-            int generation = observeGeneration;
             try
             {
-                long perfStart = Stopwatch.GetTimestamp();
-                IList<WindowSnapshot> snapshots = await CaptureSnapshotsAsync();
-                long perfCaptured = Stopwatch.GetTimestamp();
-                // A row observed during the scan can be missing from it; the next poll handles it.
-                if (!disposed && generation == observeGeneration)
+                while (!disposed)
                 {
-                    UpdateSnapshots(snapshots);
-                }
+                    pollRequested = false;
+                    int generation = observeGeneration;
+                    try
+                    {
+                        long perfStart = Stopwatch.GetTimestamp();
+                        IList<WindowSnapshot> snapshots = await CaptureSnapshotsAsync();
+                        long perfCaptured = Stopwatch.GetTimestamp();
+                        // A row observed during the scan can be missing from it; the next poll handles it.
+                        if (!disposed && generation == observeGeneration)
+                        {
+                            UpdateSnapshots(snapshots);
+                        }
 
-                if (SwitcherOverlay.PerfTrace)
-                {
-                    DiagnosticLog.Write("perf poll=" + SwitcherOverlay.PerfMs(
-                            perfCaptured, Stopwatch.GetTimestamp())
-                        + " capture=" + SwitcherOverlay.PerfMs(perfStart, perfCaptured));
+                        if (SwitcherOverlay.PerfTrace)
+                        {
+                            DiagnosticLog.Write("perf poll=" + SwitcherOverlay.PerfMs(
+                                    perfCaptured, Stopwatch.GetTimestamp())
+                                + " capture=" + SwitcherOverlay.PerfMs(perfStart, perfCaptured));
+                        }
+                    }
+                    catch (IOException exception)
+                    {
+                        pollTimer.Stop();
+                        RaiseError("Recently closed apps could not be saved: " + exception.Message);
+                        break;
+                    }
+                    catch (UnauthorizedAccessException exception)
+                    {
+                        pollTimer.Stop();
+                        RaiseError("Windows denied access to recently closed apps: " + exception.Message);
+                        break;
+                    }
+                    catch (SecurityException exception)
+                    {
+                        pollTimer.Stop();
+                        RaiseError("Windows blocked recently closed app storage: " + exception.Message);
+                        break;
+                    }
+                    catch (SerializationException exception)
+                    {
+                        pollTimer.Stop();
+                        RaiseError("Recently closed app data could not be serialized: " + exception.Message);
+                        break;
+                    }
+                    catch (Exception exception)
+                    {
+                        DiagnosticLog.Write("Closed app poll failed: " + exception);
+                        break;
+                    }
+
+                    if (!pollRequested)
+                    {
+                        break;
+                    }
                 }
-            }
-            catch (IOException exception)
-            {
-                pollTimer.Stop();
-                RaiseError("Recently closed apps could not be saved: " + exception.Message);
-            }
-            catch (UnauthorizedAccessException exception)
-            {
-                pollTimer.Stop();
-                RaiseError("Windows denied access to recently closed apps: " + exception.Message);
-            }
-            catch (SecurityException exception)
-            {
-                pollTimer.Stop();
-                RaiseError("Windows blocked recently closed app storage: " + exception.Message);
-            }
-            catch (SerializationException exception)
-            {
-                pollTimer.Stop();
-                RaiseError("Recently closed app data could not be serialized: " + exception.Message);
             }
             finally
             {
                 pollInFlight = false;
-                if (pollRequested && !disposed)
-                {
-                    pollRequested = false;
-                    OnPollTimerTick(this, EventArgs.Empty);
-                }
             }
         }
 

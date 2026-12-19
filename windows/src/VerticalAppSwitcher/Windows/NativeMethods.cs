@@ -48,6 +48,9 @@ namespace VerticalAppSwitcher
         internal const uint SmtoAbortIfHung = 0x0002;
         internal const int ErrorHotKeyNotRegistered = 1419;
 
+        internal const int MonitorDefaultToNearest = 2;
+        internal const int MdtEffectiveDpi = 0;
+
         internal delegate bool EnumWindowsProcedure(IntPtr handle, IntPtr parameter);
 
         [DllImport("user32.dll")]
@@ -56,6 +59,18 @@ namespace VerticalAppSwitcher
 
         [DllImport("user32.dll")]
         internal static extern uint GetDpiForSystem();
+
+        [DllImport("user32.dll")]
+        internal static extern IntPtr MonitorFromPoint(
+            Point point,
+            uint flags);
+
+        [DllImport("shcore.dll")]
+        internal static extern int GetDpiForMonitor(
+            IntPtr monitor,
+            int dpiType,
+            out uint dpiX,
+            out uint dpiY);
 
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
