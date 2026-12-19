@@ -146,20 +146,20 @@ namespace VerticalAppSwitcher
                 | NativeMethods.ModAlt | NativeMethods.ModShift | NativeMethods.ModWin;
             if ((modifiers & ~supportedModifiers) != 0)
             {
-                error = "This modifier is not supported. Choose Ctrl, Alt, Shift, or Win.";
+                error = L10n.Text("UnsupportedModifier");
                 return false;
             }
 
             if ((modifiers & (NativeMethods.ModControl | NativeMethods.ModAlt | NativeMethods.ModWin)) == 0)
             {
-                error = "Add Ctrl, Alt, or Win. Shift alone would change normal typing.";
+                error = L10n.Text("RequireModifier");
                 return false;
             }
 
             string keyText = GetKeyDisplayText(virtualKey);
             if (string.IsNullOrEmpty(keyText))
             {
-                error = "Choose a letter, number, function key, or another key on the keyboard below.";
+                error = L10n.Text("ChooseKey");
                 return false;
             }
 
@@ -174,7 +174,7 @@ namespace VerticalAppSwitcher
                 || (control && alt && key == Keys.Delete)
                 || (windows && (key == Keys.L || key == Keys.Tab || key == Keys.Space)))
             {
-                error = "Windows uses this combination for a system action. Choose another shortcut.";
+                error = L10n.Text("ReservedShortcut");
                 return false;
             }
 

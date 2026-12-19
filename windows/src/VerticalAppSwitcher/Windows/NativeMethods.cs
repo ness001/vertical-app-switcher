@@ -124,6 +124,12 @@ namespace VerticalAppSwitcher
             StringBuilder text,
             int maximumCount);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        internal static extern int GetClassName(
+            IntPtr window,
+            StringBuilder className,
+            int maximumCount);
+
         [DllImport("user32.dll")]
         internal static extern int GetWindowLong(IntPtr window, int index);
 

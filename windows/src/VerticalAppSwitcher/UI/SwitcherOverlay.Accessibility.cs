@@ -130,17 +130,17 @@ namespace VerticalAppSwitcher
 
             public override string Name
             {
-                get { return "Shortcut: " + overlay.invocationShortcut; }
+                get { return L10n.Text("ShortcutDescription", overlay.invocationShortcut); }
             }
 
             public override string Description
             {
-                get { return "Open shortcut settings"; }
+                get { return L10n.Text("OpenShortcutSettings"); }
             }
 
             public override string DefaultAction
             {
-                get { return "Press"; }
+                get { return L10n.Text("Press"); }
             }
 
             public override AccessibleObject Parent
@@ -196,7 +196,7 @@ namespace VerticalAppSwitcher
 
             public override string DefaultAction
             {
-                get { return "Select tab"; }
+                get { return L10n.Text("SelectTab"); }
             }
 
             public override AccessibleObject Parent
@@ -279,9 +279,15 @@ namespace VerticalAppSwitcher
                 }
             }
 
+            public override string KeyboardShortcut
+            {
+                get { return index >= 0 && index < 9 && index < overlay.VisibleWindows.Count
+                    ? overlay.GetNumberShortcutLabel(index) : string.Empty; }
+            }
+
             public override string DefaultAction
             {
-                get { return "Activate"; }
+                get { return L10n.Text("Activate"); }
             }
 
             public override AccessibleObject Parent

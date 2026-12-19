@@ -33,7 +33,8 @@ namespace VerticalAppSwitcher
                 {
                     ShortcutId = ShortcutDefinition.Default.Id,
                     SetupCompleted = false,
-                    Theme = DarkHudTheme.ToSettingValue(AppThemeMode.Dark)
+                    Theme = DarkHudTheme.ToSettingValue(AppThemeMode.Dark),
+                    Language = L10n.SystemLanguage
                 };
             }
 
@@ -62,6 +63,7 @@ namespace VerticalAppSwitcher
                     }
 
                     settings.Theme = DarkHudTheme.NormalizeThemeName(settings.Theme);
+                    settings.Language = L10n.Normalize(settings.Language);
                     return settings;
                 }
             }
@@ -75,7 +77,8 @@ namespace VerticalAppSwitcher
                 {
                     ShortcutId = ShortcutDefinition.Default.Id,
                     SetupCompleted = false,
-                    Theme = DarkHudTheme.ToSettingValue(AppThemeMode.Dark)
+                    Theme = DarkHudTheme.ToSettingValue(AppThemeMode.Dark),
+                    Language = L10n.SystemLanguage
                 };
             }
         }
@@ -98,6 +101,25 @@ namespace VerticalAppSwitcher
             }
         }
 
+        internal bool SaveLanguage(ShortcutSettingsData settings, string preference)
+        {
+            preference = L10n.Normalize(preference);
+            string previous = settings.Language;
+            if (previous == preference) return false;
+
+            settings.Language = preference;
+            try
+            {
+                Save(settings);
+                return true;
+            }
+            catch
+            {
+                settings.Language = previous;
+                throw;
+            }
+        }
+
         public void Save(ShortcutSettingsData settings)
         {
             if (settings == null)
@@ -112,6 +134,7 @@ namespace VerticalAppSwitcher
             }
 
             settings.Theme = DarkHudTheme.NormalizeThemeName(settings.Theme);
+            settings.Language = L10n.Normalize(settings.Language);
 
             string directory = Path.GetDirectoryName(settingsPath);
             Directory.CreateDirectory(directory);

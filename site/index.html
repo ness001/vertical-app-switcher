@@ -30,6 +30,7 @@
           <a class="button button-primary" href="https://github.com/ness001/vertical-app-switcher/releases/latest">Get the latest release <span aria-hidden="true">↗</span></a>
         </div>
         <p class="download-meta">macOS 13+ · Apple Silicon &amp; Intel <span class="meta-separator" aria-hidden="true">/</span> Windows 10 / 11 · x64 &amp; Arm64</p>
+        <p class="hero-note"><a href="#controller-support">Xbox / XInput controller support on Windows</a></p>
         <p class="hero-note"><a href="#install">Installation &amp; requirements</a> <span aria-hidden="true">·</span> <a href="https://github.com/ness001/vertical-app-switcher/releases/latest">Release notes &amp; downloads <span aria-hidden="true">↗</span></a></p>
       </div>
       <figure class="product-shot wrap">
@@ -38,7 +39,7 @@
           <img src="assets/macos-switcher.png" width="520" height="680" alt="Native macOS switcher showing three separate Terminal rows for frontend, backend, and tests, followed by Safari and Finder.">
           <span class="stage-caption stage-caption-right" aria-hidden="true">Your windows.<br>One vertical list.</span>
         </div>
-        <figcaption>Native macOS view · Rendered in isolated demo mode · Three Terminal windows, three rows</figcaption>
+        <figcaption>Earlier macOS UI preview · Isolated demo mode · Three Terminal windows, three rows</figcaption>
       </figure>
     </section>
 
@@ -68,7 +69,7 @@
           <p class="eyebrow">Recognize it. Reach it.</p>
           <h2>Every window.<br>Its own row.</h2>
           <p>Open and Desktops (Spaces on macOS) list each window separately. Three Terminal windows get three rows.</p>
-          <p>Window titles, app names, and minimized state keep the list easy to read. Your pins stay available after their windows close.</p>
+          <p>Window titles, app names, and minimized state keep the list easy to read. Your pins stay available after their windows close. File Explorer rows on Windows also show the folder path when available.</p>
           <p>Search by window title or process name on Windows, or app name on macOS. Your query follows you between tabs.</p>
           <a class="text-link" href="#shortcuts">Meet the controls <span aria-hidden="true">→</span></a>
         </div>
@@ -109,7 +110,7 @@
       <div class="section-heading centered">
         <p class="eyebrow">Stay on the keyboard</p>
         <h2 id="shortcuts-title">One shortcut in.<br><span>Every move within reach.</span></h2>
-        <p class="section-intro">Choose your global shortcut in setup or from the tray / menu-bar menu. Here’s where you start.</p>
+        <p class="section-intro">Choose your global shortcut in setup or from the tray or menu-bar menu. These controls describe the current source; see the release notes for your installed version.</p>
       </div>
       <div class="shortcut-defaults">
         <div><span class="key-combo"><kbd>Option</kbd><span>+</span><kbd>`</kbd></span><p>macOS default <span>Open / dismiss</span></p></div>
@@ -120,7 +121,7 @@
         <div><span><kbd>↑</kbd> <kbd>↓</kbd></span><h3>Find your window</h3><p>Select a row. Enter opens it.</p></div>
         <div><span><kbd>S</kbd></span><h3>Search the list</h3><p>Filter by title or app.</p></div>
         <div><span><kbd>P</kbd></span><h3>Keep it pinned</h3><p>Pin or unpin the selected app.</p></div>
-        <div><span><kbd>D</kbd></span><h3>Close or clear</h3><p>Close a window or remove a closed Recent entry.</p></div>
+        <div><span><kbd>C</kbd></span><h3>Close or clear</h3><p>Close a window or remove a closed Recent entry.</p></div>
         <div><span><kbd>esc</kbd></span><h3>Back to your work</h3><p>Dismiss the switcher.</p></div>
       </div>
       <details class="full-controls">
@@ -144,18 +145,19 @@
               <div><dt>Focus search</dt><dd><kbd>S</kbd> or <kbd>⌘</kbd> + <kbd>F</kbd> on macOS</dd></div>
               <div><dt>Return to matches</dt><dd><kbd>↑</kbd> / <kbd>↓</kbd>; <kbd>Tab</kbd> on Windows</dd></div>
               <div><dt>Pin / unpin</dt><dd><kbd>P</kbd></dd></div>
-              <div><dt>Close window / remove closed Recent entry</dt><dd><kbd>D</kbd></dd></div>
+              <div><dt>Close window / remove closed Recent entry</dt><dd><kbd>C</kbd></dd></div>
               <div><dt>Remove closed Recent entry only</dt><dd><kbd>Delete</kbd></dd></div>
-              <div><dt>Quit selected app (macOS)</dt><dd><kbd>Q</kbd></dd></div>
+              <div><dt>Force quit selected app</dt><dd><kbd>Q</kbd></dd></div>
+              <div><dt>Open shortcut setup</dt><dd><kbd>F2</kbd></dd></div>
             </dl>
-            <p class="control-note">Q requests normal quit of the selected app, not the switcher. Apps handle their own save prompts.</p>
+            <p class="control-note">Q asks for confirmation before force-quitting the selected app. Unsaved work may be lost.</p>
           </div>
         </div>
         <div class="controls-footer">
           <p>While editing search, letters are query text; Enter opens a match. Returning with arrows keeps the current match. Reopening the list clears search. Right-click a row for available actions.</p>
-          <p><strong>Windows controller support</strong> · Xbox / XInput: D-pad or left stick to navigate, A to open, B to dismiss, Y to pin, X to close or remove. A foreground game may receive the same input. macOS uses keyboard and mouse.</p>
         </div>
       </details>
+      <p class="platform-note" id="controller-support"><strong>Windows controller support</strong> · Xbox / XInput: D-pad or left stick to navigate, A to open, B to dismiss, Y to pin or unpin, X to close or remove. A foreground game may receive the same input.</p>
     </section>
 
     <section class="section install wrap" id="install" aria-labelledby="install-title">
@@ -173,7 +175,8 @@
             <li>Open the app. Enable it in <strong>System Settings → Privacy &amp; Security → Accessibility</strong>.</li>
             <li>Choose and save your shortcut in setup.</li>
           </ol>
-          <p class="install-note">Packages are not notarized. Follow your organization’s security policy if macOS blocks opening the app.</p>
+          <p class="install-note">Packages are ad-hoc signed and are not notarized. Follow your organization’s security policy if macOS blocks opening the app.</p>
+          <p class="install-note">When upgrading from a build whose updater predates language support, download the first language-enabled release manually. Older updaters cannot read the new bundle layout.</p>
           <a class="text-link" href="https://github.com/ness001/vertical-app-switcher/blob/main/macos/README.md">Read the macOS guide <span aria-hidden="true">↗</span></a>
         </article>
         <article>
@@ -189,12 +192,14 @@
         </article>
       </div>
       <p class="first-success">Save your shortcut, open the list, and choose a window. Optional launch at login is available from the tray or menu-bar menu.</p>
+      <p class="platform-note">In language-enabled builds, choose System, English, or 简体中文 from the Language menu. Windows applies the change immediately; macOS restarts the app.</p>
     </section>
 
     <section class="resources wrap" aria-labelledby="resources-title">
       <div><p class="eyebrow">Open source · GPL-3.0-only</p><h2 id="resources-title">Small app.<br><span>Open book.</span></h2><p>Platform behavior, updates, and local-data details.<br>It’s all in the documentation.</p></div>
       <nav class="resource-links" aria-label="Project resources">
         <a href="https://github.com/ness001/vertical-app-switcher#readme">Documentation <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/ness001/vertical-app-switcher/blob/main/README.zh-CN.md" lang="zh-Hans">简体中文文档 <span aria-hidden="true">↗</span></a>
         <a href="https://github.com/ness001/vertical-app-switcher/releases">All releases <span aria-hidden="true">↗</span></a>
         <a href="https://github.com/ness001/vertical-app-switcher">Source code <span aria-hidden="true">↗</span></a>
         <a href="https://github.com/ness001/vertical-app-switcher/blob/main/LICENSE">GPL-3.0-only license <span aria-hidden="true">↗</span></a>

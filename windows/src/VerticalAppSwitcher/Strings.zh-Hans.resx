@@ -1,0 +1,635 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="AccessibleLabelPair" xml:space="preserve">
+    <value>{0}。{1}</value>
+  </data>
+  <data name="AccessibleSearchResultTitle" xml:space="preserve">
+    <value>{0}。</value>
+  </data>
+  <data name="Activate" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="AlreadyRunning" xml:space="preserve">
+    <value>Vertical App Switcher 已在运行，无法打开其窗口。</value>
+  </data>
+  <data name="AltGrTyping" xml:space="preserve">
+    <value>AltGr 用于输入字符</value>
+  </data>
+  <data name="AppChangedOrClosed" xml:space="preserve">
+    <value>所选应用已更改或关闭。请重新打开切换器再试。</value>
+  </data>
+  <data name="AppChangedOrUnverified" xml:space="preserve">
+    <value>所选应用已更改或无法验证。请重新打开切换器再试。</value>
+  </data>
+  <data name="AppFailed" xml:space="preserve">
+    <value>Vertical App Switcher 运行失败</value>
+  </data>
+  <data name="AppNotRunning" xml:space="preserve">
+    <value>此应用当前未运行。</value>
+  </data>
+  <data name="AppSwitcher" xml:space="preserve">
+    <value>应用切换器</value>
+  </data>
+  <data name="ApplicationClosed" xml:space="preserve">
+    <value>应用已关闭。</value>
+  </data>
+  <data name="AppsCount" xml:space="preserve">
+    <value>{0} 个应用。</value>
+  </data>
+  <data name="AppsInNotificationArea" xml:space="preserve">
+    <value>Windows 通知区域中的应用</value>
+  </data>
+  <data name="AutomaticUpdates" xml:space="preserve">
+    <value>自动检查更新</value>
+  </data>
+  <data name="AvailableOnPC" xml:space="preserve">
+    <value>可在此电脑上使用</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="CannotVerifyProcess" xml:space="preserve">
+    <value>无法验证应用进程。请重新打开切换器再试。</value>
+  </data>
+  <data name="ChangeOrClearSearch" xml:space="preserve">
+    <value>请更改或清除搜索内容。</value>
+  </data>
+  <data name="CheckAgain" xml:space="preserve">
+    <value>重新检查</value>
+  </data>
+  <data name="CheckAnotherCombination" xml:space="preserve">
+    <value>{0} 请选择其他组合键，或重新检查。</value>
+  </data>
+  <data name="CheckThisShortcut" xml:space="preserve">
+    <value>检查此快捷键</value>
+  </data>
+  <data name="CheckUpdates" xml:space="preserve">
+    <value>检查更新…</value>
+  </data>
+  <data name="CheckingUpdates" xml:space="preserve">
+    <value>正在检查 GitHub Releases…</value>
+  </data>
+  <data name="ChooseAnotherCombination" xml:space="preserve">
+    <value>选择其他组合键</value>
+  </data>
+  <data name="ChooseCombination" xml:space="preserve">
+    <value>选择组合键</value>
+  </data>
+  <data name="ChooseKey" xml:space="preserve">
+    <value>请在下方键盘选择字母、数字、功能键或其他按键。</value>
+  </data>
+  <data name="ChooseKeys" xml:space="preserve">
+    <value>选择按键</value>
+  </data>
+  <data name="ChooseShortcutToTest" xml:space="preserve">
+    <value>请选择要测试的快捷键。</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="ClearSelection" xml:space="preserve">
+    <value>清除选择</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="CloseAndForceQuitHint" xml:space="preserve">
+    <value>   C 关闭   Q 强制退出</value>
+  </data>
+  <data name="CloseApp" xml:space="preserve">
+    <value>关闭应用</value>
+  </data>
+  <data name="CloseRequestFailed" xml:space="preserve">
+    <value>Windows 无法向“{0}”发送关闭请求：{1}</value>
+  </data>
+  <data name="CloseRequestedForceQuitHint" xml:space="preserve">
+    <value>已请求关闭。如果应用仍在运行，按 Q 强制退出。</value>
+  </data>
+  <data name="CloseWindow" xml:space="preserve">
+    <value>关闭窗口</value>
+  </data>
+  <data name="ClosedAppsAccessBlocked" xml:space="preserve">
+    <value>Windows 阻止保存最近关闭的应用：{0}</value>
+  </data>
+  <data name="ClosedAppsAccessDenied" xml:space="preserve">
+    <value>Windows 拒绝访问最近关闭的应用：{0}</value>
+  </data>
+  <data name="ClosedAppsForReopen" xml:space="preserve">
+    <value>可以重新打开的已关闭应用</value>
+  </data>
+  <data name="ClosedAppsSerializationFailed" xml:space="preserve">
+    <value>无法序列化最近关闭的应用数据：{0}</value>
+  </data>
+  <data name="ClosedReopen" xml:space="preserve">
+    <value>已关闭。可在“最近”标签页重新打开。</value>
+  </data>
+  <data name="ControllerUnavailable" xml:space="preserve">
+    <value>手柄导航不可用</value>
+  </data>
+  <data name="CurrentAppStillOpen" xml:space="preserve">
+    <value>当前应用仍在运行。详情请查看诊断日志。</value>
+  </data>
+  <data name="CurrentMatch" xml:space="preserve">
+    <value>当前匹配：{0}。焦点不在应用列表中。</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="DesktopSubtitle" xml:space="preserve">
+    <value>其他桌面：{0}</value>
+  </data>
+  <data name="Desktops" xml:space="preserve">
+    <value>桌面</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>关闭切换器</value>
+  </data>
+  <data name="DownloadingVersion" xml:space="preserve">
+    <value>正在下载并检查版本 {0}…</value>
+  </data>
+  <data name="ExecutableUnavailable" xml:space="preserve">
+    <value>“{0}”的可执行文件不可用。</value>
+  </data>
+  <data name="Exit" xml:space="preserve">
+    <value>退出</value>
+  </data>
+  <data name="ForceQuit" xml:space="preserve">
+    <value>强制退出</value>
+  </data>
+  <data name="ForceQuitApp" xml:space="preserve">
+    <value>强制退出应用…</value>
+  </data>
+  <data name="ForceQuitComplete" xml:space="preserve">
+    <value>已强制退出应用。</value>
+  </data>
+  <data name="ForceQuitFailed" xml:space="preserve">
+    <value>无法强制退出应用</value>
+  </data>
+  <data name="ForceQuitHeading" xml:space="preserve">
+    <value>要强制退出“{0}”吗？</value>
+  </data>
+  <data name="ForceQuitHint" xml:space="preserve">
+    <value>   Q 强制退出</value>
+  </data>
+  <data name="ForceQuitWarning" xml:space="preserve">
+    <value>此进程的其他窗口也可能关闭。未保存的内容可能丢失。</value>
+  </data>
+  <data name="GamepadAnnouncement" xml:space="preserve">
+    <value> 手柄操作：用方向键或左摇杆左右切换标签页、上下选择应用。A 打开，B 关闭切换器，X 关闭窗口、关闭托盘应用或移除已关闭的最近条目，Y 切换固定状态。</value>
+  </data>
+  <data name="HoldModifiers" xml:space="preserve">
+    <value>按住 Ctrl、Alt 或 Win 再按一个键。按 Esc 或 Tab 停止录制。</value>
+  </data>
+  <data name="InstalledVersion" xml:space="preserve">
+    <value>已安装版本：{0}</value>
+  </data>
+  <data name="KeyboardAnnouncement" xml:space="preserve">
+    <value> 键盘操作：按左右键切换标签页，按上下键选择应用。Enter 打开，Esc 关闭切换器，S 搜索，P 切换固定状态，C 关闭窗口、关闭托盘应用或移除已关闭的最近条目，Q 强制退出应用。Delete 仅移除已关闭的最近条目。Ctrl 加 1 至 9 打开对应结果。</value>
+  </data>
+  <data name="KeyboardFooter" xml:space="preserve">
+    <value>←→ 切换标签   ↑↓ 选择应用   Enter 打开   S 搜索   Esc 退出</value>
+  </data>
+  <data name="KeyboardUnavailable" xml:space="preserve">
+    <value>键盘导航不可用</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="LanguageSaveFailed" xml:space="preserve">
+    <value>无法保存语言设置</value>
+  </data>
+  <data name="LanguageUnchanged" xml:space="preserve">
+    <value>语言设置未更改。详情请查看诊断日志。</value>
+  </data>
+  <data name="LatestVersion" xml:space="preserve">
+    <value>当前已安装可用的最新稳定版本。</value>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="ListeningInWindow" xml:space="preserve">
+    <value>正在此窗口录制</value>
+  </data>
+  <data name="MinimizedBadge" xml:space="preserve">
+    <value>已最小化</value>
+  </data>
+  <data name="NavigationEnableFailed" xml:space="preserve">
+    <value>无法启用键盘导航：{0}</value>
+  </data>
+  <data name="NoAppSelected" xml:space="preserve">
+    <value>未选择应用。</value>
+  </data>
+  <data name="NoAppsFound" xml:space="preserve">
+    <value>未找到应用</value>
+  </data>
+  <data name="NoClosableTrayWindow" xml:space="preserve">
+    <value>此托盘应用没有可接收正常关闭请求的窗口。</value>
+  </data>
+  <data name="NoKeySelected" xml:space="preserve">
+    <value>尚未选择按键。</value>
+  </data>
+  <data name="NoMatches" xml:space="preserve">
+    <value>没有匹配项</value>
+  </data>
+  <data name="NoNormalClose" xml:space="preserve">
+    <value>“{0}”没有可接收正常关闭请求的窗口。按 Q 强制退出。</value>
+  </data>
+  <data name="NoOpenWindows" xml:space="preserve">
+    <value>没有打开的窗口</value>
+  </data>
+  <data name="NoPinnedApps" xml:space="preserve">
+    <value>没有固定的应用</value>
+  </data>
+  <data name="NoRecentApps" xml:space="preserve">
+    <value>没有最近关闭的应用</value>
+  </data>
+  <data name="NoStartupSettings" xml:space="preserve">
+    <value>Windows 无法打开当前用户的启动设置。</value>
+  </data>
+  <data name="NoSwitchableApps" xml:space="preserve">
+    <value>没有可切换的应用。</value>
+  </data>
+  <data name="NoTrayApps" xml:space="preserve">
+    <value>未找到托盘应用</value>
+  </data>
+  <data name="NoWindowsOnOtherDesktops" xml:space="preserve">
+    <value>其他桌面上没有窗口</value>
+  </data>
+  <data name="NotRunning" xml:space="preserve">
+    <value>未运行</value>
+  </data>
+  <data name="NotSet" xml:space="preserve">
+    <value>未设置</value>
+  </data>
+  <data name="NotificationArea" xml:space="preserve">
+    <value>通知区域</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="OpenAndRetryUpdate" xml:space="preserve">
+    <value>请重试，或从 GitHub Releases 下载发布版本。详情请查看诊断日志。</value>
+  </data>
+  <data name="OpenApp" xml:space="preserve">
+    <value>打开应用</value>
+  </data>
+  <data name="OpenAppFailed" xml:space="preserve">
+    <value>无法打开“{0}”：{1}</value>
+  </data>
+  <data name="OpenNumberHint" xml:space="preserve">
+    <value>   1–9 打开</value>
+  </data>
+  <data name="OpenReleases" xml:space="preserve">
+    <value>打开 GitHub Releases</value>
+  </data>
+  <data name="OpenShortcutSettings" xml:space="preserve">
+    <value>打开快捷键设置</value>
+  </data>
+  <data name="OpenWindow" xml:space="preserve">
+    <value>打开窗口</value>
+  </data>
+  <data name="OpenWithShortcut" xml:space="preserve">
+    <value>打开切换器（{0}）</value>
+  </data>
+  <data name="OpenWithoutShortcut" xml:space="preserve">
+    <value>打开切换器（快捷键不可用）</value>
+  </data>
+  <data name="Pin" xml:space="preserve">
+    <value>固定</value>
+  </data>
+  <data name="PinApp" xml:space="preserve">
+    <value>固定应用</value>
+  </data>
+  <data name="PinFailed" xml:space="preserve">
+    <value>无法固定此应用</value>
+  </data>
+  <data name="PinGamepadHint" xml:space="preserve">
+    <value>在其他标签页选择一个应用，然后按 Y。</value>
+  </data>
+  <data name="PinHint" xml:space="preserve">
+    <value>P 固定</value>
+  </data>
+  <data name="PinKeyboardHint" xml:space="preserve">
+    <value>在其他标签页选择一个应用，然后按 P 或右键单击该应用。</value>
+  </data>
+  <data name="Pinned" xml:space="preserve">
+    <value>已固定</value>
+  </data>
+  <data name="PinnedNotRunning" xml:space="preserve">
+    <value>已固定，未运行</value>
+  </data>
+  <data name="PinnedNotRunningStatus" xml:space="preserve">
+    <value>此固定应用当前未运行。</value>
+  </data>
+  <data name="PinnedStatus" xml:space="preserve">
+    <value>已固定。</value>
+  </data>
+  <data name="PinnedSubtitle" xml:space="preserve">
+    <value>已固定：{0}</value>
+  </data>
+  <data name="Press" xml:space="preserve">
+    <value>按下</value>
+  </data>
+  <data name="PressKeys" xml:space="preserve">
+    <value>按下组合键…</value>
+  </data>
+  <data name="PressToOpen" xml:space="preserve">
+    <value>按 {0} 打开切换器。</value>
+  </data>
+  <data name="ProcessUnavailable" xml:space="preserve">
+    <value>所选应用的进程不可用。</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Vertical App Switcher 已就绪</value>
+  </data>
+  <data name="ReadyToCheck" xml:space="preserve">
+    <value>可以检查</value>
+  </data>
+  <data name="Recent" xml:space="preserve">
+    <value>最近</value>
+  </data>
+  <data name="RecentRemoveFailed" xml:space="preserve">
+    <value>无法移除最近关闭的应用</value>
+  </data>
+  <data name="RecentSubtitle" xml:space="preserve">
+    <value>最近关闭：{0}</value>
+  </data>
+  <data name="RecentUnavailable" xml:space="preserve">
+    <value>最近关闭的应用不可用</value>
+  </data>
+  <data name="RecentUpdateFailed" xml:space="preserve">
+    <value>无法更新最近关闭的应用</value>
+  </data>
+  <data name="RecordDescription" xml:space="preserve">
+    <value>仅在此窗口录制按键。按 Esc 或 Tab 停止录制。</value>
+  </data>
+  <data name="RecordKeys" xml:space="preserve">
+    <value>录制按键</value>
+  </data>
+  <data name="RemindTomorrow" xml:space="preserve">
+    <value>明天提醒我</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="RemoveRecent" xml:space="preserve">
+    <value>从最近移除</value>
+  </data>
+  <data name="RemoveRecentHint" xml:space="preserve">
+    <value>   C 从最近移除</value>
+  </data>
+  <data name="RemovedRecent" xml:space="preserve">
+    <value>已从最近移除。</value>
+  </data>
+  <data name="RequireModifier" xml:space="preserve">
+    <value>请添加 Ctrl、Alt 或 Win。单独使用 Shift 会影响正常输入。</value>
+  </data>
+  <data name="ReservedShortcut" xml:space="preserve">
+    <value>Windows 已将此组合键用于系统操作。请选择其他快捷键。</value>
+  </data>
+  <data name="RestartPreparing" xml:space="preserve">
+    <value>正在准备重新启动…</value>
+  </data>
+  <data name="SaveClosedAppsFailed" xml:space="preserve">
+    <value>无法保存最近关闭的应用：{0}</value>
+  </data>
+  <data name="SavePinnedFailed" xml:space="preserve">
+    <value>无法保存已固定的应用</value>
+  </data>
+  <data name="SaveShortcut" xml:space="preserve">
+    <value>保存快捷键</value>
+  </data>
+  <data name="SaveShortcutFailed" xml:space="preserve">
+    <value>无法保存快捷键：{0}</value>
+  </data>
+  <data name="SaveToCheck" xml:space="preserve">
+    <value>保存快捷键以检查 Windows 是否可以使用它。</value>
+  </data>
+  <data name="SaveToCheckAgain" xml:space="preserve">
+    <value>{0} 保存时会重新检查。</value>
+  </data>
+  <data name="SearchAnnouncement" xml:space="preserve">
+    <value> 搜索：{0}。</value>
+  </data>
+  <data name="SearchAnnouncementHelp" xml:space="preserve">
+    <value> 焦点在搜索框。输入文字进行筛选。按上键或下键聚焦搜索结果。Enter 打开，Ctrl 加 1 至 9 打开对应结果，Tab 返回列表，Esc 关闭切换器。</value>
+  </data>
+  <data name="SearchCurrentTab" xml:space="preserve">
+    <value>搜索当前标签页</value>
+  </data>
+  <data name="SearchDescription" xml:space="preserve">
+    <value>按标题或进程名称筛选。按上键或下键聚焦搜索结果，按 Enter 打开当前匹配项，按 Tab 返回列表。</value>
+  </data>
+  <data name="SearchFooter" xml:space="preserve">
+    <value>↑↓ 浏览结果   Enter 打开   Ctrl+1–9 打开   Esc 退出</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>标题或进程名称</value>
+  </data>
+  <data name="SelectTab" xml:space="preserve">
+    <value>选择标签页</value>
+  </data>
+  <data name="SelectedAppNotOpen" xml:space="preserve">
+    <value>所选应用当前未打开。</value>
+  </data>
+  <data name="SelectedShortcut" xml:space="preserve">
+    <value>已选快捷键：{0}</value>
+  </data>
+  <data name="SetupRequired" xml:space="preserve">
+    <value>需要设置快捷键</value>
+  </data>
+  <data name="SetupShortcut" xml:space="preserve">
+    <value>设置快捷键…</value>
+  </data>
+  <data name="Shortcut" xml:space="preserve">
+    <value>快捷键</value>
+  </data>
+  <data name="ShortcutAnnouncement" xml:space="preserve">
+    <value> 按 F2 或单击右上角的快捷键即可更改。按 Shift+F10 打开所选应用的菜单。</value>
+  </data>
+  <data name="ShortcutDescription" xml:space="preserve">
+    <value>快捷键：{0}</value>
+  </data>
+  <data name="ShortcutInUse" xml:space="preserve">
+    <value>无法使用 {0}。其他应用可能已占用此快捷键。{1}</value>
+  </data>
+  <data name="ShortcutKeyboard" xml:space="preserve">
+    <value>快捷键键盘</value>
+  </data>
+  <data name="ShortcutKeyboardDescription" xml:space="preserve">
+    <value>选择修饰键和一个按键。用方向键移动，按 Space 或 Enter 切换选择，按 Tab 离开键盘。</value>
+  </data>
+  <data name="ShortcutNotAvailable" xml:space="preserve">
+    <value>快捷键不可用</value>
+  </data>
+  <data name="ShortcutNotSaved" xml:space="preserve">
+    <value>未保存快捷键</value>
+  </data>
+  <data name="ShortcutProbeReleaseFailed" xml:space="preserve">
+    <value>无法释放用于测试的快捷键：{0}</value>
+  </data>
+  <data name="ShortcutRestoreFailed" xml:space="preserve">
+    <value>{0} 也无法恢复之前的快捷键：{1}</value>
+  </data>
+  <data name="ShortcutUnavailable" xml:space="preserve">
+    <value>快捷键不可用</value>
+  </data>
+  <data name="ShortcutUpdated" xml:space="preserve">
+    <value>快捷键已更新</value>
+  </data>
+  <data name="StartWithWindows" xml:space="preserve">
+    <value>随 Windows 启动</value>
+  </data>
+  <data name="StartupBlocked" xml:space="preserve">
+    <value>Windows 阻止访问启动设置：{0}</value>
+  </data>
+  <data name="StartupDenied" xml:space="preserve">
+    <value>Windows 拒绝访问启动设置：{0}</value>
+  </data>
+  <data name="StartupFatalDetail" xml:space="preserve">
+    <value>无法启动 Vertical App Switcher。详情请查看诊断日志。</value>
+  </data>
+  <data name="StartupReadFailed" xml:space="preserve">
+    <value>无法读取启动设置：{0}</value>
+  </data>
+  <data name="StartupUnavailable" xml:space="preserve">
+    <value>启动设置不可用</value>
+  </data>
+  <data name="StartupWriteFailed" xml:space="preserve">
+    <value>无法更新启动设置：{0}</value>
+  </data>
+  <data name="StopAppFailed" xml:space="preserve">
+    <value>无法停止“{0}”：{1}</value>
+  </data>
+  <data name="StopRecording" xml:space="preserve">
+    <value>停止录制</value>
+  </data>
+  <data name="SwitchFailed" xml:space="preserve">
+    <value>无法切换应用</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="ThemeAccessible" xml:space="preserve">
+    <value>{0}主题</value>
+  </data>
+  <data name="Toggle" xml:space="preserve">
+    <value>切换</value>
+  </data>
+  <data name="ToggleModifier" xml:space="preserve">
+    <value>切换修饰键</value>
+  </data>
+  <data name="ToggleShortcutKey" xml:space="preserve">
+    <value>切换此快捷键的按键</value>
+  </data>
+  <data name="Tray" xml:space="preserve">
+    <value>托盘</value>
+  </data>
+  <data name="TraySubtitle" xml:space="preserve">
+    <value>通知区域：{0}</value>
+  </data>
+  <data name="Unpin" xml:space="preserve">
+    <value>取消固定</value>
+  </data>
+  <data name="UnpinApp" xml:space="preserve">
+    <value>取消固定应用</value>
+  </data>
+  <data name="UnpinHint" xml:space="preserve">
+    <value>P 取消固定</value>
+  </data>
+  <data name="UnpinnedStatus" xml:space="preserve">
+    <value>已取消固定。</value>
+  </data>
+  <data name="UnsupportedModifier" xml:space="preserve">
+    <value>不支持此修饰键。请选择 Ctrl、Alt、Shift 或 Win。</value>
+  </data>
+  <data name="Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>有可用更新</value>
+  </data>
+  <data name="UpdateCheckIntro" xml:space="preserve">
+    <value>在 GitHub Releases 上检查是否有更新的稳定版本。</value>
+  </data>
+  <data name="UpdateErrorDetail" xml:space="preserve">
+    <value>{0}
+{1}</value>
+  </data>
+  <data name="UpdateNotInstalled" xml:space="preserve">
+    <value>未安装更新</value>
+  </data>
+  <data name="UpdatePrepareFailed" xml:space="preserve">
+    <value>无法准备更新。{0}</value>
+  </data>
+  <data name="UpdateSettingNotSaved" xml:space="preserve">
+    <value>未保存更新设置</value>
+  </data>
+  <data name="UpdateSettingTemporary" xml:space="preserve">
+    <value>此更改仅在本次运行期间有效。</value>
+  </data>
+  <data name="UpdateStartFailed" xml:space="preserve">
+    <value>无法启动更新。{0}</value>
+  </data>
+  <data name="UpdateStatus" xml:space="preserve">
+    <value>更新状态</value>
+  </data>
+  <data name="UpdateTo" xml:space="preserve">
+    <value>更新到 {0}</value>
+  </data>
+  <data name="UpdateWindowTitle" xml:space="preserve">
+    <value>Vertical App Switcher 更新</value>
+  </data>
+  <data name="Updates" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="UseLeftAlt" xml:space="preserve">
+    <value>请使用左 Alt，或在屏幕键盘上选择 Ctrl 和 Alt。</value>
+  </data>
+  <data name="VersionReady" xml:space="preserve">
+    <value>版本 {0} 已准备就绪。更新后应用将重新启动。
+更新包已通过 SHA-256 校验。可执行文件未进行代码签名。</value>
+  </data>
+  <data name="VersionReadyTray" xml:space="preserve">
+    <value>版本 {0} 已准备就绪。请在托盘菜单中选择“更新到 {0}”。</value>
+  </data>
+  <data name="WindowActivationFailed" xml:space="preserve">
+    <value>无法激活窗口“{0}”。该窗口可能已停止响应。</value>
+  </data>
+  <data name="WindowCloseRequested" xml:space="preserve">
+    <value>已请求关闭窗口。</value>
+  </data>
+  <data name="WindowRejectedClose" xml:space="preserve">
+    <value>窗口拒绝了请求</value>
+  </data>
+  <data name="WindowUnavailable" xml:space="preserve">
+    <value>窗口“{0}”已不可用。</value>
+  </data>
+  <data name="WindowsOnDesktop" xml:space="preserve">
+    <value>此桌面上的窗口</value>
+  </data>
+  <data name="WindowsOnOtherDesktops" xml:space="preserve">
+    <value>其他虚拟桌面上的窗口</value>
+  </data>
+  <data name="XInputUnavailable" xml:space="preserve">
+    <value>XInput 不可用：{0}</value>
+  </data>
+  <data name="XInputUnsupported" xml:space="preserve">
+    <value>不支持此 Windows XInput 版本：{0}</value>
+  </data>
+</root>

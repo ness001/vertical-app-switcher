@@ -23,7 +23,7 @@ namespace VerticalAppSwitcher
             using (var dividerPen = new Pen(theme.Divider, 1f))
             {
                 graphics.DrawString(
-                    "App Switcher",
+                    L10n.Text("AppSwitcher"),
                     headerFont,
                     titleBrush,
                     new PointF(20f, 15f));
@@ -176,7 +176,9 @@ namespace VerticalAppSwitcher
         private void DrawFooter(Graphics graphics, float width, float height)
         {
             AppWindow selected = GetSelectedWindow();
-            bool canClose = selected != null && selected.IsOpen && selected.Handle != IntPtr.Zero;
+            bool canCloseWindow = selected != null && selected.IsOpen && selected.Handle != IntPtr.Zero;
+            bool canCloseTray = selected != null && selected.IsOpen && selected.Handle == IntPtr.Zero && selected.IsTray;
+            bool canForceQuit = selected != null && selected.IsOpen;
             bool canRemove = selected != null && selected.IsRecent && !selected.IsOpen;
             float top = height - FooterHeight;
             using (var dividerPen = new Pen(theme.Divider, 1f))
@@ -187,23 +189,23 @@ namespace VerticalAppSwitcher
                 {
                     float hintWidth = (width - 24f) / 4f;
                     DrawGamepadButtonHint(
-                        graphics, "A", "Open", Color.FromArgb(100, 206, 126), textBrush,
+                        graphics, "A", L10n.Text("Open"), Color.FromArgb(100, 206, 126), textBrush,
                         new RectangleF(12f, top + 6f, hintWidth, 22f));
                     DrawGamepadButtonHint(
-                        graphics, "B", "Dismiss", Color.FromArgb(246, 117, 121), textBrush,
+                        graphics, "B", L10n.Text("Dismiss"), Color.FromArgb(246, 117, 121), textBrush,
                         new RectangleF(12f + hintWidth, top + 6f, hintWidth, 22f));
                     // Show only the buttons that act on the selected row.
-                    if (canClose || canRemove)
+                    if (canCloseWindow || canCloseTray || canRemove)
                     {
                         DrawGamepadButtonHint(
-                            graphics, "X", canRemove ? "Remove" : "Close", Color.FromArgb(99, 175, 249), textBrush,
+                            graphics, "X", canRemove ? L10n.Text("Remove") : L10n.Text("Close"), Color.FromArgb(99, 175, 249), textBrush,
                             new RectangleF(12f + hintWidth * 2f, top + 6f, hintWidth, 22f));
                     }
 
                     if (selected != null)
                     {
                         DrawGamepadButtonHint(
-                            graphics, "Y", selected.IsPinned ? "Unpin" : "Pin", Color.FromArgb(246, 210, 98), textBrush,
+                            graphics, "Y", selected.IsPinned ? L10n.Text("Unpin") : L10n.Text("Pin"), Color.FromArgb(246, 210, 98), textBrush,
                             new RectangleF(12f + hintWidth * 3f, top + 6f, hintWidth, 22f));
                     }
                 }
@@ -212,18 +214,17 @@ namespace VerticalAppSwitcher
                     DrawCenteredString(
                         graphics,
                         searchFocused
-                            ? "↑↓ Results   Enter Open   Ctrl+1–9 Open   Esc Dismiss"
-                            : "←→ Tabs   ↑↓ Apps   Enter Open   S Search   Esc Dismiss",
+                            ? L10n.Text("SearchFooter")
+                            : L10n.Text("KeyboardFooter"),
                         detailFont,
                         textBrush,
                         new RectangleF(12f, top + 6f, width - 24f, 22f));
                 }
 
-                string footerText = !string.IsNullOrEmpty(actionStatus)
-                    ? actionStatus
-                    : gamepadInputMode || searchFocused
+                string footerText = actionMessage?.Text
+                    ?? (gamepadInputMode || searchFocused
                         ? null
-                        : GetRowHints(selected, canClose, canRemove);
+                        : GetRowHints(selected, canCloseWindow, canCloseTray, canForceQuit, canRemove));
                 if (!string.IsNullOrEmpty(footerText))
                 {
                     using (var format = new StringFormat
@@ -244,24 +245,33 @@ namespace VerticalAppSwitcher
             }
         }
 
-        private static string GetRowHints(AppWindow selected, bool canClose, bool canRemove)
+        private static string GetRowHints(
+            AppWindow selected,
+            bool canCloseWindow,
+            bool canCloseTray,
+            bool canForceQuit,
+            bool canRemove)
         {
             if (selected == null)
             {
                 return null;
             }
 
-            string hints = selected.IsPinned ? "P Unpin" : "P Pin";
-            if (canClose)
+            string hints = selected.IsPinned ? L10n.Text("UnpinHint") : L10n.Text("PinHint");
+            if (canCloseWindow || canCloseTray)
             {
-                hints += "   D Close window";
+                hints += L10n.Text("CloseAndForceQuitHint");
             }
             else if (canRemove)
             {
-                hints += "   D Remove from Recent";
+                hints += L10n.Text("RemoveRecentHint");
+            }
+            else if (canForceQuit)
+            {
+                hints += L10n.Text("ForceQuitHint");
             }
 
-            return hints + "   1–9 Open";
+            return hints + L10n.Text("OpenNumberHint");
         }
 
         private void DrawGamepadButtonHint(

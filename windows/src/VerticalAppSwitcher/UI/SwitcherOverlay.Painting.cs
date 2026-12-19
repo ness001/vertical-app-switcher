@@ -101,18 +101,18 @@ namespace VerticalAppSwitcher
                         graphics,
                         string.IsNullOrEmpty(searchBox.Text)
                             ? tabs[activeTab].EmptyText
-                            : "No matches",
+                            : L10n.Text("NoMatches"),
                         itemTitleFont,
                         titleBrush,
                         new RectangleF(16f, HeaderHeight + 10f, width - 32f, 24f));
                     DrawCenteredString(
                         graphics,
                         !string.IsNullOrEmpty(searchBox.Text)
-                            ? "Change or clear the search."
+                            ? L10n.Text("ChangeOrClearSearch")
                             : activeTab == PinnedTab
                                 ? (gamepadInputMode
-                                    ? "Select an app in another tab, then press Y."
-                                    : "Select an app in another tab, then press P or right-click it.")
+                                    ? L10n.Text("PinGamepadHint")
+                                    : L10n.Text("PinKeyboardHint"))
                                 : string.Empty,
                         detailFont,
                         detailBrush,
@@ -175,7 +175,7 @@ namespace VerticalAppSwitcher
             graphics.DrawImage(GetIconBitmap(window), iconBounds);
             graphics.InterpolationMode = interpolation;
 
-            string badgeText = window.IsMinimized ? "MINIMIZED" : null;
+            string badgeText = window.IsMinimized ? L10n.Text("MinimizedBadge") : null;
 
             float textRight = badgeText == null ? width - 22f : width - 100f;
             var titleBounds = new RectangleF(
@@ -183,11 +183,13 @@ namespace VerticalAppSwitcher
                 y + 11f,
                 Math.Max(20f, textRight - 76f),
                 23f);
-            var detailBounds = new RectangleF(
-                76f,
-                y + 36f,
-                Math.Max(20f, width - (index < 9 ? 130f : 98f)),
-                18f);
+            const float modifiedBadgeWidth = 64f;
+            const float numberRightInset = 24f;
+            const float numberGap = 8f;
+            float detailRight = index < 9
+                ? width - numberRightInset - modifiedBadgeWidth - numberGap
+                : width - 22f;
+            var detailBounds = new RectangleF(76f, y + 36f, Math.Max(20f, detailRight - 76f), 18f);
 
             using (var titleBrush = new SolidBrush(
                 selected
@@ -216,7 +218,8 @@ namespace VerticalAppSwitcher
 
             if (index < 9)
             {
-                var numberBounds = new RectangleF(width - 46f, y + 35f, 22f, 20f);
+                float numberWidth = searchFocused ? modifiedBadgeWidth : 22f;
+                var numberBounds = new RectangleF(width - numberRightInset - numberWidth, y + 35f, numberWidth, 20f);
                 using (GraphicsPath numberPath = CreateRoundedRectangle(numberBounds, 4f))
                 using (var numberBackground = new SolidBrush(theme.NumberBackground))
                 using (var numberBrush = new SolidBrush(theme.NumberForeground))
@@ -231,7 +234,7 @@ namespace VerticalAppSwitcher
                     }
 
                     DrawCenteredString(
-                        graphics, (index + 1).ToString(), shortcutFont, numberBrush, numberBounds);
+                        graphics, GetNumberShortcutLabel(index), shortcutFont, numberBrush, numberBounds);
                 }
             }
 

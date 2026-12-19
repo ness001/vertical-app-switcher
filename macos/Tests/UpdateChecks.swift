@@ -43,6 +43,10 @@ struct UpdateChecks {
         }
         let archive = fixture()
         try UpdateArchive.validate(archive)
+        let locales = ["Contents/Resources/en.lproj/Localizable.strings", "Contents/Resources/zh-Hans.lproj/Localizable.strings"]
+        try UpdateArchive.validate(fixture(additionalFiles: locales))
+        reject { try UpdateArchive.validate(fixture(additionalFiles: ["Contents/Resources/zh-Hans.lproj/Unexpected.strings"])) }
+        reject { try UpdateArchive.validate(fixture(omittedFile: "Contents/Resources/NOTICE", additionalFiles: locales)) }
         var unsafe = archive
         unsafe[30] = 47 // The local filename must exactly match the central filename.
         reject { try UpdateArchive.validate(unsafe) }
@@ -61,14 +65,15 @@ struct UpdateChecks {
         print("Update checks passed: versions, release selection, URL trust, checksums, ZIP structure, size, CRC, and symlink rejection.")
     }
 
-    private static func fixture(oversized: Bool = false, link: Bool = false, corruptCRC: Bool = false) -> Data {
+    private static func fixture(oversized: Bool = false, link: Bool = false, corruptCRC: Bool = false,
+                                omittedFile: String? = nil, additionalFiles: [String] = []) -> Data {
         var local = Data()
         var central = Data()
         var count = 0
         func integer(_ value: UInt64, _ bytes: Int) -> Data {
             Data((0..<bytes).map { UInt8(truncatingIfNeeded: value >> ($0 * 8)) })
         }
-        for file in UpdateArchive.files.sorted() {
+        for file in (UpdateArchive.files.sorted().filter { $0 != omittedFile } + additionalFiles) {
             let name = Data((UpdateArchive.appName + "/" + file).utf8)
             let payload = Data("fixture".utf8)
             let checksum = payload.withUnsafeBytes { UInt64(crc32(0, $0.baseAddress!.assumingMemoryBound(to: Bytef.self), uInt(payload.count))) } + (corruptCRC ? 1 : 0)

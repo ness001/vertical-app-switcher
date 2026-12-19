@@ -42,17 +42,17 @@ namespace VerticalAppSwitcher
             }
             catch (UnauthorizedAccessException exception)
             {
-                error = "Windows denied access to the startup setting: " + exception.Message;
+                error = L10n.Text("StartupDenied", exception.Message);
                 return false;
             }
             catch (SecurityException exception)
             {
-                error = "Windows blocked access to the startup setting: " + exception.Message;
+                error = L10n.Text("StartupBlocked", exception.Message);
                 return false;
             }
             catch (IOException exception)
             {
-                error = "The startup setting could not be read: " + exception.Message;
+                error = L10n.Text("StartupReadFailed", exception.Message);
                 return false;
             }
         }
@@ -67,7 +67,7 @@ namespace VerticalAppSwitcher
                 {
                     if (key == null)
                     {
-                        error = "Windows could not open the current-user startup settings.";
+                        error = L10n.Text("NoStartupSettings");
                         return false;
                     }
 
@@ -85,17 +85,17 @@ namespace VerticalAppSwitcher
             }
             catch (UnauthorizedAccessException exception)
             {
-                error = "Windows denied access to the startup setting: " + exception.Message;
+                error = L10n.Text("StartupDenied", exception.Message);
                 return false;
             }
             catch (SecurityException exception)
             {
-                error = "Windows blocked access to the startup setting: " + exception.Message;
+                error = L10n.Text("StartupBlocked", exception.Message);
                 return false;
             }
             catch (IOException exception)
             {
-                error = "The startup setting could not be updated: " + exception.Message;
+                error = L10n.Text("StartupWriteFailed", exception.Message);
                 return false;
             }
         }

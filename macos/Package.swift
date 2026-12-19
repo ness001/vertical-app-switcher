@@ -3,10 +3,11 @@ import PackageDescription
 
 let package = Package(
     name: "VerticalAppSwitcher",
+    defaultLocalization: "en",
     platforms: [.macOS(.v13)],
     products: [.executable(name: "VerticalAppSwitcher", targets: ["VerticalAppSwitcher"])],
     targets: [
-        .executableTarget(name: "VerticalAppSwitcher"),
+        .executableTarget(name: "VerticalAppSwitcher", resources: [.process("Resources")]),
         .testTarget(name: "VerticalAppSwitcherTests", dependencies: ["VerticalAppSwitcher"])
     ]
 )

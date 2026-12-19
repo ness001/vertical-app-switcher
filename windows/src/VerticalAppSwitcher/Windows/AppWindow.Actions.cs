@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32.SafeHandles;
 
 namespace VerticalAppSwitcher
@@ -20,7 +22,7 @@ namespace VerticalAppSwitcher
 
             if (!NativeMethods.IsWindow(Handle))
             {
-                error = "The window \"" + Title + "\" is no longer available.";
+                error = L10n.Text("WindowUnavailable", Title);
                 return false;
             }
 
@@ -44,8 +46,7 @@ namespace VerticalAppSwitcher
             if (!activated)
             {
                 error =
-                    "The window \"" + Title
-                    + "\" could not be activated. It may have stopped responding.";
+                    L10n.Text("WindowActivationFailed", Title);
             }
 
             return activated;
@@ -53,18 +54,29 @@ namespace VerticalAppSwitcher
 
         public bool RequestClose(out string error)
         {
+            bool requested = TryRequestClose(out LocalizedText detail);
+            error = detail?.Text;
+            return requested;
+        }
+
+        internal bool TryRequestClose(out LocalizedText error)
+        {
             error = null;
             if (!IsOpen)
             {
-                error = "The selected application is not currently open.";
+                error = new LocalizedText("SelectedAppNotOpen");
                 return false;
             }
 
             if (Handle == IntPtr.Zero)
             {
+                if (IsTray)
+                {
+                    return RequestQuit(out error);
+                }
+
                 error =
-                    "This notification-area app does not expose a window that "
-                    + "can receive a normal close request.";
+                    new LocalizedText("NoClosableTrayWindow");
                 return false;
             }
 
@@ -98,14 +110,11 @@ namespace VerticalAppSwitcher
                 {
                     int sendError = Marshal.GetLastWin32Error();
                     int errorCode = sendError != 0 ? sendError : postError;
-                    string reason = errorCode == 0
-                        ? "the window rejected the request"
+                    object reason = errorCode == 0
+                        ? new LocalizedText("WindowRejectedClose")
                         : new Win32Exception(errorCode).Message;
                     error =
-                        "Windows could not send a close request to \""
-                        + Title
-                        + "\": "
-                        + reason;
+                        new LocalizedText("CloseRequestFailed", Title, reason);
                     return false;
                 }
             }
@@ -113,18 +122,295 @@ namespace VerticalAppSwitcher
             return true;
         }
 
+        public bool RequestQuit(out string error)
+        {
+            bool requested = RequestQuit(out LocalizedText detail);
+            error = detail?.Text;
+            return requested;
+        }
+
+        private bool RequestQuit(out LocalizedText error)
+        {
+            error = null;
+            if (!IsOpen)
+            {
+                error = new LocalizedText("SelectedAppNotOpen");
+                return false;
+            }
+
+            if (ProcessId == 0 || ProcessId == (uint)Environment.ProcessId)
+            {
+                error = new LocalizedText("ProcessUnavailable");
+                return false;
+            }
+
+            if (!CanRequestClose(out error))
+            {
+                return false;
+            }
+
+            string shutdownArguments;
+            if (!string.IsNullOrEmpty(ExecutablePath)
+                && File.Exists(ExecutablePath)
+                && TryGetKnownShutdownArguments(ExecutablePath, out shutdownArguments))
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = ExecutablePath,
+                        Arguments = shutdownArguments,
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    });
+                    return true;
+                }
+                catch (Win32Exception exception)
+                {
+                    DiagnosticLog.Write(
+                        "Known shutdown command failed for \"" + Title + "\": " + exception.Message);
+                }
+                catch (InvalidOperationException exception)
+                {
+                    DiagnosticLog.Write(
+                        "Known shutdown command failed for \"" + Title + "\": " + exception.Message);
+                }
+            }
+
+            var targetProcessIds = new HashSet<uint> { ProcessId };
+            if (IsTray && !string.IsNullOrEmpty(ExecutablePath))
+            {
+                foreach (uint siblingId in FindSiblingProcessIds(ExecutablePath, ProcessId))
+                {
+                    targetProcessIds.Add(siblingId);
+                }
+            }
+
+            var candidateWindows = new List<IntPtr>();
+            var seenWindows = new HashSet<IntPtr>();
+            if (Handle != IntPtr.Zero && NativeMethods.IsWindow(Handle))
+            {
+                uint handleProcessId;
+                NativeMethods.GetWindowThreadProcessId(Handle, out handleProcessId);
+                if (handleProcessId == ProcessId && seenWindows.Add(Handle))
+                {
+                    candidateWindows.Add(Handle);
+                }
+            }
+
+            var classNameBuffer = new StringBuilder(256);
+            NativeMethods.EnumWindows(
+                delegate (IntPtr windowHandle, IntPtr parameter)
+                {
+                    uint windowProcessId;
+                    NativeMethods.GetWindowThreadProcessId(windowHandle, out windowProcessId);
+                    if (!targetProcessIds.Contains(windowProcessId) || seenWindows.Contains(windowHandle))
+                    {
+                        return true;
+                    }
+
+                    classNameBuffer.Clear();
+                    int classLength = NativeMethods.GetClassName(
+                        windowHandle,
+                        classNameBuffer,
+                        classNameBuffer.Capacity);
+                    string className = classLength > 0
+                        ? classNameBuffer.ToString(0, classLength)
+                        : string.Empty;
+                    if (IsIgnoredCloseWindowClass(className))
+                    {
+                        return true;
+                    }
+
+                    if (seenWindows.Add(windowHandle))
+                    {
+                        candidateWindows.Add(windowHandle);
+                    }
+
+                    return true;
+                },
+                IntPtr.Zero);
+
+            bool postedAny = false;
+            foreach (IntPtr windowHandle in candidateWindows)
+            {
+                if (NativeMethods.PostMessage(
+                        windowHandle,
+                        NativeMethods.WmClose,
+                        IntPtr.Zero,
+                        IntPtr.Zero))
+                {
+                    postedAny = true;
+                }
+            }
+
+            if (postedAny)
+            {
+                return true;
+            }
+
+            foreach (uint targetProcessId in targetProcessIds)
+            {
+                try
+                {
+                    using (Process process = Process.GetProcessById((int)targetProcessId))
+                    {
+                        IntPtr mainWindowHandle = process.MainWindowHandle;
+                        if (mainWindowHandle != IntPtr.Zero
+                            && !seenWindows.Contains(mainWindowHandle)
+                            && process.CloseMainWindow())
+                        {
+                            return true;
+                        }
+                    }
+                }
+                catch (ArgumentException)
+                {
+                    if (targetProcessId == ProcessId)
+                    {
+                        return true;
+                    }
+                }
+                catch (InvalidOperationException)
+                {
+                    if (targetProcessId == ProcessId)
+                    {
+                        return true;
+                    }
+                }
+                catch (Win32Exception)
+                {
+                }
+            }
+
+            error =
+                new LocalizedText("NoNormalClose", Title);
+            return false;
+        }
+
+        internal static bool TryGetKnownShutdownArguments(
+            string executablePath,
+            out string arguments)
+        {
+            arguments = null;
+            if (string.IsNullOrEmpty(executablePath))
+            {
+                return false;
+            }
+
+            string fileName = Path.GetFileName(executablePath);
+            if (string.Equals(fileName, "OneDrive.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                arguments = "/shutdown";
+                return true;
+            }
+
+            return false;
+        }
+
+        internal static bool IsIgnoredCloseWindowClass(string className)
+        {
+            if (string.IsNullOrEmpty(className))
+            {
+                return false;
+            }
+
+            return string.Equals(className, "IME", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(className, "MSCTFIME UI", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(className, "GDI+ Hook Window Class", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(className, "WorkerW", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(className, "tooltips_class32", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(className, "Auto-Suggest Dropdown", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool PathsMatch(string left, string right)
+        {
+            if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
+            {
+                return false;
+            }
+
+            string normalizedLeft = NormalizeExecutablePath(left);
+            string normalizedRight = NormalizeExecutablePath(right);
+            return !string.IsNullOrEmpty(normalizedLeft)
+                && string.Equals(normalizedLeft, normalizedRight, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string NormalizeExecutablePath(string path)
+        {
+            string trimmed = path.Trim().Trim('"');
+            if (string.IsNullOrEmpty(trimmed))
+            {
+                return null;
+            }
+
+            try
+            {
+                return Path.GetFullPath(trimmed);
+            }
+            catch (ArgumentException)
+            {
+                return trimmed;
+            }
+            catch (NotSupportedException)
+            {
+                return trimmed;
+            }
+            catch (PathTooLongException)
+            {
+                return trimmed;
+            }
+        }
+
+        private static List<uint> FindSiblingProcessIds(string executablePath, uint primaryProcessId)
+        {
+            var result = new List<uint>();
+            if (string.IsNullOrWhiteSpace(executablePath))
+            {
+                return result;
+            }
+
+            int currentPid = Environment.ProcessId;
+            string expectedProcessName = Path.GetFileNameWithoutExtension(executablePath);
+            foreach (Process process in Process.GetProcesses())
+            {
+                using (process)
+                {
+                    int pid = process.Id;
+                    if (pid <= 0 || pid == currentPid || (uint)pid == primaryProcessId)
+                    {
+                        continue;
+                    }
+
+                    if (!string.IsNullOrEmpty(expectedProcessName)
+                        && !string.Equals(process.ProcessName, expectedProcessName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    string processPath = TrayAppCatalog.GetProcessPath(process);
+                    if (PathsMatch(processPath, executablePath))
+                    {
+                        result.Add((uint)pid);
+                    }
+                }
+            }
+
+            return result;
+        }
+
         public bool ForceStop(out string error)
         {
             error = null;
             if (ProcessId == 0 || ProcessId == (uint)Environment.ProcessId)
             {
-                error = "The selected application process is unavailable.";
+                error = L10n.Text("ProcessUnavailable");
                 return false;
             }
 
             if (!ProcessStartTimeUtc.HasValue)
             {
-                error = "The application process could not be verified. Reopen the switcher and try again.";
+                error = L10n.Text("CannotVerifyProcess");
                 return false;
             }
 
@@ -136,35 +422,66 @@ namespace VerticalAppSwitcher
                 if (process.IsInvalid)
                 {
                     int errorCode = Marshal.GetLastWin32Error();
-                    if (errorCode == ErrorInvalidParameter)
+                    if (errorCode != ErrorInvalidParameter)
                     {
-                        return true;
+                        error = L10n.Text("StopAppFailed", Title, new Win32Exception(errorCode).Message);
+                        return false;
+                    }
+                }
+                else
+                {
+                    if (!HasCurrentIdentity(process))
+                    {
+                        error = L10n.Text("AppChangedOrClosed");
+                        return false;
                     }
 
-                    error = "Could not stop \"" + Title + "\": "
-                        + new Win32Exception(errorCode).Message;
-                    return false;
+                    // Validate and terminate the same native process handle.
+                    if (!NativeMethods.TerminateProcess(process, 1))
+                    {
+                        error = L10n.Text("StopAppFailed", Title, new Win32Exception(Marshal.GetLastWin32Error()).Message);
+                        return false;
+                    }
                 }
+            }
 
-                if (!HasCurrentIdentity(process))
+            if (IsTray && !string.IsNullOrEmpty(ExecutablePath))
+            {
+                TerminateSiblingProcesses(ExecutablePath, ProcessId);
+            }
+
+            return true;
+        }
+
+        private static void TerminateSiblingProcesses(string executablePath, uint primaryProcessId)
+        {
+            foreach (uint siblingId in FindSiblingProcessIds(executablePath, primaryProcessId))
+            {
+                try
                 {
-                    error = "The selected app has changed or closed. Reopen the switcher and try again.";
-                    return false;
-                }
+                    using (SafeProcessHandle sibling = NativeMethods.OpenProcess(
+                        ProcessTerminate | ProcessQueryLimitedInformation,
+                        false,
+                        siblingId))
+                    {
+                        if (sibling.IsInvalid)
+                        {
+                            continue;
+                        }
 
-                // Validate and terminate the same native process handle.
-                if (!NativeMethods.TerminateProcess(process, 1))
+                        NativeMethods.TerminateProcess(sibling, 1);
+                    }
+                }
+                catch (ArgumentException)
                 {
-                    error = "Could not stop \"" + Title + "\": "
-                        + new Win32Exception(Marshal.GetLastWin32Error()).Message;
-                    return false;
                 }
-
-                return true;
+                catch (InvalidOperationException)
+                {
+                }
             }
         }
 
-        private bool CanRequestClose(out string error)
+        private bool CanRequestClose(out LocalizedText error)
         {
             error = null;
             using (SafeProcessHandle process = NativeMethods.OpenProcess(
@@ -174,7 +491,7 @@ namespace VerticalAppSwitcher
             {
                 if (process.IsInvalid || !HasCurrentIdentity(process))
                 {
-                    error = "The selected app has changed or could not be verified. Reopen the switcher and try again.";
+                    error = new LocalizedText("AppChangedOrUnverified");
                     return false;
                 }
             }
@@ -234,13 +551,13 @@ namespace VerticalAppSwitcher
                 catch (Win32Exception exception)
                 {
                     error =
-                        "Could not open \"" + Title + "\": " + exception.Message;
+                        L10n.Text("OpenAppFailed", Title, exception.Message);
                     return false;
                 }
                 catch (InvalidOperationException exception)
                 {
                     error =
-                        "Could not open \"" + Title + "\": " + exception.Message;
+                        L10n.Text("OpenAppFailed", Title, exception.Message);
                     return false;
                 }
             }
@@ -248,7 +565,7 @@ namespace VerticalAppSwitcher
             if (string.IsNullOrEmpty(ExecutablePath)
                 || !File.Exists(ExecutablePath))
             {
-                error = "The executable for \"" + Title + "\" is unavailable.";
+                error = L10n.Text("ExecutableUnavailable", Title);
                 return false;
             }
 
@@ -270,12 +587,12 @@ namespace VerticalAppSwitcher
             }
             catch (Win32Exception exception)
             {
-                error = "Could not open \"" + Title + "\": " + exception.Message;
+                error = L10n.Text("OpenAppFailed", Title, exception.Message);
                 return false;
             }
             catch (InvalidOperationException exception)
             {
-                error = "Could not open \"" + Title + "\": " + exception.Message;
+                error = L10n.Text("OpenAppFailed", Title, exception.Message);
                 return false;
             }
         }

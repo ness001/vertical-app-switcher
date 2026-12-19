@@ -11,7 +11,7 @@ namespace VerticalAppSwitcher
     internal enum CloseRequestSource
     {
         Standard,
-        KeyboardD,
+        KeyboardC,
         KeyboardDelete,
         ControllerX
     }
@@ -36,19 +36,19 @@ namespace VerticalAppSwitcher
 
         private readonly TabView[] tabs =
         {
-            new TabView("Open", "Windows on this desktop", "No open windows"),
-            new TabView("Pinned", string.Empty, "No pinned apps"),
-            new TabView("Recent", "Closed apps saved to open again", "No recently closed apps"),
-            new TabView("Tray", "Apps in the Windows notification area", "No tray apps found"),
-            new TabView("Desktops", "Windows on other virtual desktops", "No windows on other desktops")
+            new TabView("Open", "WindowsOnDesktop", "NoOpenWindows"),
+            new TabView("Pinned", null, "NoPinnedApps"),
+            new TabView("Recent", "ClosedAppsForReopen", "NoRecentApps"),
+            new TabView("Tray", "AppsInNotificationArea", "NoTrayApps"),
+            new TabView("Desktops", "WindowsOnOtherDesktops", "NoWindowsOnOtherDesktops")
         };
 
-        private readonly Font headerFont = CreateOverlayFont(15f, FontStyle.Bold);
-        private readonly Font subtitleFont = CreateOverlayFont(11f, FontStyle.Regular);
-        private readonly Font shortcutFont = CreateOverlayFont(11f, FontStyle.Bold);
-        private readonly Font itemTitleFont = CreateOverlayFont(13f, FontStyle.Bold);
-        private readonly Font detailFont = CreateOverlayFont(10.5f, FontStyle.Regular);
-        private readonly Font badgeFont = CreateOverlayFont(9f, FontStyle.Bold);
+        private Font headerFont;
+        private Font subtitleFont;
+        private Font shortcutFont;
+        private Font itemTitleFont;
+        private Font detailFont;
+        private Font badgeFont;
         private readonly TextBox searchBox = new TextBox();
         private readonly ContextMenuStrip itemMenu = new ContextMenuStrip();
         private readonly ToolStripMenuItem activateMenuItem =
@@ -79,7 +79,10 @@ namespace VerticalAppSwitcher
         private Point gamepadMouseOrigin;
         private RectangleF shortcutChipBounds;
         private string invocationShortcut = ShortcutDefinition.Default.DisplayText;
-        private string actionStatus;
+        private LocalizedText actionMessage;
+        private bool chineseFont;
+        private bool trayInteraction;
+        private Timer shellFocusTimer;
         private int pressedIndex = -1;
         private Size regionSize;
         private readonly Dictionary<Size, Bitmap> panelBackgrounds =
@@ -123,11 +126,7 @@ namespace VerticalAppSwitcher
             searchBox.BorderStyle = BorderStyle.None;
             searchBox.BackColor = theme.SearchBackground;
             searchBox.ForeColor = theme.SearchForeground;
-            searchBox.Font = itemTitleFont;
-            searchBox.PlaceholderText = "Title or process name";
-            searchBox.AccessibleName = "Search current tab";
-            searchBox.AccessibleDescription =
-                "Filter by title or process name. Up or Down moves focus to the results. Enter opens the current match. Tab returns to the list.";
+
             searchBox.TabStop = false;
             searchBox.Visible = false;
             searchBox.Enter += OnSearchEntered;
@@ -148,6 +147,7 @@ namespace VerticalAppSwitcher
                 forceStopMenuItem
             });
             itemMenu.Closed += OnItemMenuClosed;
+            RefreshLanguage();
         }
 
         public event Action<string> ActivationFailed;
@@ -229,7 +229,7 @@ namespace VerticalAppSwitcher
 
             firstVisibleIndex = 0;
             SaveTabSelection();
-            actionStatus = null;
+            actionMessage = null;
             ignoreDeactivationUntilUtc = protectInitialVisibility
                 ? DateTime.UtcNow.AddSeconds(1.5d)
                 : DateTime.MinValue;
@@ -262,7 +262,7 @@ namespace VerticalAppSwitcher
         public void SetInvocationShortcut(string displayText)
         {
             invocationShortcut = string.IsNullOrWhiteSpace(displayText)
-                ? "Not set"
+                ? L10n.Text("NotSet")
                 : displayText;
             Invalidate();
         }
@@ -286,12 +286,66 @@ namespace VerticalAppSwitcher
             }
         }
 
-        public void SetActionStatus(string message)
+        internal void RefreshLanguage()
         {
-            actionStatus = message;
-            UpdateAccessibleDescription();
-            AccessibilityNotifyClients(AccessibleEvents.DescriptionChange, -1);
+            if (headerFont == null || chineseFont != L10n.IsSimplifiedChinese)
+            {
+                chineseFont = L10n.IsSimplifiedChinese;
+                float textScale = ReadWindowsTextScaleFactor();
+                ReplaceFont(ref headerFont, 15f, FontStyle.Bold);
+                ReplaceFont(ref subtitleFont, 11f, FontStyle.Regular);
+                ReplaceFont(ref shortcutFont, 11f, FontStyle.Bold);
+                ReplaceFont(ref itemTitleFont, 13f, FontStyle.Bold);
+                ReplaceFont(ref detailFont, 10.5f, FontStyle.Regular);
+                ReplaceFont(ref badgeFont, 9f, FontStyle.Bold);
+                RefreshSearchFont(true);
+
+                void ReplaceFont(ref Font font, float size, FontStyle style)
+                {
+                    font?.Dispose();
+                    font = LocalizedUiFont.Create("Segoe UI", ScaleFontSize(size, textScale), style, GraphicsUnit.Pixel);
+                }
+            }
+
+            searchBox.PlaceholderText = L10n.Text("SearchPlaceholder");
+            searchBox.AccessibleName = L10n.Text("SearchCurrentTab");
+            searchBox.AccessibleDescription = L10n.Text("SearchDescription");
+            RefreshItemMenu();
+            UpdateAccessibleDescription(announceSelection: false);
+            if (IsHandleCreated && Visible)
+            {
+                AccessibilityNotifyClients(AccessibleEvents.NameChange, -1);
+            }
             Invalidate();
+        }
+
+        public void SetActionStatus(LocalizedText message)
+        {
+            actionMessage = message;
+            UpdateAccessibleDescription();
+            Invalidate();
+        }
+
+        internal void BeginTrayInteraction()
+        {
+            shellFocusTimer?.Stop();
+            trayInteraction = Visible;
+        }
+
+        internal void EndTrayInteraction(bool restoreFocus)
+        {
+            if (!trayInteraction) return;
+            trayInteraction = false;
+            if (!Visible || confirmationVisible) return;
+            if (restoreFocus)
+            {
+                Activate();
+                RestoreInputFocus();
+            }
+            else if (!ContainsFocus)
+            {
+                HideSwitcher();
+            }
         }
 
         // Creates the window and draws it once off screen while hidden, so the first open
@@ -334,6 +388,7 @@ namespace VerticalAppSwitcher
 
         private void HideSwitcher()
         {
+            shellFocusTimer?.Stop();
             Hide();
             DisposeWindows();
         }
@@ -353,6 +408,7 @@ namespace VerticalAppSwitcher
                 badgeFont.Dispose();
                 searchFont?.Dispose();
                 itemMenu.Dispose();
+                shellFocusTimer?.Dispose();
                 DisposeBitmaps(panelBackgrounds.Values);
                 DisposeBitmaps(pathBitmaps.Values);
             }
@@ -417,12 +473,6 @@ namespace VerticalAppSwitcher
         {
             float clamped = Math.Max(1f, Math.Min(1.5f, textScaleFactor));
             return basePixels * clamped;
-        }
-
-        private static Font CreateOverlayFont(float basePixels, FontStyle style)
-        {
-            float size = ScaleFontSize(basePixels, ReadWindowsTextScaleFactor());
-            return new Font("Segoe UI", size, style, GraphicsUnit.Pixel);
         }
 
         internal static string PerfMs(long start, long end)

@@ -8,6 +8,7 @@
     <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <AssemblyName>VerticalAppSwitcher</AssemblyName>
     <RootNamespace>VerticalAppSwitcher</RootNamespace>
+    <NeutralLanguage>en</NeutralLanguage>
     <Version>0.2.5</Version>
   </PropertyGroup>
   <ItemGroup>

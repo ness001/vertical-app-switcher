@@ -18,9 +18,9 @@ struct WindowEntry: Identifiable {
     var subtitle: String {
         var details: [String] = []
         if title.localizedCaseInsensitiveCompare(app.name) != .orderedSame { details.append(app.name) }
-        if minimized { details.append("Minimized") }
-        if hidden { details.append("Hidden") }
-        if otherDesktop { details.append("Other Space") }
+        if minimized { details.append(L10n.text("Minimized")) }
+        if hidden { details.append(L10n.text("Hidden")) }
+        if otherDesktop { details.append(L10n.text("Other Space")) }
         return details.joined(separator: " · ")
     }
 
@@ -154,13 +154,13 @@ final class WindowCatalog {
         guard let window = entry.window, let pid = entry.pid else {
             let url = URL(fileURLWithPath: entry.app.path)
             guard FileManager.default.fileExists(atPath: url.path) else {
-                completion("This app has moved or been removed. Unpin it and pin its new location.")
+                completion(L10n.text("This app has moved or been removed. Unpin it and pin its new location."))
                 return
             }
             let configuration = NSWorkspace.OpenConfiguration()
             if let documentURL = entry.documentURL {
                 guard documentURL.isFileURL, FileManager.default.fileExists(atPath: documentURL.path) else {
-                    completion("This document or folder has moved or been removed.")
+                    completion(L10n.text("This document or folder has moved or been removed."))
                     return
                 }
                 NSWorkspace.shared.open([documentURL], withApplicationAt: url, configuration: configuration) { _, error in
@@ -174,18 +174,18 @@ final class WindowCatalog {
             return
         }
         guard Self.isTrusted else {
-            completion("Accessibility access is required to switch to a specific window.")
+            completion(L10n.text("Accessibility access is required to switch to a specific window."))
             return
         }
         guard let application = NSRunningApplication(processIdentifier: pid), !application.isTerminated,
               application.bundleURL?.path == entry.app.path else {
-            completion("This window is no longer available.")
+            completion(L10n.text("This window is no longer available."))
             return
         }
         spaces.ensureCurrentSpace(for: window) { [self] error in
             guard error == nil else { completion(error); return }
             guard !application.isTerminated else {
-                completion("This window is no longer available.")
+                completion(L10n.text("This window is no longer available."))
                 return
             }
             activateWindow(window, application: application, completion: completion)
@@ -200,7 +200,7 @@ final class WindowCatalog {
         if attribute(window, kAXMinimizedAttribute) as? Bool == true {
             let result = AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
             guard result == .success else {
-                completion("The app did not allow this window to be restored (\(result.rawValue)).")
+                completion(L10n.text("The app did not allow this window to be restored (%@).", String(result.rawValue)))
                 return
             }
         }
@@ -214,23 +214,23 @@ final class WindowCatalog {
         let result = AXUIElementPerformAction(window, kAXRaiseAction as CFString)
         let focused = attribute(axApp, kAXFocusedWindowAttribute).map { CFEqual($0, window) } ?? false
         if result == .success || focused {
-            completion(activated ? nil : "macOS did not allow the app to become active.")
+            completion(activated ? nil : L10n.text("macOS did not allow the app to become active."))
         } else {
-            completion("The app did not allow this window to be raised (\(result.rawValue)).")
+            completion(L10n.text("The app did not allow this window to be raised (%@).", String(result.rawValue)))
         }
     }
 
     func close(_ entry: WindowEntry) -> String? {
-        guard let window = entry.window else { return "Only an open window can be closed." }
+        guard let window = entry.window else { return L10n.text("Only an open window can be closed.") }
         AXUIElementSetMessagingTimeout(window, 0.15)
         guard let button = attribute(window, kAXCloseButtonAttribute),
               CFGetTypeID(button) == AXUIElementGetTypeID() else {
-            return "This window does not expose a close button. Close it from its app instead."
+            return L10n.text("This window does not expose a close button. Close it from its app instead.")
         }
         let element = unsafeBitCast(button, to: AXUIElement.self)
         AXUIElementSetMessagingTimeout(element, 0.15)
         let result = AXUIElementPerformAction(element, kAXPressAction as CFString)
-        return result == .success ? nil : "The app declined the close request (\(result.rawValue))."
+        return result == .success ? nil : L10n.text("The app declined the close request (%@).", String(result.rawValue))
     }
 
     private func setIfSupported(_ element: AXUIElement, _ name: String, _ value: CFTypeRef) {

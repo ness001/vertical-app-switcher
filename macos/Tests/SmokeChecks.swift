@@ -5,6 +5,10 @@ import Foundation
 @main
 struct SmokeChecks {
     static func main() throws {
+        precondition(L10n.language(preference: "system", preferredLanguages: ["zh-Hans-CN"]) == "zh-Hans")
+        precondition(L10n.language(preference: "system", preferredLanguages: ["zh-Hant-HK", "fr"]) == "en")
+        precondition(L10n.language(preference: "en", preferredLanguages: ["zh-Hans"]) == "en")
+        precondition(L10n.language(preference: "zh-Hans", preferredLanguages: ["en"]) == "zh-Hans")
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("switcher-check-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = StateStore(directory: directory)

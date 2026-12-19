@@ -53,8 +53,8 @@ struct SwitcherView: View {
                     }
                         .buttonStyle(.plain)
                         .focused($focusedControl, equals: .dismissMessage)
-                        .help("Dismiss message")
-                        .accessibilityLabel("Dismiss message")
+                        .help(L10n.text("Dismiss message"))
+                        .accessibilityLabel(L10n.text("Dismiss message"))
                 }.foregroundStyle(.secondary).padding(12).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
                     .padding(.horizontal, 20).padding(.bottom, 12)
             }
@@ -83,7 +83,7 @@ struct SwitcherView: View {
                     HStack(spacing: 5) {
                         VStack(spacing: 4) {
                             Image(systemName: icon(for: tab)).font(.system(size: 12, weight: isActive ? .semibold : .regular))
-                            Text(tab.rawValue).font(.system(size: 10, weight: .semibold))
+                            Text(tab.title).font(.system(size: 10, weight: .semibold))
                         }
                         Text("\(model.entries(in: tab).count)")
                             .font(.system(size: 9, weight: .medium, design: .monospaced))
@@ -116,13 +116,13 @@ struct SwitcherView: View {
     private var search: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(searchFocused ? accent : Color.secondary)
-            TextField("Find a window or app", text: $model.query)
+            TextField(L10n.text("Find a window or app"), text: $model.query)
                 .textFieldStyle(.plain).font(.system(size: 13))
                 .focused($searchFocused).onSubmit { model.activate() }
                 .onAppear {
                     DispatchQueue.main.async { searchFocused = model.searchFocused }
                 }
-                .accessibilityLabel("Search current tab")
+                .accessibilityLabel(L10n.text("Search current tab"))
             if model.query.isEmpty {
                 Text("⌘F").font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(.secondary)
             } else {
@@ -138,8 +138,8 @@ struct SwitcherView: View {
                 }
                     .buttonStyle(.plain)
                     .focused($focusedControl, equals: .clearSearch)
-                    .help("Clear search")
-                    .accessibilityLabel("Clear search")
+                    .help(L10n.text("Clear search"))
+                    .accessibilityLabel(L10n.text("Clear search"))
             }
         }.padding(.horizontal, 12).padding(.vertical, 10)
             .background(.background.opacity(0.55), in: RoundedRectangle(cornerRadius: 11))
@@ -159,7 +159,7 @@ struct SwitcherView: View {
                 .foregroundStyle(.secondary).padding(.horizontal, 28)
             if !model.hasSnapshot {
                 Spacer()
-                ProgressView("Finding windows…").frame(maxWidth: .infinity)
+                ProgressView(L10n.text("Finding windows…")).frame(maxWidth: .infinity)
                 Spacer()
             } else if model.entries.isEmpty {
                 Spacer()
@@ -197,7 +197,8 @@ struct SwitcherView: View {
     private func row(_ entry: WindowEntry, index: Int) -> some View {
         let selected = model.selectedID == entry.id && !model.searchFocused
         let subtitle = entry.subtitle
-        let action = entry.window != nil ? "Open window" : entry.documentURL != nil ? "Open document or folder" : "Open app"
+        let numberShortcut = index < 9 ? (model.searchFocused ? "⌘\(index + 1)" : "\(index + 1)") : nil
+        let action = entry.window != nil ? L10n.text("Open window") : entry.documentURL != nil ? L10n.text("Open document or folder") : L10n.text("Open app")
         return Button { model.selectedID = entry.id; model.activate(entry) } label: {
             HStack(spacing: 13) {
                 Image(nsImage: AppIconCache.shared.icon(for: entry.app.path))
@@ -212,10 +213,11 @@ struct SwitcherView: View {
                 if model.isPinned(entry) {
                     Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(accent)
                 }
-                if index < 9 {
-                    Text("⌘\(index + 1)")
+                if let numberShortcut {
+                    Text(verbatim: numberShortcut)
                         .font(.system(size: 10, weight: .semibold, design: .monospaced))
                         .monospacedDigit()
+                        .fixedSize()
                         .foregroundStyle(selected ? accent : Color.secondary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
@@ -243,31 +245,32 @@ struct SwitcherView: View {
                 .contentShape(RoundedRectangle(cornerRadius: 13))
         }.buttonStyle(.plain)
             .accessibilityLabel(subtitle.isEmpty ? entry.title : "\(entry.title), \(subtitle)")
+            .accessibilityHint(Text(verbatim: numberShortcut ?? ""))
             .accessibilityAddTraits(selected ? [.isSelected] : [])
             .contextMenu {
                 Button(action) { model.activate(entry) }
-                Button(model.isPinned(entry) ? "Unpin app" : "Pin app") { model.togglePin(entry) }
-                if entry.window != nil { Button("Close window") { model.closeOrRemove(entry) } }
+                Button(model.isPinned(entry) ? L10n.text("Unpin app") : L10n.text("Pin app")) { model.togglePin(entry) }
+                if entry.window != nil { Button(L10n.text("Close window")) { model.closeOrRemove(entry) } }
                 if entry.pid != nil {
                     Divider()
-                    Button("Quit app") { model.quitApp(entry) }
-                    Button("Force quit app…", role: .destructive) { model.forceStop(entry) }
+                    Button(L10n.text("Quit app")) { model.quitApp(entry) }
+                    Button(L10n.text("Force quit app…"), role: .destructive) { model.forceStop(entry) }
                 }
-                if model.isRecent(entry) { Button("Remove from Recent") { model.closeOrRemove(entry) } }
+                if model.isRecent(entry) { Button(L10n.text("Remove from Recent")) { model.closeOrRemove(entry) } }
             }
     }
 
     private var permissionCard: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Label("Allow Accessibility access", systemImage: "hand.raised.fill").font(.system(size: 13, weight: .semibold))
-            Text("Accessibility access lets the switcher find, focus, and close windows. Window titles stay on this Mac. Screen Recording is not needed.")
+            Label(L10n.text("Allow Accessibility access"), systemImage: "hand.raised.fill").font(.system(size: 13, weight: .semibold))
+            Text(L10n.text("Accessibility access lets the switcher find, focus, and close windows. Window titles stay on this Mac. Screen Recording is not needed."))
                 .font(.system(size: 12)).foregroundStyle(.secondary)
             HStack {
-                Button("Allow Accessibility") {
+                Button(L10n.text("Allow Accessibility")) {
                     guard !model.isDemo else { return }
                     WindowCatalog.requestAccess(); openAccessibilitySettings()
                 }
-                Button("Check again") { model.refresh() }
+                Button(L10n.text("Check again")) { model.refresh() }
             }.controlSize(.small)
         }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
             .background(accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 13))
@@ -275,18 +278,21 @@ struct SwitcherView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 12) {
-            Text("↑↓ Navigate")
-            Text("↵ Open")
-            if let selected = model.selected {
-                Text(model.isPinned(selected) ? "P Unpin" : "P Pin")
-                if selected.window != nil { Text("D Close") }
-                else if model.isRecent(selected) { Text("D Remove") }
+        HStack(spacing: 8) {
+            Text(L10n.text("↑↓ Navigate"))
+            Text(L10n.text("↵ Open"))
+            if let selected = model.selected, !model.searchFocused {
+                Text(model.isPinned(selected) ? L10n.text("P Unpin") : L10n.text("P Pin"))
+                if selected.window != nil { Text(L10n.text("C Close")) }
+                else if model.isRecent(selected) { Text(L10n.text("C Remove")) }
+                if selected.pid != nil { Text(L10n.text("Q Force quit…")) }
             }
-            if model.selected?.pid != nil { Text("Q Quit") }
-            Text("S Search")
+            if !model.searchFocused {
+                Text(L10n.text("S Search"))
+                Text(L10n.text("F2 Shortcut setup"))
+            }
             Spacer(minLength: 0)
-            Text("esc Dismiss")
+            Text(L10n.text("esc Dismiss"))
         }.font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
             .padding(.horizontal, 24).padding(.vertical, 15)
             .frame(maxWidth: .infinity).background(.quaternary.opacity(0.3))
@@ -297,33 +303,33 @@ struct SwitcherView: View {
 
     private var sectionTitle: String {
         switch model.tab {
-        case .open: return "\(model.query.isEmpty ? "YOUR WINDOWS" : "MATCHING WINDOWS")"
-        case .pinned: return "PINNED APPS"
-        case .recent: return "RECENTLY CLOSED"
-        case .tray: return "MENU-BAR APPS"
-        case .desktops: return "OTHER SPACES"
+        case .open: return model.query.isEmpty ? L10n.text("YOUR WINDOWS") : L10n.text("MATCHING WINDOWS")
+        case .pinned: return L10n.text("PINNED APPS")
+        case .recent: return L10n.text("RECENTLY CLOSED")
+        case .tray: return L10n.text("MENU-BAR APPS")
+        case .desktops: return L10n.text("OTHER SPACES")
         }
     }
 
     private var emptyTitle: String {
-        if !model.query.isEmpty { return "No matches" }
+        if !model.query.isEmpty { return L10n.text("No matches") }
         switch model.tab {
-        case .open: return model.trusted ? "A clear desktop" : "Your windows, one shortcut away"
-        case .pinned: return "Keep your favorites close"
-        case .recent: return "Start something worth returning to"
-        case .tray: return "No menu-bar apps"
-        case .desktops: return "No windows on other Spaces"
+        case .open: return model.trusted ? L10n.text("A clear desktop") : L10n.text("Your windows, one shortcut away")
+        case .pinned: return L10n.text("Keep your favorites close")
+        case .recent: return L10n.text("Start something worth returning to")
+        case .tray: return L10n.text("No menu-bar apps")
+        case .desktops: return L10n.text("No windows on other Spaces")
         }
     }
 
     private var emptyDetail: String {
-        if !model.query.isEmpty { return "Try another name, or clear your search." }
+        if !model.query.isEmpty { return L10n.text("Try another name, or clear your search.") }
         switch model.tab {
-        case .open: return model.trusted ? "Open an app window and it will appear here." : "Allow Accessibility above to get started."
-        case .pinned: return "Press P on a window or choose Pin app from its menu."
-        case .recent: return "Closed windows and apps appear here. Documents and folders reopen when their locations are available."
-        case .tray: return "Detected menu-bar apps without open windows appear here, including accessible hidden items."
-        case .desktops: return "Windows detected on other Spaces appear here. If macOS changes its private interfaces, unidentified windows remain in Open."
+        case .open: return model.trusted ? L10n.text("Open an app window and it will appear here.") : L10n.text("Allow Accessibility above to get started.")
+        case .pinned: return L10n.text("Press P on a window or choose Pin app from its menu.")
+        case .recent: return L10n.text("Closed windows and apps appear here. Documents and folders reopen when their locations are available.")
+        case .tray: return L10n.text("Detected menu-bar apps without open windows appear here, including accessible hidden items.")
+        case .desktops: return L10n.text("Windows detected on other Spaces appear here. If macOS changes its private interfaces, unidentified windows remain in Open.")
         }
     }
 
