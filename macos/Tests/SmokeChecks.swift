@@ -127,7 +127,7 @@ struct SmokeChecks {
         precondition(model.searchVisible && model.searchFocused)
         model.prepareToOpen()
         precondition(!model.searchVisible && !model.searchFocused && model.query.isEmpty)
-        precondition(model.tab == .open && model.entries.isEmpty)
+        precondition(model.tab == .open && model.entries.map(\.id) == ["other-space"])
         let spaces = MacSpaces.Snapshot(displays: [
             MacSpaces.Display(identifier: "display", currentSpace: 1, spaces: [1, 2, 3])
         ])
