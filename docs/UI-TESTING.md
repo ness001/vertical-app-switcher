@@ -33,9 +33,10 @@ settings, and `switcher.log` holds diagnostics.
 ## Build and app lifecycle
 
 Run commands from the repository root in Windows PowerShell. The project at
-`windows\src\VerticalAppSwitcher\VerticalAppSwitcher.csproj` (in `windows\VerticalAppSwitcher.sln`) uses native Windows Forms,
-targets `net10.0-windows`, and needs the .NET 10 SDK to build. The default target
-is Windows x64. Developer builds are framework-dependent and need the matching
+`windows\src\VerticalAppSwitcher\VerticalAppSwitcher.csproj` (in `windows\VerticalAppSwitcher.sln`) uses native Windows Forms
+and targets `net10.0-windows`. Build with an installed .NET SDK that supports
+.NET 10; this repository does not pin an SDK version. The default target is
+Windows x64. Developer builds are framework-dependent and need the matching
 .NET 10 Desktop Runtime.
 
 Build only if the changed code has not already been built:

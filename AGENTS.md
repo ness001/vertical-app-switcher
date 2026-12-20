@@ -10,7 +10,7 @@
 
 ## Tooling and CI gotchas
 
-- **`.NET` `global.json` resolution:** `dotnet` resolves `global.json` upward from the current working directory, ignoring `--project`. Keep `global.json` at the repository root and run `dotnet` commands from the repository root (or inside `windows/`). `windows/Build.ps1` and `scripts/Publish-Release.ps1` `Push-Location` to the repo root automatically.
+- **.NET SDK selection:** No `global.json` is checked in. `dotnet` uses the installed SDK selected by the environment while targeting `net10.0-windows`; run commands from the repository root for consistent paths. `windows/Build.ps1` and `scripts/Publish-Release.ps1` `Push-Location` to the repo root automatically.
 - **Running Windows dev binary locks `bin\dev\win-x64\VerticalAppSwitcher.exe`:** `windows/Build.ps1` automatically stops and restarts a running `bin\dev\<RID>\VerticalAppSwitcher.exe`, whereas manual directory cleanup on `bin/` fails if the tray process is still running. Check `Get-Process -Name VerticalAppSwitcher -ErrorAction SilentlyContinue` before moving or deleting Windows build outputs.
 - **Cross-platform version parity & path coupling:** The release version is stored in both `windows/src/VerticalAppSwitcher/VerticalAppSwitcher.csproj` (`<Version>`) and `macos/Info.plist` (`VerticalAppSwitcherReleaseVersion`). Moving or renaming the Windows `.csproj` or test project requires updating all coupled paths together:
   - `.github/workflows/macos.yml` (`push.paths` trigger)
