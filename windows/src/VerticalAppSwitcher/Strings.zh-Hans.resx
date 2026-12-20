@@ -225,6 +225,9 @@
   <data name="MinimizedBadge" xml:space="preserve">
     <value>已最小化</value>
   </data>
+  <data name="OtherDesktopBadge" xml:space="preserve">
+    <value>其他桌面</value>
+  </data>
   <data name="NavigationEnableFailed" xml:space="preserve">
     <value>无法启用键盘导航：{0}</value>
   </data>
@@ -621,7 +624,7 @@
     <value>窗口“{0}”已不可用。</value>
   </data>
   <data name="WindowsOnDesktop" xml:space="preserve">
-    <value>此桌面上的窗口</value>
+    <value>所有桌面上的已打开窗口</value>
   </data>
   <data name="WindowsOnOtherDesktops" xml:space="preserve">
     <value>其他虚拟桌面上的窗口</value>

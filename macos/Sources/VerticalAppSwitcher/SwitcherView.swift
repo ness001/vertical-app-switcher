@@ -210,8 +210,17 @@ struct SwitcherView: View {
                     }
                 }
                 Spacer(minLength: 4)
-                if model.isPinned(entry) {
-                    Image(systemName: "pin.fill").font(.system(size: 10)).foregroundStyle(accent)
+                if entry.otherDesktop {
+                    Text(L10n.text("SPACE"))
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Color.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                        )
                 }
                 if let numberShortcut {
                     Text(verbatim: numberShortcut)
@@ -304,10 +313,8 @@ struct SwitcherView: View {
     private var sectionTitle: String {
         switch model.tab {
         case .open: return model.query.isEmpty ? L10n.text("YOUR WINDOWS") : L10n.text("MATCHING WINDOWS")
-        case .pinned: return L10n.text("PINNED APPS")
         case .recent: return L10n.text("RECENTLY CLOSED")
         case .tray: return L10n.text("MENU-BAR APPS")
-        case .desktops: return L10n.text("OTHER SPACES")
         }
     }
 
@@ -315,10 +322,8 @@ struct SwitcherView: View {
         if !model.query.isEmpty { return L10n.text("No matches") }
         switch model.tab {
         case .open: return model.trusted ? L10n.text("A clear desktop") : L10n.text("Your windows, one shortcut away")
-        case .pinned: return L10n.text("Keep your favorites close")
         case .recent: return L10n.text("Start something worth returning to")
         case .tray: return L10n.text("No menu-bar apps")
-        case .desktops: return L10n.text("No windows on other Spaces")
         }
     }
 
@@ -326,20 +331,16 @@ struct SwitcherView: View {
         if !model.query.isEmpty { return L10n.text("Try another name, or clear your search.") }
         switch model.tab {
         case .open: return model.trusted ? L10n.text("Open an app window and it will appear here.") : L10n.text("Allow Accessibility above to get started.")
-        case .pinned: return L10n.text("Press P on a window or choose Pin app from its menu.")
         case .recent: return L10n.text("Closed windows and apps appear here. Documents and folders reopen when their locations are available.")
         case .tray: return L10n.text("Detected menu-bar apps without open windows appear here, including accessible hidden items.")
-        case .desktops: return L10n.text("Windows detected on other Spaces appear here. If macOS changes its private interfaces, unidentified windows remain in Open.")
         }
     }
 
     private func icon(for tab: SwitcherModel.Tab) -> String {
         switch tab {
         case .open: return "square.on.square"
-        case .pinned: return "pin"
         case .recent: return "clock.arrow.circlepath"
         case .tray: return "menubar.rectangle"
-        case .desktops: return "rectangle.3.group"
         }
     }
 }

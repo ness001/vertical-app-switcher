@@ -3,7 +3,7 @@ import Combine
 
 final class SwitcherModel: ObservableObject {
     enum Tab: String, CaseIterable {
-        case open = "Open", pinned = "Pinned", recent = "Recent", tray = "Menu Bar", desktops = "Spaces"
+        case open = "Open", recent = "Recent", tray = "Menu Bar"
 
         var title: String { L10n.text(rawValue) }
     }
@@ -27,7 +27,6 @@ final class SwitcherModel: ObservableObject {
     }
     @Published var confirmingAction = false
     @Published var backgroundApps: [WindowEntry] = []
-    @Published var desktopWindows: [WindowEntry] = []
     @Published var windows: [WindowEntry] = []
     @Published var state = SavedState()
     @Published var trusted = WindowCatalog.isTrusted
@@ -83,26 +82,12 @@ final class SwitcherModel: ObservableObject {
         switch tab {
         case .open: base = windows
         case .tray: base = backgroundApps
-        case .desktops: base = desktopWindows
-        case .pinned:
-            base = state.pins.flatMap { app -> [WindowEntry] in
-                let live = (windows + backgroundApps + desktopWindows).filter { $0.app.path == app.path }
-                let recent = state.closedWindows.filter { identity in
-                    guard identity.app.path == app.path else { return false }
-                    if let url = identity.documentURL {
-                        return !live.contains { $0.documentURL == url }
-                    }
-                    return live.isEmpty
-                }.map(WindowEntry.recent)
-                let represented = live + recent
-                return represented.isEmpty ? [.saved(app)] : represented
-            }
         case .recent:
             base = state.closedWindows.filter { identity in
                 if let url = identity.documentURL {
-                    return !(windows + desktopWindows).contains { $0.app.path == identity.app.path && $0.documentURL == url }
+                    return !windows.contains { $0.app.path == identity.app.path && $0.documentURL == url }
                 }
-                return !(windows + desktopWindows + backgroundApps).contains { $0.app.path == identity.app.path }
+                return !(windows + backgroundApps).contains { $0.app.path == identity.app.path }
             }.map(WindowEntry.recent)
         }
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -206,13 +191,12 @@ final class SwitcherModel: ObservableObject {
             }
         }
         backgroundApps = snapshot.windows.filter(\.appOnly)
-        desktopWindows = snapshot.windows.filter { !$0.appOnly && $0.otherDesktop }
-        windows = snapshot.windows.filter { !$0.appOnly && !$0.otherDesktop }.enumerated().sorted {
+        windows = snapshot.windows.filter { !$0.appOnly }.enumerated().sorted {
             let left = ranks[$0.element.id] ?? 0
             let right = ranks[$1.element.id] ?? 0
             return left == right ? $0.offset < $1.offset : left > right
         }.map(\.element)
-        let ids = Set((windows + desktopWindows).map(\.id))
+        let ids = Set(windows.map(\.id))
         ranks = ranks.filter { ids.contains($0.key) }
         if pendingOpen {
             pendingOpen = false

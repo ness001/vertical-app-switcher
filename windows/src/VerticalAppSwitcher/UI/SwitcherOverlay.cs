@@ -29,18 +29,14 @@ namespace VerticalAppSwitcher
         private const float TabGap = 4f;
         private const int MaximumVisibleItems = 9;
         private const int OpenTab = 0;
-        private const int PinnedTab = 1;
-        private const int RecentTab = 2;
-        private const int TrayTab = 3;
-        private const int DesktopsTab = 4;
+        private const int RecentTab = 1;
+        private const int TrayTab = 2;
 
         private readonly TabView[] tabs =
         {
             new TabView("Open", "WindowsOnDesktop", "NoOpenWindows"),
-            new TabView("Pinned", null, "NoPinnedApps"),
             new TabView("Recent", "ClosedAppsForReopen", "NoRecentApps"),
-            new TabView("Tray", "AppsInNotificationArea", "NoTrayApps"),
-            new TabView("Desktops", "WindowsOnOtherDesktops", "NoWindowsOnOtherDesktops")
+            new TabView("Tray", "AppsInNotificationArea", "NoTrayApps")
         };
 
         private Font headerFont;

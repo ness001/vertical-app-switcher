@@ -2,7 +2,7 @@
 
 # Vertical App Switcher
 
-**在 Windows 和 macOS 上，通过一个竖向列表切换窗口、重新打开最近关闭的应用，以及启动已固定的应用。**
+**在 Windows 和 macOS 上，通过一个竖向列表切换所有桌面上的已打开窗口、重新打开最近关闭的应用，以及访问托盘或菜单栏应用。**
 
 这款轻量窗口切换器分别使用 Windows 原生技术（WinForms + Win32）和 macOS 原生技术（SwiftUI + AppKit）开发。应用状态保存在本机，并支持自动检查更新。**Windows 支持 Xbox 及其他 XInput 手柄。**
 
@@ -21,7 +21,7 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/windows-switcher.png" alt="Windows 切换器列出了 Visual Studio Code、Windows Terminal、Obsidian、Microsoft Edge 和文件资源管理器。" width="360"><br>
+      <img src="docs/assets/windows-switcher.png" alt="Windows 切换器显示打开、最近和托盘三个标签页，列出了 Visual Studio Code、Windows Terminal、已最小化的记事本、位于其他桌面的 Microsoft Edge 和文件资源管理器。" width="360"><br>
       <sub><b>Windows 10 / 11</b></sub>
     </td>
     <td align="center" width="50%">
@@ -42,9 +42,9 @@
 
 ## 功能
 
-### 五个专用视图
+### 三个专用视图
 
-两个平台都有**打开**、**已固定**和**最近**标签页。Windows 另有**托盘**和**桌面**；macOS 另有**菜单栏**和**空间**。每个打开的窗口独占一行，显示标题、应用名和最小化状态。在 Windows 上，文件资源管理器条目还会显示可用的文件夹路径。
+两个平台都有**打开**和**最近**标签页；Windows 另有**托盘**，macOS 另有**菜单栏**。**打开**按最近使用顺序平铺显示所有桌面/空间上的当前打开窗口，并在其他桌面/空间的条目上显示**其他桌面** / **其他空间**徽章；已关闭的窗口会立即移出**打开**。在 Windows 上，文件资源管理器条目还会显示可用的文件夹路径。
 
 ### 键盘操作与搜索
 

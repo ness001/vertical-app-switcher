@@ -150,7 +150,7 @@ namespace VerticalAppSwitcher
             string detail = folderPath ?? window.ProcessName;
             if (window.IsPinned && !window.IsOpen)
             {
-                string status = activeTab == PinnedTab ? L10n.Text("NotRunning") : L10n.Text("PinnedNotRunning");
+                string status = L10n.Text("NotRunning");
                 return folderPath == null ? status : $"{folderPath} · {status}";
             }
 
@@ -169,12 +169,7 @@ namespace VerticalAppSwitcher
                 return string.IsNullOrEmpty(tooltip) ? L10n.Text("NotificationArea") : L10n.Text("TraySubtitle", tooltip);
             }
 
-            if (window.IsOnAnotherDesktop)
-            {
-                return activeTab == DesktopsTab ? detail : L10n.Text("DesktopSubtitle", detail);
-            }
-
-            return window.IsPinned && activeTab != PinnedTab ? L10n.Text("PinnedSubtitle", detail) : detail;
+            return detail;
         }
 
         private void NotifyNavigationModeChanged()
