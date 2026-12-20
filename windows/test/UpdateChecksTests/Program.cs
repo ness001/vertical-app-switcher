@@ -187,7 +187,7 @@ internal static class Program
                 "Persistent overlay search metadata was not localized");
             Assert(search.Text == "beta" && search.SelectionStart == 1 && search.SelectionLength == 2,
                 "Language refresh reset the overlay query or caret selection");
-            Assert(overlay.AccessibilityObject.GetChild(2).Name.StartsWith(L10n.Text("Pinned"), StringComparison.Ordinal),
+            Assert(overlay.AccessibilityObject.GetChild(2).Name.StartsWith(L10n.Text("Recent"), StringComparison.Ordinal),
                 "Persistent overlay tab metadata was not localized");
             Assert(desktop.Text == "Vertical App Switcher 更新" && desktop.AccessibleName == desktop.Text,
                 "Open update form lost its localized title or accessible name");
@@ -198,7 +198,7 @@ internal static class Program
 
             L10n.Configure(L10n.English);
             overlay.RefreshLanguage();
-            Assert(overlay.AccessibilityObject.GetChild(2).Name.StartsWith("Pinned", StringComparison.Ordinal),
+            Assert(overlay.AccessibilityObject.GetChild(2).Name.StartsWith("Recent", StringComparison.Ordinal),
                 "Persistent overlay tab did not return to English");
         }
         finally
@@ -266,13 +266,15 @@ internal static class Program
             .Select(root.GetChild).FirstOrDefault(row => row?.Name == name)?.Description;
 
         Assert(ReadSubtitle("OpenFolder") == openPath, "Open Explorer row did not show its folder path");
+        Assert(ReadSubtitle("DesktopFolder")?.Contains(desktopPath, StringComparison.Ordinal) == true,
+            "Cross-desktop Explorer row in Open tab did not show its folder path");
         Assert(ReadSubtitle("Home") == "explorer", "An unresolved Explorer folder did not keep its fallback");
         Assert(ReadSubtitle("Editor") == "editor", "An unrelated open app displayed its launch target");
         var selectTab = overlayType.GetMethod("SelectTab", InstancePrivate);
         foreach (var (index, name, path) in new[]
         {
-            (1, "PinnedFolder", pinnedPath), (2, "RecentFolder", recentPath),
-            (3, "TrayFolder", trayPath), (4, "DesktopFolder", desktopPath)
+            (1, "RecentFolder", recentPath),
+            (2, "TrayFolder", trayPath)
         })
         {
             selectTab.Invoke(overlay, new object[] { index });
@@ -525,7 +527,7 @@ internal static class Program
                 {
                     AccessibleObject rootAcc = overlay.AccessibilityObject;
                     Assert(rootAcc.Role == AccessibleRole.Dialog, "Overlay root accessible role should be Dialog");
-                    Assert(rootAcc.GetChildCount() == 1 + 5 + 2, "Expected chip + 5 tabs + 2 visible rows");
+                    Assert(rootAcc.GetChildCount() == 1 + 3 + 2, "Expected chip + 3 tabs + 2 visible rows");
                     AccessibleObject chip = rootAcc.GetChild(0);
                     Assert(chip != null && chip.Role == AccessibleRole.PushButton, "Child 0 should be shortcut chip button");
                     AccessibleObject openTab = rootAcc.GetChild(1);
@@ -536,13 +538,13 @@ internal static class Program
                         "Row 0 accessible child index should map to Alpha Editor");
                     Assert(SwitcherOverlay.ObjIdClient == -4,
                         "ObjIdClient must be Win32 OBJID_CLIENT (-4)");
-                    Assert(overlay.GetRowAccessibleChildIndex(0) == 6 && overlay.GetRowAccessibleChildId(0) == 7,
-                        "Row 0 MSAA child ID must be 1-based (7), not 6 (last tab)");
+                    Assert(overlay.GetRowAccessibleChildIndex(0) == 4 && overlay.GetRowAccessibleChildId(0) == 5,
+                        "Row 0 MSAA child ID must be 1-based (5), not 4 (last tab)");
                     AccessibleObject secondRow = rootAcc.GetChild(overlay.GetRowAccessibleChildIndex(1));
                     Assert(secondRow != null && secondRow.Role == AccessibleRole.ListItem && secondRow.Name == "Beta Terminal",
                         "Row 1 accessible child index should map to Beta Terminal");
-                    Assert(overlay.GetRowAccessibleChildIndex(1) == 7 && overlay.GetRowAccessibleChildId(1) == 8,
-                        "Row 1 MSAA child ID must be 1-based (8)");
+                    Assert(overlay.GetRowAccessibleChildIndex(1) == 5 && overlay.GetRowAccessibleChildId(1) == 6,
+                        "Row 1 MSAA child ID must be 1-based (6)");
                 }
                 finally
                 {

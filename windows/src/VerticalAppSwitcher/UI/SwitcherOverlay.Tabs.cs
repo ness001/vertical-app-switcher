@@ -79,11 +79,6 @@ namespace VerticalAppSwitcher
             {
                 foreach (AppWindow window in windows)
                 {
-                    if (window.IsPinned)
-                    {
-                        tabs[PinnedTab].Windows.Add(window);
-                    }
-
                     if (window.IsRecent)
                     {
                         tabs[RecentTab].Windows.Add(window);
@@ -94,15 +89,12 @@ namespace VerticalAppSwitcher
                     }
                     else if (window.Handle != IntPtr.Zero)
                     {
-                        tabs[window.IsOnAnotherDesktop ? DesktopsTab : OpenTab]
-                            .Windows.Add(window);
+                        tabs[OpenTab].Windows.Add(window);
                     }
                 }
             }
 
             ForegroundWindowOrder.Apply(tabs[OpenTab].Windows);
-            tabs[PinnedTab].Windows.Sort(
-                (left, right) => left.PinOrder.CompareTo(right.PinOrder));
             ApplySearchFilter();
             UpdateAccessibleDescription();
         }

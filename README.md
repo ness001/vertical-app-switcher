@@ -2,7 +2,7 @@
 
 # Vertical App Switcher
 
-**Switch windows, reopen recent apps, and launch pinned apps from one vertical list on Windows and macOS.**
+**Switch open windows across all desktops, reopen recent apps, and access tray/menu-bar apps from one vertical list on Windows and macOS.**
 
 A native window switcher for Windows (WinForms + Win32) and macOS (SwiftUI + AppKit). App state stays on your device. Windows also supports Xbox and other XInput controllers.
 
@@ -21,7 +21,7 @@ A native window switcher for Windows (WinForms + Win32) and macOS (SwiftUI + App
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/windows-switcher.png" alt="Windows switcher showing Visual Studio Code, Windows Terminal, Obsidian, Microsoft Edge, and File Explorer." width="360"><br>
+      <img src="docs/assets/windows-switcher.png" alt="Windows switcher showing Open, Recent, and Tray tabs with Visual Studio Code, Windows Terminal, minimized Notepad, Microsoft Edge on another desktop, and File Explorer." width="360"><br>
       <sub><b>Windows 10 / 11</b></sub>
     </td>
     <td align="center" width="50%">
@@ -42,8 +42,8 @@ Choose and save your shortcut in setup, then press it to open the list and choos
 
 ## Features
 
-### Five focused views
-Switch between **Open**, **Pinned**, **Recent**, **Tray / Menu Bar**, and **Desktops / Spaces** from one vertical list. Every open window gets its own row with title, app name, and minimized state. On Windows, File Explorer rows also show the folder path when available.
+### Three focused views
+Switch between **Open**, **Recent**, and **Tray / Menu Bar** from one vertical list. **Open** lists currently open windows across all desktops/Spaces sorted by most recent use, with a compact **DESKTOP** / **SPACE** badge on rows from other desktops/Spaces and a minimized state when relevant. Closed windows drop out of **Open** immediately. On Windows, File Explorer rows also show the folder path when available.
 
 ### Instant keyboard & search flow
 Filter the current tab by window title or app/process name, jump directly to any of the top 9 entries with `1…9` (or `Ctrl` / `Cmd` + `1…9` while searching), and pin, close, or force quit apps without leaving the keyboard.
@@ -63,7 +63,7 @@ Use **Language** in the tray or menu-bar menu to choose **System**, **English**,
 | Keys | Action |
 | --- | --- |
 | `Up` / `Down` / Scroll | Select a window or app |
-| `Left` / `Right` | Switch tabs (**Open**, **Pinned**, **Recent**, **Tray / Menu Bar**, **Desktops / Spaces**) |
+| `Left` / `Right` | Switch tabs (**Open**, **Recent**, **Tray / Menu Bar**) |
 | `Enter` / `Space` / Click | Switch to or launch |
 | `1…9` (`Ctrl` / `Cmd` + `1…9` while searching) | Quick-open top 9 results |
 | `S` (or `Cmd + F` on macOS) | Search the current tab |

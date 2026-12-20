@@ -40,8 +40,6 @@ struct SmokeChecks {
         precondition(model.entries.isEmpty && model.selectedID == nil)
         model.activateNumber(8)
         model.query = ""
-        model.changeTab(.pinned)
-        precondition(model.entries.count == 2)
         model.changeTab(.recent)
         precondition(model.entries.isEmpty)
         let windows = [
@@ -110,18 +108,14 @@ struct SmokeChecks {
         precondition(folders.pins == [app])
         model.state = folders
         model.windows = []
-        model.changeTab(.pinned)
+        model.changeTab(.recent)
         precondition(model.entries.map(\.documentURL) == [folderA.documentURL, folderB.documentURL])
         precondition(model.entries.allSatisfy(model.isRecent))
         precondition(!model.isRecent(windows[0]))
-        model.windows = []
-        model.desktopWindows = [WindowEntry(id: "other-space", app: app, pid: 104, title: "Other Space", window: nil, minimized: true, hidden: true, otherDesktop: true)]
-        model.changeTab(.desktops)
+        model.windows = [WindowEntry(id: "other-space", app: app, pid: 104, title: "Other Space", window: nil, minimized: true, hidden: true, otherDesktop: true)]
+        model.changeTab(.open)
         precondition(model.entries.map(\.id) == ["other-space"])
-        model.state.pins = [app]
-        model.changeTab(.pinned)
-        precondition(model.entries.map(\.id).first == "other-space")
-        precondition(model.entries.count == 3)
+        precondition(model.entries.first?.otherDesktop == true)
         model.backgroundApps = [WindowEntry(id: "background", app: app, pid: 103, title: app.name, window: nil, minimized: false, hidden: false, appOnly: true)]
         model.changeTab(.tray)
         precondition(model.entries.count == 1)
@@ -133,7 +127,7 @@ struct SmokeChecks {
         precondition(model.searchVisible && model.searchFocused)
         model.prepareToOpen()
         precondition(!model.searchVisible && !model.searchFocused && model.query.isEmpty)
-        precondition(model.tab == .open && model.entries.isEmpty)
+        precondition(model.tab == .open && model.entries.map(\.id) == ["other-space"])
         let spaces = MacSpaces.Snapshot(displays: [
             MacSpaces.Display(identifier: "display", currentSpace: 1, spaces: [1, 2, 3])
         ])

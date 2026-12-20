@@ -109,11 +109,7 @@ namespace VerticalAppSwitcher
                         graphics,
                         !string.IsNullOrEmpty(searchBox.Text)
                             ? L10n.Text("ChangeOrClearSearch")
-                            : activeTab == PinnedTab
-                                ? (gamepadInputMode
-                                    ? L10n.Text("PinGamepadHint")
-                                    : L10n.Text("PinKeyboardHint"))
-                                : string.Empty,
+                            : string.Empty,
                         detailFont,
                         detailBrush,
                         new RectangleF(16f, HeaderHeight + 36f, width - 32f, 20f));
@@ -175,9 +171,25 @@ namespace VerticalAppSwitcher
             graphics.DrawImage(GetIconBitmap(window), iconBounds);
             graphics.InterpolationMode = interpolation;
 
-            string badgeText = window.IsMinimized ? L10n.Text("MinimizedBadge") : null;
+            string minimizedBadge = window.IsMinimized ? L10n.Text("MinimizedBadge") : null;
+            string desktopBadge = window.IsOnAnotherDesktop ? L10n.Text("OtherDesktopBadge") : null;
 
-            float textRight = badgeText == null ? width - 22f : width - 100f;
+            const float badgeRightInset = 24f;
+            const float badgeGap = 6f;
+            const float badgeHeight = 20f;
+            const float badgePadding = 12f;
+            float minimizedWidth = minimizedBadge == null
+                ? 0f
+                : Math.Max(68f, graphics.MeasureString(minimizedBadge, badgeFont).Width + badgePadding);
+            float desktopWidth = desktopBadge == null
+                ? 0f
+                : Math.Max(56f, graphics.MeasureString(desktopBadge, badgeFont).Width + badgePadding);
+            float totalBadgeWidth = (minimizedBadge != null ? minimizedWidth : 0f)
+                + (desktopBadge != null ? desktopWidth : 0f)
+                + (minimizedBadge != null && desktopBadge != null ? badgeGap : 0f);
+            float textRight = totalBadgeWidth == 0f
+                ? width - 22f
+                : width - badgeRightInset - totalBadgeWidth - 8f;
             var titleBounds = new RectangleF(
                 76f,
                 y + 11f,
@@ -238,20 +250,43 @@ namespace VerticalAppSwitcher
                 }
             }
 
-            if (badgeText != null)
+            if (totalBadgeWidth > 0f)
             {
-                var badgeBounds = new RectangleF(width - 92f, y + 11f, 68f, 20f);
-                using (GraphicsPath badgePath = CreateRoundedRectangle(badgeBounds, 7f))
+                float badgeRight = width - badgeRightInset;
                 using (var badgeBrush = new SolidBrush(theme.BadgeBackground))
                 using (var badgeTextBrush = new SolidBrush(theme.BadgeForeground))
                 {
-                    graphics.FillPath(badgeBrush, badgePath);
-                    DrawCenteredString(
-                        graphics,
-                        badgeText,
-                        badgeFont,
-                        badgeTextBrush,
-                        badgeBounds);
+                    if (minimizedBadge != null)
+                    {
+                        var badgeBounds = new RectangleF(badgeRight - minimizedWidth, y + 11f, minimizedWidth, badgeHeight);
+                        using (GraphicsPath badgePath = CreateRoundedRectangle(badgeBounds, 7f))
+                        {
+                            graphics.FillPath(badgeBrush, badgePath);
+                            DrawCenteredString(
+                                graphics,
+                                minimizedBadge,
+                                badgeFont,
+                                badgeTextBrush,
+                                badgeBounds);
+                        }
+
+                        badgeRight -= minimizedWidth + badgeGap;
+                    }
+
+                    if (desktopBadge != null)
+                    {
+                        var badgeBounds = new RectangleF(badgeRight - desktopWidth, y + 11f, desktopWidth, badgeHeight);
+                        using (GraphicsPath badgePath = CreateRoundedRectangle(badgeBounds, 7f))
+                        {
+                            graphics.FillPath(badgeBrush, badgePath);
+                            DrawCenteredString(
+                                graphics,
+                                desktopBadge,
+                                badgeFont,
+                                badgeTextBrush,
+                                badgeBounds);
+                        }
+                    }
                 }
             }
         }

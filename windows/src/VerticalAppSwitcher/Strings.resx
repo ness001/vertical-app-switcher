@@ -225,6 +225,9 @@
   <data name="MinimizedBadge" xml:space="preserve">
     <value>MINIMIZED</value>
   </data>
+  <data name="OtherDesktopBadge" xml:space="preserve">
+    <value>DESKTOP</value>
+  </data>
   <data name="NavigationEnableFailed" xml:space="preserve">
     <value>Could not enable keyboard navigation: {0}</value>
   </data>
@@ -621,7 +624,7 @@ The package is checked with SHA-256. The executable is not code-signed.</value>
     <value>The window "{0}" is no longer available.</value>
   </data>
   <data name="WindowsOnDesktop" xml:space="preserve">
-    <value>Windows on this desktop</value>
+    <value>Open windows across all desktops</value>
   </data>
   <data name="WindowsOnOtherDesktops" xml:space="preserve">
     <value>Windows on other virtual desktops</value>
