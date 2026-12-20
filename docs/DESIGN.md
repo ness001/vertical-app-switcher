@@ -170,7 +170,6 @@ LICENSE
 NOTICE
 README.md
 CONTRIBUTING.md
-global.json
 docs/
   DESIGN.md
   UI-TESTING.md
@@ -731,13 +730,14 @@ Recoverable runtime failures use a tray notification or a confirmation dialog.
 enables Windows Forms, and embeds the generated icon. It copies the root
 `LICENSE` and `NOTICE` files beside the published executable, outside the
 single-file bundle. `windows/VerticalAppSwitcher.sln` groups the application and
-`windows/test/UpdateChecksTests/UpdateChecksTests.csproj`. The root `global.json` requires a stable .NET 10 SDK and
-rolls forward to the latest installed .NET 10 feature band.
+`windows/test/UpdateChecksTests/UpdateChecksTests.csproj`. The repository does not
+pin an SDK version; `dotnet` selects an installed SDK, which must support the .NET
+10 target framework.
 
 The framework-dependent publish is intentional. It keeps the executable small
 and allows installed .NET 10 security and servicing patches to apply without
 republishing the app. The target PC therefore needs the matching .NET 10
-Desktop Runtime; building additionally requires the .NET 10 SDK.
+Desktop Runtime; building additionally requires a compatible .NET SDK.
 
 ## 19. Safety and privacy
 
