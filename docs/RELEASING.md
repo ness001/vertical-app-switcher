@@ -120,7 +120,7 @@ it is unavailable, install the self-contained package manually.
 
 ## Build packages locally
 
-Use Windows, PowerShell, and the .NET SDK selected by `global.json`:
+Use Windows, PowerShell, and an installed .NET SDK that supports the project's .NET 10 target framework. This repository does not pin an SDK version:
 
 ```powershell
 pwsh -NoProfile -File .\scripts\Publish-Release.ps1 `

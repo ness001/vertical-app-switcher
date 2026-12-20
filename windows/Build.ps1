@@ -16,22 +16,35 @@ $output = Join-Path $outputDirectory 'VerticalAppSwitcher.exe'
 
 & (Join-Path $root 'scripts\GenerateIcon.ps1') -OutputPath $icon
 
-# Resolve the SDK from the repository's global.json, regardless of the caller's directory.
+# Run from the repository root so project and NuGet configuration resolve consistently.
 Push-Location -LiteralPath $root
 try {
-    & dotnet publish `
-        $project `
-        --configuration Release `
-        --runtime $RuntimeIdentifier `
-        --self-contained false `
-        --output $publishDirectory `
-        -p:PublishSingleFile=true `
-        -p:DebugSymbols=false `
-        -p:DebugType=None
+    $publish = {
+        & dotnet publish `
+            $project `
+            --configuration Release `
+            --runtime $RuntimeIdentifier `
+            --self-contained false `
+            --output $publishDirectory `
+            -p:PublishSingleFile=true `
+            -p:DebugSymbols=false `
+            -p:DebugType=None
 
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet publish failed with exit code $LASTEXITCODE."
+        if ($LASTEXITCODE -ne 0) {
+            if ($LASTEXITCODE -eq -2147450725) {
+                $message = 'dotnet publish could not start because a required .NET SDK or runtime path is unavailable. '
+                $message += 'This often happens when inherited NuGet path variables point to a drive that is not mounted. '
+                $message += 'Retry from a new PowerShell window. If the error persists, inspect NUGET_* and NugetMachineInstallRoot for stale paths.'
+                throw $message
+            }
+
+            throw "dotnet publish failed with exit code $LASTEXITCODE."
+        }
     }
+
+    # No global.json pins the SDK; dotnet selects the installed SDK from the caller's environment.
+    . (Join-Path $root 'scripts\Invoke-WithValidNuGetPaths.ps1')
+    Invoke-WithValidNuGetPaths -Action $publish
 }
 finally {
     Pop-Location

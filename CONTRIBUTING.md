@@ -8,14 +8,16 @@ The Windows (`windows/`) and macOS (`macos/`) implementations are native peer pr
 
 ### Windows
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows 10 or 11 and run these commands in **Windows PowerShell** from the repository root:
+Install a [.NET SDK](https://dotnet.microsoft.com/download) on Windows 10 or 11 that supports the .NET 10 target framework. No SDK version is pinned by this repository. Run these commands in **Windows PowerShell** from the repository root:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows\Build.ps1
 .\bin\dev\win-x64\VerticalAppSwitcher.exe
 ```
 
-The default build targets **win-x64**. For Arm64, pass `-RuntimeIdentifier win-arm64`. The target PC needs the matching .NET 10 Desktop Runtime for framework-dependent developer builds. Distributable files, including `LICENSE` and `NOTICE`, are written to `bin\publish\<runtime>`.
+The default build targets **win-x64**. For Arm64, pass `-RuntimeIdentifier win-arm64`. The target PC needs a compatible .NET Desktop Runtime for framework-dependent developer builds. Distributable files, including `LICENSE` and `NOTICE`, are written to `bin\publish\<runtime>`.
+
+If `dotnet publish` reports `SDK not found` or exits with `-2147450725`, first verify that `dotnet --version` from the repository root reports an SDK that supports the target framework. If it does, stale inherited NuGet paths may point to an unavailable drive. Open a new PowerShell window; if needed, run `windows\Build.ps1` again so it can ignore only unavailable NuGet cache/plugin paths for that build process. The script restores the original environment when it exits.
 
 Developer builds are copied to the ignored `bin\dev\<runtime>` folder, separate from `bin\publish\<runtime>`. If `bin\dev\<runtime>\VerticalAppSwitcher.exe` is already running, `windows\Build.ps1` requests a normal exit, replaces that executable, and restarts it in background mode. If normal exit fails, use the app's tray-menu **Exit** command before rebuilding. See [Windows UI testing](docs/UI-TESTING.md) for lifecycle options and focused manual checks.
 
@@ -32,7 +34,7 @@ Enable this exact app bundle in **System Settings → Privacy & Security → Acc
 
 ## Checks
 
-Run checks for the platform you change before opening a pull request. Run `.NET` commands from the repository root so `global.json` selects the pinned .NET 10 SDK.
+Run checks for the platform you change before opening a pull request. Run `.NET` commands from the repository root so they resolve the same installed SDK and project configuration.
 
 ### Windows
 
