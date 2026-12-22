@@ -21,7 +21,7 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/assets/windows-switcher.png" alt="Windows 切换器显示打开、最近和托盘三个标签页，列出了 Visual Studio Code、Windows Terminal、已最小化的记事本、位于其他桌面的 Microsoft Edge 和文件资源管理器。" width="360"><br>
+      <img src="docs/assets/windows-switcher.zh-CN.png" alt="Windows 切换器显示打开、最近和托盘三个标签页，列出了 Visual Studio Code、Windows PowerShell、已最小化的记事本、位于其他桌面的 Microsoft Edge 和文件资源管理器。" width="360"><br>
       <sub><b>Windows 10 / 11</b></sub>
     </td>
     <td align="center" width="50%">
