@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://otter.ness001.top/vertical-app-switcher/sitemap.xml
